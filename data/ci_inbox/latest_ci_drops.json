@@ -1,0 +1,193 @@
+{
+  "generated_at": "2026-12-05T14:30:47.934801Z",
+  "max_age_hours": 24.0,
+  "total_orgs_polled": 1147,
+  "total_sdet_matches_scanned": 145,
+  "fresh_drops_count": 0,
+  "reopened_fresh_count": 0,
+  "skipped_already_seen": 145,
+  "skipped_older_than_window": 0,
+  "provider_telemetry": {
+    "greenhouse": {
+      "orgs_polled": 357,
+      "orgs_with_matches": 22,
+      "sdet_matches_found": 47,
+      "retained_within_window": 47,
+      "matched_orgs": [
+        "Okta (3)",
+        "Zscaler (2)",
+        "Fivetran (2)",
+        "Airbnb (1)",
+        "Storyblok (1)",
+        "Bitwarden (3)",
+        "OneTrust (2)",
+        "Netskope (2)"
+      ]
+    },
+    "ashby": {
+      "orgs_polled": 272,
+      "orgs_with_matches": 13,
+      "sdet_matches_found": 20,
+      "retained_within_window": 20,
+      "matched_orgs": [
+        "Tekion (7)",
+        "Snyk (1)",
+        "Midjourney (1)",
+        "Astera (1)",
+        "Seon (1)",
+        "Cognition (1)",
+        "Sophos (1)",
+        "Litmus (2)"
+      ]
+    },
+    "atlassian": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "workday": {
+      "orgs_polled": 319,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 4,
+      "retained_within_window": 4,
+      "matched_orgs": [
+        "NXP Semiconductors India (4)"
+      ]
+    },
+    "lever": {
+      "orgs_polled": 81,
+      "orgs_with_matches": 7,
+      "sdet_matches_found": 19,
+      "retained_within_window": 19,
+      "matched_orgs": [
+        "Mindtickle (1)",
+        "Coupa (2)",
+        "Veeva Systems (7)",
+        "HighLevel (5)",
+        "Neuron7.ai (1)",
+        "Acceldata (2)",
+        "Aeva (1)"
+      ]
+    },
+    "smartrecruiters": {
+      "orgs_polled": 61,
+      "orgs_with_matches": 8,
+      "sdet_matches_found": 15,
+      "retained_within_window": 15,
+      "matched_orgs": [
+        "Bosch Global Software (1)",
+        "NielsenIQ (3)",
+        "Endava (2)",
+        "IntegriChain (2)",
+        "QAD (1)",
+        "Experian (1)",
+        "Shipsy (1)",
+        "Arista Networks (4)"
+      ]
+    },
+    "talentbrew": {
+      "orgs_polled": 2,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 1,
+      "retained_within_window": 1,
+      "matched_orgs": [
+        "Intuit (1)"
+      ]
+    },
+    "rippling": {
+      "orgs_polled": 21,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "workable": {
+      "orgs_polled": 5,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "recruitee": {
+      "orgs_polled": 6,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "oracle_hcm": {
+      "orgs_polled": 2,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 7,
+      "retained_within_window": 7,
+      "matched_orgs": [
+        "Texas Instruments India (7)"
+      ]
+    },
+    "amd": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 2,
+      "retained_within_window": 2,
+      "matched_orgs": [
+        "AMD India (2)"
+      ]
+    },
+    "comeet": {
+      "orgs_polled": 3,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "google": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "eightfold": {
+      "orgs_polled": 4,
+      "orgs_with_matches": 2,
+      "sdet_matches_found": 8,
+      "retained_within_window": 8,
+      "matched_orgs": [
+        "Qualcomm India (Careers) (6)",
+        "Micron India (Careers) (2)"
+      ]
+    },
+    "amazon": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 13,
+      "retained_within_window": 13,
+      "matched_orgs": [
+        "Amazon India (13)"
+      ]
+    },
+    "apple": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 4,
+      "retained_within_window": 4,
+      "matched_orgs": [
+        "Apple India (4)"
+      ]
+    },
+    "global_remote": {
+      "orgs_polled": 9,
+      "orgs_with_matches": 3,
+      "sdet_matches_found": 5,
+      "retained_within_window": 5,
+      "matched_orgs": [
+        "Mercor AI (3)",
+        "Arbeitnow Global (1)",
+        "WeWorkRemotely (1)"
+      ]
+    }
+  },
+  "drops": []
+}
