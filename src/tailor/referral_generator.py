@@ -18,9 +18,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 TARGET_COMPANIES_CONFIG = os.path.join(PROJECT_ROOT, "data", "config", "target_companies.json")
 
 CANDIDATE_PORTFOLIO = "https://manjunathhk.netlify.app/"
-CANDIDATE_LINKEDIN = "https://www.linkedin.com/in/manjunath-h-k-ab30b1146/"
+CANDIDATE_LINKEDIN = "https://www.linkedin.com/in/manjunath-h-k/"
 CANDIDATE_NAME = "Manjunath H K"
-CANDIDATE_EXPERIENCE = "~6.8 YOE"
+CANDIDATE_EXPERIENCE = "7 YOE"
 CANDIDATE_PAST_COMPANIES = ("value labs", "valuelabs", "dunzo", "tata elxsi")
 CANDIDATE_ALMA_MATER = ("sjce", "sri jayachamarajendra", "jss science and technology", "jssstu")
 INFLUENCER_KEYWORDS = (
@@ -31,6 +31,11 @@ INFLUENCER_KEYWORDS = (
     "keynote speaker",
     "tedx",
     "newsletter",
+    "career coach",
+    "hiring coach",
+    "job coach",
+    "resume writer",
+    "podcast",
     "10k+",
     "20k+",
     "50k+",
@@ -207,7 +212,7 @@ def score_referral_candidate(candidate: dict[str, Any], target_company: str) -> 
             "reasons": [f"High follower count ({followers} > 3,000 cap) -> <1% DM response rate"],
         }
 
-    for inf_kw in ("top voice", "influencer", "youtuber", "content creator", "keynote speaker", "tedx"):
+    for inf_kw in INFLUENCER_KEYWORDS:
         if inf_kw in hl_low:
             return {
                 **candidate,
@@ -272,10 +277,19 @@ def score_referral_candidate(candidate: dict[str, Any], target_company: str) -> 
         score += 15
         reasons.append(f"Recent joiner ({int(tenure)} mos) (+15)")
 
-    # 7. Low-Key Follower Sweet Spot (50 to 2,500 followers) (+10 pts)
-    if 0 < followers <= 2500:
+    # 7. Low-Key Follower Sweet Spot (50 to 2,500 followers -> +10; <50 ghost account -> -15)
+    if 50 <= followers <= 2500:
         score += 10
-        reasons.append(f"Low-key follower count ({followers}) (+10)")
+        reasons.append(f"Low-key active follower count ({followers}) (+10)")
+    elif 0 < followers < 50:
+        score -= 15
+        reasons.append(f"Inactive/ghost follower count ({followers} < 50) (-15)")
+
+    # 8. Local Hub Proximity (Bengaluru / Karnataka) (+10 pts)
+    loc_text = f"{str(candidate.get('location') or '').lower()} {hl_low}"
+    if any(hub in loc_text for hub in ("bengaluru", "bangalore", "karnataka")):
+        score += 10
+        reasons.append("Local Bengaluru hub peer (+10)")
 
     final_score = max(0, min(100, score))
     if has_referral_post:
@@ -293,6 +307,7 @@ def score_referral_candidate(candidate: dict[str, Any], target_company: str) -> 
         "responder_score": final_score,
         "tier": tier,
         "reasons": reasons,
+        "fallback_sla_hours": 48 if tier in ("TIER_S_POST_AUTHOR", "TIER_A_WARM_PEER_OR_ALUMNI") else 72,
     }
 
 

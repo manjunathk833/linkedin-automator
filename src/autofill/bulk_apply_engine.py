@@ -36,6 +36,71 @@ from src.autofill.autofill_logger import AutofillLogger
 from src.autofill.autofill_verifier import SubmissionVerifier
 from src.autofill.batch_form_engine import UniversalBatchFormFiller
 from src.autofill.vendor_schemas import classify_ats_pattern, load_candidate_master_data
+from src.tailor.referral_generator import classify_fortress_company
+
+ELITE_REFERRAL_ORGS: tuple[tuple[str, str], ...] = (
+    (r"\bamazon\b", "ELITE_PRODUCT_MAANG"),
+    (r"\bmicrosoft\b", "ELITE_PRODUCT_MAANG"),
+    (r"\bmeta\b|\bfacebook\b", "ELITE_PRODUCT_MAANG"),
+    (r"\bnetflix\b", "ELITE_PRODUCT_MAANG"),
+    (r"\buber\b", "ELITE_PRODUCT_TIER1"),
+    (r"\blinkedin\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bairbnb\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bcoinbase\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bconfluent\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bokta\b", "ELITE_SECURITY_TIER1"),
+    (r"\bcloudflare\b", "ELITE_SECURITY_TIER1"),
+    (r"\belastic\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bmongodb\b", "ELITE_PRODUCT_TIER1"),
+    (r"\btwilio\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bfigma\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bopenai\b|\banthropic\b", "ELITE_AI_LAB"),
+    (r"\bvisa\b|\bmastercard\b|\bpaypal\b", "ELITE_PAYMENTS_GCC"),
+    (r"\bgoldman\s+sachs\b|\bmorgan\s+stanley\b|\bd\.?\s*e\.?\s*shaw\b", "ELITE_FINTECH_GCC"),
+    (r"\brazorpay\b|\bphonepe\b|\bswiggy\b|\bflipkart\b|\bcred\b", "ELITE_INDIAN_UNICORN"),
+    (r"\bge\s+healthcare\b|\bphilips\b|\bsiemens\s+healthineers\b", "ELITE_MEDTECH_GCC"),
+)
+
+
+def evaluate_referral_hold(
+    payload: dict[str, Any],
+    company: str = "",
+    url: str = "",
+) -> tuple[bool, str]:
+    """
+    Selective High-ROI Referral Hold Classifier.
+
+    Holds ONLY organizations where spending time on LinkedIn peer/alumni referrals yields
+    high ROI (high comp / high competition), rather than blindly blocking generic `is_dream_org`
+    or mid-tier IT/telecom/banking Workday portals:
+    1. Top-30 Fortress GCC cohort (`classify_fortress_company`)
+    2. Curated `ELITE_REFERRAL_ORGS` (MAANG + Tier-1 security/payments/medtech/product GCCs)
+    3. Explicit `TIER_2_REFERRAL_SLA` routing tier
+    """
+    _ = url
+    jd = payload.get("job_details") or {}
+    comp = (company or jd.get("company") or payload.get("company_name") or "").strip()
+    fortress = classify_fortress_company(comp)
+    if fortress.get("is_fortress_org"):
+        rank = fortress.get("fortress_rank")
+        badge = fortress.get("fortress_badge") or "FORTRESS TOP-30"
+        return True, f"FORTRESS_TOP30 (#{rank} {badge})"
+
+    for pat, label in ELITE_REFERRAL_ORGS:
+        if re.search(pat, comp, re.IGNORECASE):
+            return True, label
+
+    routing_strategy = payload.get("routing_strategy") or {}
+    tier = str(
+        payload.get("routing_tier")
+        or (routing_strategy.get("tier") if isinstance(routing_strategy, dict) else "")
+        or jd.get("routing_tier")
+        or ""
+    )
+    if "TIER_2_REFERRAL_SLA" in tier:
+        return True, "TIER_2_REFERRAL_SLA"
+
+    return False, ""
 
 
 def ensure_cdp_page_target(cdp_url: str = "http://127.0.0.1:9222") -> None:
@@ -428,15 +493,21 @@ class BulkApplyFastTrackEngine:
         self.logger = AutofillLogger.get_logger()
         self.master_data = load_candidate_master_data()
         self.filler = UniversalBatchFormFiller(master_data=self.master_data)
+        self.last_referral_held_jobs: list[dict[str, Any]] = []
 
     def list_queue_batch(
         self,
         batch_size: int = 5,
-        ignore_tiers: bool = True,
+        ignore_tiers: bool = False,
         job_ids: list[str] | None = None,
         org_filter: str = "",
     ) -> list[dict[str, Any]]:
-        """Loads the next batch of approved job payloads from `data/approved_queue/`."""
+        """
+        Loads the next batch of approved job payloads from `data/approved_queue/`.
+        By default (`ignore_tiers=False`), holds Fortress/Dream/Tier-2/Workday-Eightfold roles
+        into `self.last_referral_held_jobs` so they are flagged at the end instead of cold-applied.
+        """
+        self.last_referral_held_jobs = []
         if not os.path.exists(self.approved_dir):
             return []
 
@@ -461,11 +532,6 @@ class BulkApplyFastTrackEngine:
             except Exception:  # noqa: S112
                 continue
 
-            if not ignore_tiers:
-                tier = str(payload.get("routing_tier") or payload.get("routing_strategy", {}).get("tier") or "")
-                if "TIER_2_REFERRAL_SLA" in tier:
-                    continue
-
             jd = payload.get("job_details", {})
             company = (jd.get("company") or payload.get("company_name") or "Unknown").strip()
             title = (jd.get("title") or payload.get("job_title") or "Senior SDET").strip()
@@ -484,6 +550,21 @@ class BulkApplyFastTrackEngine:
                 and org_query not in jid.lower()
             ):
                 continue
+
+            if not ignore_tiers:
+                should_hold, hold_reason = evaluate_referral_hold(payload, company=company, url=url)
+                if should_hold:
+                    self.last_referral_held_jobs.append(
+                        {
+                            "job_id": jid,
+                            "company": company,
+                            "title": title,
+                            "url": url,
+                            "hold_reason": hold_reason,
+                        }
+                    )
+                    continue
+
             pdf_path = resolve_approved_job_pdf(jid, payload, self.approved_dir)
 
             selected.append(
@@ -500,6 +581,15 @@ class BulkApplyFastTrackEngine:
 
         grouped = group_jobs_by_cohort(selected)
         return grouped[:batch_size]
+
+    def list_referral_held_jobs(
+        self,
+        job_ids: list[str] | None = None,
+        org_filter: str = "",
+    ) -> list[dict[str, Any]]:
+        """Returns all queued approved jobs currently held for referral outreach."""
+        self.list_queue_batch(batch_size=200, ignore_tiers=False, job_ids=job_ids, org_filter=org_filter)
+        return list(self.last_referral_held_jobs)
 
     def purge_unavailable_job(self, job_id: str, company: str, reason: str, url: str = "") -> None:
         """Logs `JOB_UNAVAILABLE` and purges stale JSON + PDF from `data/approved_queue/`."""
@@ -1399,14 +1489,14 @@ class BulkApplyFastTrackEngine:
                     elif "llm technologies" in lbl_txt or "prompt engineering" in lbl_txt or "rag" in lbl_txt:
                         ans = "Hands-on experience with prompt engineering, LLM evaluation, RAG-based test generation, and AI agent validation workflows."
                     elif "cloud platforms" in lbl_txt:
-                        ans = "AWS, Docker, Kubernetes, and LLM API integrations."
+                        ans = "GCP, Docker, Kubernetes, Azure DevOps, and Harness CI/CD."
                     elif "ci/cd" in lbl_txt:
-                        ans = "Jenkins, GitHub Actions, GitLab CI, Docker, and Kubernetes."
+                        ans = "Harness, Jenkins, GitHub Actions, TeamCity, Docker, and Kubernetes."
                     elif "year" in lbl_txt or "experience" in lbl_txt:
-                        ans = "6.8"
+                        ans = str(self.master_data.get_total_experience_years_int())
                     elif "why" in lbl_txt:
                         ans = f"Excited to architect scalable AI test automation and quality engineering systems at {company}."
-                    if ans and (not cur_v or (cur_v == "6.8" and len(ans) > 10)):
+                    if ans and (not cur_v or (cur_v in ("6.8", "7", "68") and len(ans) > 10)):
                         await txt_in.click()
                         await txt_in.fill("")
                         await page.keyboard.type(ans, delay=14)
@@ -1871,7 +1961,7 @@ class BulkApplyFastTrackEngine:
     async def execute_batch(
         self,
         batch_size: int = 5,
-        ignore_tiers: bool = True,
+        ignore_tiers: bool = False,
         dry_run: bool = False,
         job_ids: list[str] | None = None,
         concurrency: int = 5,
@@ -1882,8 +1972,9 @@ class BulkApplyFastTrackEngine:
         Stages `batch_size` jobs in cohort/org order (strictly capped at `max_open_tabs=5` per wave)
         in SEPARATE dedicated tabs (`context.new_page()`), auto-completes & closes clean/unavailable
         tabs, and leaves complex tabs open and pre-filled with Flight Recorder telemetry.
-        For multi-job Workday tenants, runs the lead job (#1) first so the session cookie and
-        'Use My Last Application' are established (or fast-parks once if email verification is needed).
+        By default (`ignore_tiers=False`), holds referral-priority organizations (Fortress Top-30,
+        Dream Enterprises, `TIER_2_REFERRAL_SLA`, Workday/Eightfold) and flags them in
+        `referral_held_jobs` at the end of the run for user-directed employee referral research.
         """
         t0 = time.perf_counter()
         effective_batch = max(1, batch_size)
@@ -1894,6 +1985,7 @@ class BulkApplyFastTrackEngine:
             job_ids=job_ids,
             org_filter=org_filter,
         )
+        referral_held = list(self.last_referral_held_jobs)
 
         if not batch_jobs:
             return {
@@ -1903,6 +1995,8 @@ class BulkApplyFastTrackEngine:
                 "applied_count": 0,
                 "unavailable_purged_count": 0,
                 "staged_open_tabs_count": 0,
+                "referral_held_count": len(referral_held),
+                "referral_held_jobs": referral_held,
                 "results": [],
             }
 
@@ -1998,6 +2092,8 @@ class BulkApplyFastTrackEngine:
             "applied_count": sum(1 for r in results if r.get("status") == "APPLIED"),
             "unavailable_purged_count": sum(1 for r in results if r.get("status") == "JOB_UNAVAILABLE"),
             "staged_open_tabs_count": sum(1 for r in results if r.get("tab_kept_open")),
+            "referral_held_count": len(referral_held),
+            "referral_held_jobs": referral_held,
             "results": results,
         }
         return summary

@@ -24,7 +24,7 @@ import hashlib
 import json
 import os
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from src.resume_store.master_resume import (
@@ -512,32 +512,55 @@ def build_candidate_master_data(master: dict[str, Any], existing: dict[str, Any]
             }
         )
 
+    # Dynamically compute total career YOE (rounded integer) from earliest experience start_date
+    computed_total_years: int | None = None
+    earliest_start: date | None = None
+    for exp_item in exp_items:
+        sd = exp_item.get("start_date") or ""
+        if re.match(r"^\d{4}-\d{2}-\d{2}$", sd):
+            try:
+                y, m, d = (int(p) for p in sd.split("-"))
+                dt = date(y, m, d)
+                if earliest_start is None or dt < earliest_start:
+                    earliest_start = dt
+            except ValueError:
+                pass
+    if earliest_start is not None:
+        computed_total_years = max(1, round((date.today() - earliest_start).days / 365.25))
+
+    skills_yoe = dict(
+        existing.get(
+            "skills_years_of_experience",
+            {
+                "total_years": computed_total_years or 7,
+                "java": 7,
+                "python": 4,
+                "selenium": 7,
+                "playwright": 2,
+                "rest assured": 5,
+                "api testing": 7,
+                "automation": 7,
+                "appium": 2,
+                "kibana": 4,
+                "ci/cd": 5,
+                "jenkins": 2,
+                "bdd": 5,
+                "cucumber": 5,
+                "sql": 4,
+                "postman": 5,
+            },
+        )
+    )
+    if computed_total_years is not None:
+        skills_yoe["total_years"] = computed_total_years
+
     return {
         "personal": personal,
         "profiles": profiles_dict,
         "current_employment": curr_emp,
         "experience_history": exp_items,
         "education_history": edu_items or existing.get("education_history", []),
-        "skills_years_of_experience": existing.get(
-            "skills_years_of_experience",
-            {
-                "total_years": 6.8,
-                "java": 6,
-                "python": 4,
-                "selenium": 6,
-                "rest assured": 5,
-                "api testing": 6,
-                "automation": 6,
-                "appium": 1,
-                "kibana": 4,
-                "ci/cd": 5,
-                "jenkins": 1,
-                "bdd": 5,
-                "cucumber": 5,
-                "sql": 4,
-                "postman": 5,
-            },
-        ),
+        "skills_years_of_experience": skills_yoe,
         "legal_and_compliance": existing.get("legal_and_compliance", {}),
         "voluntary_eeoc": existing.get("voluntary_eeoc", {}),
     }

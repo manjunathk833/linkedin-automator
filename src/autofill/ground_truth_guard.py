@@ -198,7 +198,43 @@ class AutofillGroundTruthGuard:
         if ctype in ("number", "numeric") and not re.match(r"^\d+(\.\d+)?$", val):
             return False, f"Non-numeric value '{val[:40]}' rejected for numeric control '{lbl[:50]}'"
 
+        # 5. Experience / YOE Sanity Guardrail (catches decimal-strip catastrophes like '6.8' -> '68' or notice '60')
+        if ctype in ("text", "number", "numeric", "textarea", "input"):
+            is_yoe_label = bool(
+                re.search(
+                    r"\b(years\s*of\s*(relevant\s*|total\s*|overall\s*|work\s*|working\s*)?experience|total\s*(work\s*)?experience|overall\s*experience|relevant\s*experience|how\s*many\s*years|yoe)\b",
+                    lbl_low,
+                )
+            ) and not re.search(
+                r"\b(salary|ctc|compensation|notice|graduation|passing|birth|dob|age|18\s*years|year\s*of\s*graduation)\b",
+                lbl_low,
+            )
+            if is_yoe_label:
+                nums = re.findall(r"\d+(?:\.\d+)?", val)
+                if nums:
+                    first_num = float(nums[0])
+                    if first_num > 15.0:
+                        return (
+                            False,
+                            f"Implausible experience value '{val[:30]}' ({first_num} > 15 yrs; likely decimal-strip bug like 6.8->68) rejected for '{lbl[:50]}'",
+                        )
+
         return True, "ok"
+
+    @staticmethod
+    def format_yoe_value(raw_yoe: float | str, *, integer_only: bool = True, max_yoe: int = 15) -> str:
+        """Normalizes a YOE value into an integer-safe string ('7') so masked numeric inputs can never turn '6.8' into '68'."""
+        m = re.search(r"\d+(?:\.\d+)?", str(raw_yoe or ""))
+        if not m:
+            return "7"
+        val = float(m.group(0))
+        if val > max_yoe:
+            # Recover accidental decimal-stripped values like 68 -> 6.8 -> 7
+            val = val / 10.0 if val <= 100.0 else 7.0
+        if integer_only:
+            return str(max(0, round(val)))
+        rounded = round(val, 1)
+        return str(int(rounded)) if rounded.is_integer() else str(rounded)
 
     def validate_learned_mapping(
         self,

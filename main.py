@@ -486,7 +486,7 @@ async def _run_form_batch_async(
     resume_path: str = "",
     actions_json: str = "{}",
     batch_size: int = 5,
-    ignore_tiers: bool = True,
+    ignore_tiers: bool = False,
     resume_tabs: bool = False,
     org_filter: str = "",
     cdp_url: str = "http://127.0.0.1:9222",
@@ -1046,14 +1046,14 @@ def main():
     parser_batch.add_argument(
         "--ignore-tiers",
         action="store_true",
-        default=True,
-        help="Apply to all approved jobs regardless of TIER_2_REFERRAL_SLA holds (default: True)",
+        default=False,
+        help="Explicitly override Referral-First hold and cold-apply to Fortress/Dream/Tier-2 roles (default: False)",
     )
     parser_batch.add_argument(
         "--respect-tiers",
         action="store_false",
         dest="ignore_tiers",
-        help="Skip TIER_2_REFERRAL_SLA jobs during bulk apply",
+        help="Hold Fortress/Dream/Tier-2/Workday-Eightfold jobs for referral outreach (default behavior)",
     )
 
     # 15. referral-scout (Dynamic LinkedIn low-key referral contact scout)
@@ -1224,7 +1224,7 @@ def main():
                 resume_path=getattr(args, "resume", ""),
                 actions_json=getattr(args, "actions", "{}"),
                 batch_size=getattr(args, "batch_size", 5),
-                ignore_tiers=getattr(args, "ignore_tiers", True),
+                ignore_tiers=getattr(args, "ignore_tiers", False),
                 resume_tabs=getattr(args, "resume_tabs", False),
                 org_filter=getattr(args, "org", ""),
             )
