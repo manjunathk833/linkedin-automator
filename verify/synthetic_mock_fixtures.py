@@ -463,8 +463,8 @@ def get_mock_master_knowledge_bank() -> dict:
             {
                 "domain": "Mobile & UI Automation Framework",
                 "company": "Tata Elxsi",
-                "star_achievement": "Falcon OTT Test Automation: Engineered automated test suites in Python, Appium, and PyTest for a multi-platform OTT application, improving test efficiency by 40% across Web, Android, iOS, and Smart TVs.",
-                "tools": ["Python", "PyTest", "Selenium", "Appium"],
+                "star_achievement": "Falcon OTT Test Automation: Engineered automated test suites in Python, Appium, and TestRail API for a multi-platform OTT application, improving test efficiency by 40% across Web, Android, iOS, and Smart TVs.",
+                "tools": ["Python", "Appium", "TestRail API"],
                 "metric": "40% test efficiency improvement across 4 platforms",
             },
             {
