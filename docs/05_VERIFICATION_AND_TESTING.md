@@ -9,7 +9,7 @@ Per Workspace Rule #2 and Rule #8, every browser interaction, DOM selector, LLM 
 Execute the standardized test suite via `main.py`:
 
 ```bash
-# Run Tier 1 Core Regression Suite (78 self-contained tests in ~85s — Mandatory before every commit/PR):
+# Run Tier 1 Core Regression Suite (79 self-contained tests in ~85s — Mandatory before every commit/PR):
 ./venv/bin/python main.py test --tier core
 
 # Run Tier 2 Playwright Autofill Simulation Suite (18 vendor form simulation gates):
@@ -26,7 +26,7 @@ Execute the standardized test suite via `main.py`:
 
 ---
 
-## 2. Master Verification Gate Catalog (Gates 01 to 119)
+## 2. Master Verification Gate Catalog (Gates 01 to 120)
 
 ### Gates 01–62: Foundation, Ingestion, Grounding, Vendor Schemas & Queue Governance
 | Gate | Script Path | Subsystem Verified | Status |
@@ -38,7 +38,7 @@ Execute the standardized test suite via `main.py`:
 | **46–54** | `verify/46` to `54_test_pdf_inline_preview_headers.py` | Okta, Databricks, and Coinbase custom Greenhouse schemas, LinkedIn External ATS pivot, Gemini rate pacer & 60s cooldown circuit-breaker, cross-company boundary isolation, zero-contamination queue audit, and side-by-side PDF comparison | **PASSED** |
 | **55–62** | `verify/55` to `62_test_user_driven_applied_and_approved_purge.py` | Oracle Cloud HCM, Workday Standard & BEM DOM precision, `AutofillLogger` & Learning Vault (`autofill_learning_vault.json`), manual takeover cheat-sheet, SQLite indexing, and user-driven applied queue auto-purge | **PASSED** |
 
-### Gates 63–119: Career Transition Sprints, Social Posts, Self-Healing, CDP Reuse & Interview Engine
+### Gates 63–120: Career Transition Sprints, Social Posts, Self-Healing, CDP Reuse & Interview Engine
 | Gate | Script Path | Subsystem Verified | Status |
 | :---: | :--- | :--- | :---: |
 | **63** | `verify/63_test_unified_job_search.py` | Unified search coordinator pooling Direct ATS + LinkedIn channels with cross-source deduplication | **PASSED** |
@@ -74,3 +74,4 @@ Execute the standardized test suite via `main.py`:
 | **117** | `verify/117_test_fortress_ats_collectors.py` | Keyless `OracleCloudHCMCollector` (`JPMorgan Chase`, `Texas Instruments`), `AtlassianCareersCollector` (`Atlassian`), `TalentBrewCollector` (`Synopsys`, `Intuit`), repaired Fortress GCC `target_companies.json` config, and `--fortress-only` coordinator scoping | **PASSED** |
 | **118** | `verify/118_test_referral_enforcement_hold.py` | Mandatory Referral-First hold enforcement (`evaluate_referral_hold`, `ignore_tiers=False` default in `BulkApplyFastTrackEngine` & `main.py`, end-of-run `referral_held_jobs` surfacing, `--ignore-tiers` explicit override, and `.agents/` rule/skill parity) | **PASSED** |
 | **119** | `verify/119_test_experience_yoe_guardrail.py` | Dynamic `7` YOE source truth (`master_sync.py`), `ExperienceSanityGuard` rejecting `>15` YOE decimal-strip leaks (`68`/`70`/`60`), `format_yoe_value()` integer normalization, `FormFieldMapper` specific-skill YOE precedence, and hardened anti-influencer `score_referral_candidate()` + `fallback_sla_hours` | **PASSED** |
+| **120** | `verify/120_test_referral_outreach_grounding.py` | Deterministic `validate_referral_outreach_text()` guardrail blocking cross-employer misattribution (`ValueLabs` vs `Dunzo` vs `Tata Elxsi`), `learning_roadmap`/`disallowed_hallucinations` tools (`TypeScript`/`Pact`/`WireMock`), client identifiers, and stale `6.8` YOE across all `ReferralNoteGenerator` outputs | **PASSED** |

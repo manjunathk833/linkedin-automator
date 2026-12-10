@@ -3,6 +3,14 @@
 **Constraint:** Zero running costs. No paid scraping APIs. 100% authentic candidate data.
 
 **Current Operational Status:**
+- **Milestone 89 — Referral Outreach Employer-Boundary Guardrail (`validate_referral_outreach_text`, Gate 120) & Surgical Master Resume Upgrade (`BugBot v2`, `STLC Agentic Toolkit v2.0`, 3-Project Hybrid):**
+  - **1. Deterministic Referral Outreach Grounding (`src/tailor/referral_generator.py`, `verify/120_test_referral_outreach_grounding.py`, `.agents/rules/02-agent-review-protocol.md`):**
+    * Added `validate_referral_outreach_text()` enforcing strict employer-boundary isolation (`30+ microservices`/`Dynatrace`/`Harness`/`BugBot`/`STLC` → `ValueLabs` only; `Ekam`/`Merchant Service`/`Google Metrics Explorer`/`kubectl` → `Dunzo` only; `OTT`/`Appium`/`TestRail` → `Tata Elxsi` only), blocking `learning_roadmap`/`disallowed_hallucinations` tools (`TypeScript`, `Pact`, `WireMock`, `Cypress`), confidential client identifiers, and stale `6.8` YOE.
+    * Purged legacy hardcoded `TypeScript`/`Pact`/`WireMock` strings from `ReferralNoteGenerator` and wired automatic guardrail validation into `generate_connection_note()`, `generate_inmail_pitch()`, and `generate_post_acceptance_dm()`.
+    * Authored and registered Verification Gate 120 (`79/79` Tier 1 Core gates passing, `0` Ruff errors).
+  - **2. Surgical Master Resume & Candidate Ground Truth Sync (`Manjunath_HK_Master_Resume.json` → `main.py resume sync`):**
+    * Tightened `Professional Summary` (`71` words), kept team-owned `Mosaic` / `Dunzo` / `Tata Elxsi` bullets untouched (zero unbuilt Harness sharding or BM25 claims), upgraded solo-built **BugBot v2** & **STLC Agentic Toolkit v2.0** bullets, restructured `Projects` into the clean 3-project hybrid (`BugBot v2`, `STLC Agentic Toolkit v2.0`, combined `Airline Portfolio Automation — LSY, SSR & PNR Linking`), and graduated `pytest`, `argo workflows`, and `kong api gateway` (`73` total allowed tools) into `data/profile/candidate_master_data.json` & derived profiles.
+
 - **Milestone 88 — Dynamic `7` YOE Source Truth, Anti-`68` Decimal-Strip `ExperienceSanityGuard`, Specific-Skill YOE Precedence & Codified Referral Selection / 48–72h Fallback Protocol (Gate 119):**
   - **1. Dynamic `7` YOE Computation & Anti-`68` Guardrail (`src/resume_store/master_sync.py`, `src/autofill/vendor_schemas.py`, `src/autofill/ground_truth_guard.py`, `src/autofill/form_mapper.py`, `src/autofill/batch_form_engine.py`, `src/autofill/ats_filler.py`, `src/autofill/bulk_apply_engine.py`, `src/filter/job_filter.py`, `data/profile/candidate_master_data.json`):**
     * Diagnosed root cause of portals receiving `"68"` years of experience: integer-masked inputs stripped the decimal `.` from stale `"6.8"`, while candidate experience reached `7` full years in Dec 2026 (`2019-12-01` → `2026-12`).

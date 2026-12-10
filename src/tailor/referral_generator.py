@@ -16,6 +16,150 @@ from typing import Any
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TARGET_COMPANIES_CONFIG = os.path.join(PROJECT_ROOT, "data", "config", "target_companies.json")
+ALLOWED_TOOLS_WHITELIST = os.path.join(PROJECT_ROOT, "data", "profile", "allowed_tools_whitelist.json")
+
+# Employer-exclusive claims/tools/metrics that MUST NEVER be attributed to a different past employer
+# in referral connection notes, DMs, or InMails (prevents cross-employer hallucinations like
+# attributing ValueLabs' "30+ microservices / Dynatrace / Kafka" onto Dunzo).
+EMPLOYER_ALIASES: dict[str, tuple[str, ...]] = {
+    "ValueLabs": ("valuelabs", "value labs"),
+    "Dunzo": ("dunzo",),
+    "Tata Elxsi": ("tata elxsi",),
+}
+
+EMPLOYER_EXCLUSIVE_SIGNATURES: dict[str, tuple[str, ...]] = {
+    "ValueLabs": (
+        "30+ microservices",
+        "dynatrace",
+        "harness",
+        "bugbot",
+        "stlc",
+        "mosaic",
+        "azure devops",
+        "airline",
+        "472 offline",
+        "argo cronworkflows",
+        "argo workflows",
+        "kong ai gateway",
+        "kong api gateway",
+        "1,500+ tests",
+        "1500+ tests",
+        "1,125",
+        "pnr linking",
+        "readyapi",
+        "teamcity",
+    ),
+    "Dunzo": (
+        "ekam",
+        "merchant service",
+        "google metrics explorer",
+        "postgresql",
+        "kubectl",
+        "quick-commerce",
+    ),
+    "Tata Elxsi": (
+        "ott",
+        "appium",
+        "testrail",
+        "charles proxy",
+        "burp suite",
+        "1.9 to 3.5",
+        "5 man-days",
+    ),
+}
+
+FORBIDDEN_CLIENT_IDENTIFIERS: tuple[str, ...] = (
+    "unitedairlines",
+    "united airlines",
+    "konnectvault",
+    "coair.com",
+    "bos-bugbotv2",
+    "mosaic_eqe",
+    "ual.com",
+)
+
+
+def validate_referral_outreach_text(
+    text: str,
+    whitelist_path: str | None = None,
+) -> tuple[bool, list[str]]:
+    """
+    Deterministic anti-hallucination and employer-boundary guardrail for LinkedIn referral
+    connection notes, DMs, and InMails.
+
+    Blocks:
+    1. Any tool in `learning_roadmap` or `disallowed_hallucinations` (e.g. TypeScript, Pact, WireMock, Cypress).
+    2. Cross-employer misattribution (e.g., citing ValueLabs' `30+ microservices` / `Dynatrace` / `Harness`
+       inside a bullet/sentence that attributes the work to `Dunzo` or `Tata Elxsi`).
+    3. Confidential internal client identifiers (`UnitedAirlines`, `konnectvault`, `coair.com`, etc.).
+    4. Stale experience numbers (`6.8 YOE` / `6.8 years`).
+    """
+    violations: list[str] = []
+    if not text or not text.strip():
+        return False, ["Outreach text is empty."]
+
+    low_full = text.lower()
+
+    # 1. Stale YOE check
+    if re.search(r"\b6\.8\s*(?:yoe|yrs?|years?)\b", low_full):
+        violations.append("Stale experience figure '6.8' detected; must use dynamic '7 YOE'.")
+
+    # 2. Confidential client identifiers
+    for forbidden in FORBIDDEN_CLIENT_IDENTIFIERS:
+        if forbidden in low_full:
+            violations.append(f"Confidential client identifier '{forbidden}' must never appear in outreach.")
+
+    # 3. Roadmap & disallowed hallucination tools from allowed_tools_whitelist.json
+    wl_file = whitelist_path or ALLOWED_TOOLS_WHITELIST
+    blocked_tools: list[str] = ["typescript", "pact", "wiremock", "cypress", "golang", "rust"]
+    if os.path.exists(wl_file):
+        try:
+            with open(wl_file, "r", encoding="utf-8") as f:
+                wl_data = json.load(f)
+            blocked_tools = sorted(
+                {
+                    str(t).strip().lower()
+                    for t in (wl_data.get("learning_roadmap") or []) + (wl_data.get("disallowed_hallucinations") or [])
+                    if str(t).strip()
+                }
+            )
+        except Exception:
+            pass
+
+    for tool in blocked_tools:
+        if re.search(rf"(?<![a-z0-9]){re.escape(tool)}(?![a-z0-9])", low_full):
+            violations.append(f"Blocked/ungrounded roadmap or disallowed tool '{tool}' found in outreach text.")
+
+    # 4. Line/sentence-level strict employer-boundary attribution guard
+    # Split by newline and sentence punctuation (preserving decimals/URLs safely)
+    segments = [seg.strip() for seg in re.split(r"[\n]+|(?<=[.!?])\s+", text) if seg.strip()]
+    for seg in segments:
+        seg_low = seg.lower()
+        mentioned_employers = [
+            emp
+            for emp, aliases in EMPLOYER_ALIASES.items()
+            if any(re.search(rf"\b{re.escape(a)}\b", seg_low) for a in aliases)
+        ]
+        if not mentioned_employers:
+            continue
+
+        # Check whether any employer-exclusive signature belongs to an employer NOT named in this segment
+        # (or if a segment mixes exclusive signatures from 2 different employers on the same attributed line)
+        matched_owners: dict[str, list[str]] = {}
+        for owner_emp, signatures in EMPLOYER_EXCLUSIVE_SIGNATURES.items():
+            for sig in signatures:
+                if re.search(rf"(?<![a-z0-9]){re.escape(sig)}(?![a-z0-9])", seg_low):
+                    matched_owners.setdefault(owner_emp, []).append(sig)
+
+        for owner_emp, sigs in matched_owners.items():
+            if owner_emp not in mentioned_employers:
+                violations.append(
+                    f"Employer-boundary mismatch: {sigs} belong to {owner_emp}, "
+                    f"not {', '.join(mentioned_employers)} in segment: '{seg[:110]}'"
+                )
+
+    return len(violations) == 0, violations
+
 
 CANDIDATE_PORTFOLIO = "https://manjunathhk.netlify.app/"
 CANDIDATE_LINKEDIN = "https://www.linkedin.com/in/manjunath-h-k/"
@@ -785,10 +929,10 @@ class ReferralNoteGenerator:
             if len(note) > max_chars:
                 note = f"Hi {name}, SDET keen on {job_url} - open to referring?"
         else:
-            # Fallback if no job URL available
+            # Fallback if no job URL available (100% grounded — zero roadmap tools)
             note = (
-                f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}) specializing in Playwright, TypeScript & API "
-                f"contract testing. Saw the open {title} role (Req: {req_id}) at {company} and would love to "
+                f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}) specializing in Java, Python, Playwright & API "
+                f"automation. Saw the open {title} role (Req: {req_id}) at {company} and would love to "
                 f"connect and share my portfolio ({portfolio}) if you're open to referring!"
             )
             if len(note) > max_chars:
@@ -799,7 +943,11 @@ class ReferralNoteGenerator:
                     f"Saw the {truncated_title} (Req: {req_id}) at {company} & would love to connect if open to referring!"
                 )
 
-        return note[:max_chars].strip()
+        final_note = note[:max_chars].strip()
+        ok, violations = validate_referral_outreach_text(final_note)
+        if not ok:
+            raise ValueError(f"Generated connection note failed grounding guardrail: {violations}")
+        return final_note
 
     @staticmethod
     def generate_inmail_pitch(
@@ -808,8 +956,9 @@ class ReferralNoteGenerator:
         max_chars: int = 1000,
     ) -> str:
         """
-        Generates a comprehensive InMail or direct message pitch detailing candidate architecture highlights,
-        direct job posting link, portfolio link, and referral ask, strictly capped at 1,000 characters.
+        Generates a comprehensive InMail or direct message pitch detailing strictly grounded,
+        employer-boundary-isolated candidate architecture highlights, direct job posting link,
+        portfolio link, and referral ask, strictly capped at 1,000 characters.
         """
         company = extract_company_name(job_payload) or "your team"
         title = extract_job_title(job_payload) or "Senior SDET"
@@ -823,21 +972,24 @@ class ReferralNoteGenerator:
             f"Hi {name},\n\n"
             f"I hope you're having a great week.\n\n"
             f"I saw the {title} opening (Req #{req_id}) at {company} and wanted to reach out. "
-            f"As an SDET with {CANDIDATE_EXPERIENCE} specializing in distributed test automation, "
-            f"I believe my background aligns well with your team's engineering standards:\n\n"
-            f"• Modular Playwright + TypeScript test execution with Docker CI sharding.\n"
-            f"• Asynchronous Kafka event stream validation and Pact/WireMock API contract testing.\n"
-            f"• CI/CD pipeline automation reducing regression feedback cycles.\n\n"
+            f"As a Senior SDET ({CANDIDATE_EXPERIENCE}) in API, UI, and AI-driven quality platforms, "
+            f"my work aligns closely with your team:\n\n"
+            f"• ValueLabs: Java/Python/REST Assured/Selenium/Playwright & Harness CI (1,500+ tests, 90% regression cut); BugBot v2 (Python/K8s/Argo/Claude, 472 pytest tests) & STLC v2.0.\n"
+            f"• ValueLabs: Daily observability across 30+ microservices (Kibana, Dynatrace, Kafka event logs), catching 2–4 pre-release defects.\n"
+            f"• Dunzo: Microservice API & PostgreSQL automation (Ekam Java), Docker/Jenkins CI, and Kubernetes (kubectl).\n\n"
             f"{job_url_line}"
-            f"Portfolio & Architecture: {CANDIDATE_PORTFOLIO}\n"
+            f"Portfolio: {CANDIDATE_PORTFOLIO}\n"
             f"LinkedIn: {CANDIDATE_LINKEDIN}\n\n"
-            f"Would you be open to reviewing my profile or referring me internally for this position? "
-            f"Happy to share my resume directly.\n\n"
+            f"Would you be open to reviewing my profile or referring me internally? Happy to share my resume PDF.\n\n"
             f"Best regards,\n"
             f"{CANDIDATE_NAME}"
         )
 
-        return pitch[:max_chars].strip()
+        final_pitch = pitch[:max_chars].strip()
+        ok, violations = validate_referral_outreach_text(final_pitch)
+        if not ok:
+            raise ValueError(f"Generated InMail pitch failed grounding guardrail: {violations}")
+        return final_pitch
 
     @staticmethod
     def build_linkedin_search_urls(company_name: str, location: str = "", req_id: str = "") -> dict[str, str]:
@@ -904,7 +1056,7 @@ class ReferralNoteGenerator:
         post_ref = (
             f"I saw your recent post ({associated_post_url}) and wanted to reach out! " if associated_post_url else ""
         )
-        return (
+        dm = (
             f"Hi {name}, thanks for connecting! {post_ref}"
             f"I'm a Senior SDET ({CANDIDATE_EXPERIENCE}, currently at Value Labs, previously Dunzo & Tata Elxsi) "
             f"specializing in Java/Python, REST Assured, Selenium & Playwright automation.\n\n"
@@ -913,6 +1065,10 @@ class ReferralNoteGenerator:
             f"Portfolio: {CANDIDATE_PORTFOLIO}\n"
             f"If you're open to referring me, I'd be grateful to share my resume PDF and details!"
         )
+        ok, violations = validate_referral_outreach_text(dm)
+        if not ok:
+            raise ValueError(f"Generated post-acceptance DM failed grounding guardrail: {violations}")
+        return dm
 
     @classmethod
     def generate_referral_pack(
