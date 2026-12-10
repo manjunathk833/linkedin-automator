@@ -237,13 +237,13 @@ def get_mock_resume_profile() -> dict:
                 "end_date": "2022-08-01",
                 "summary": "",
                 "achievements": [
-                    "Falcon OTT Test Automation: Engineered automated test suites in Python, Appium, and PyTest for a multi-platform OTT application, improving test efficiency by 40% across Web, Android, iOS, and Smart TVs.",
+                    "Falcon OTT Test Automation: Engineered automated test suites in Python, Appium, and TestRail API for a multi-platform OTT application, improving test efficiency by 40% across Web, Android, iOS, and Smart TVs.",
                     "CI/CD Integration: Configured Git and Jenkins pipelines for automated test execution, eliminating 15 hours of manual testing effort per sprint release.",
                     "Defect Lifecycle Management: Authored 300+ comprehensive test scenarios, tracked defects in Bugzilla, and conducted cross-functional defect triage with development and product leads.",
                 ],
                 "tech_tags": [
                     "Python",
-                    "PyTest",
+                    "TestRail API",
                     "Selenium",
                     "Appium",
                     "Jenkins",
