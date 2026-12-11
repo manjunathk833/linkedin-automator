@@ -113,6 +113,17 @@ class FormFieldMapper:
             return contact["country"]
         if re.search(r"\b(location|address)\b", norm_label):
             return contact["location"]
+        if re.search(r"\b(date\s*of\s*birth|birth\s*date|dob|birthday)\b", norm_label):
+            dob = str(self.master_data.get("personal", {}).get("date_of_birth", "")).strip()
+            if dob:
+                m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", dob)
+                if m:
+                    yyyy, mm, dd = m.groups()
+                    if "mm/dd/yyyy" in norm_label:
+                        return f"{mm}/{dd}/{yyyy}"
+                    if "dd/mm/yyyy" in norm_label:
+                        return f"{dd}/{mm}/{yyyy}"
+                return dob
 
         # 3. URLs
         if re.search(r"\blinkedin\b", norm_label):
