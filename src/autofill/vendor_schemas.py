@@ -137,15 +137,40 @@ class CandidateMasterData(BaseModel):
     legal_and_compliance: MasterLegalAndCompliance = Field(default_factory=MasterLegalAndCompliance)
     voluntary_eeoc: MasterVoluntaryEEOC = Field(default_factory=MasterVoluntaryEEOC)
 
+    def get_total_experience_years_int(self, default: int = 7) -> int:
+        """Computes clean integer total years of experience (never decimal like '6.8' that integer inputs strip to '68')."""
+        from datetime import date
+
+        earliest: date | None = None
+        for exp in self.experience_history:
+            sd = (exp.start_date or "").strip()
+            if len(sd) >= 10:
+                try:
+                    y, m, d = (int(p) for p in sd[:10].split("-"))
+                    dt = date(y, m, d)
+                    if earliest is None or dt < earliest:
+                        earliest = dt
+                except ValueError:
+                    pass
+        if earliest is not None:
+            return max(1, round((date.today() - earliest).days / 365.25))
+        raw = self.skills_years_of_experience.get("total_years", default)
+        try:
+            return max(1, round(float(raw)))
+        except (TypeError, ValueError):
+            return default
+
     def get_skill_years(self, skill_name: str, default: int = 5) -> int:
-        """Finds numerical years of experience for a skill query."""
+        """Finds numerical integer years of experience for a skill query."""
         skill_lower = skill_name.strip().lower()
+        if skill_lower in ("total", "total_years", "overall", "years_of_experience"):
+            return self.get_total_experience_years_int(default=default)
         if skill_lower in self.skills_years_of_experience:
             val = self.skills_years_of_experience[skill_lower]
-            return int(val) if isinstance(val, (int, float)) else default
+            return round(float(val)) if isinstance(val, (int, float)) else default
         for key, val in self.skills_years_of_experience.items():
             if key in skill_lower or skill_lower in key:
-                return int(val) if isinstance(val, (int, float)) else default
+                return round(float(val)) if isinstance(val, (int, float)) else default
         return default
 
 

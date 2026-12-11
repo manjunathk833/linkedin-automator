@@ -248,8 +248,8 @@
     "active": true,
     "industry": "Cybersecurity",
     "is_dream_org": true,
-    "datacenter": "wd5",
-    "site": "panwexternalcareers"
+    "site": "panwexternalcareers",
+    "datacenter": "wd5"
   },
   {
     "name": "Zscaler",
@@ -11816,6 +11816,122 @@
     "ats_provider": "ashby",
     "slug": "shield",
     "domain": "shield.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "American Express Global Business Travel",
+    "ats_provider": "workday",
+    "slug": "travelhrportal",
+    "domain": "travelhrportal.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Jobs",
+    "datacenter": "wd1"
+  },
+  {
+    "name": "Qualys",
+    "ats_provider": "workday",
+    "slug": "qualys",
+    "domain": "qualys.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Careers",
+    "datacenter": "wd5"
+  },
+  {
+    "name": "Solventum",
+    "ats_provider": "workday",
+    "slug": "healthcare",
+    "domain": "healthcare.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Search",
+    "datacenter": "wd1"
+  },
+  {
+    "name": "Backbase",
+    "ats_provider": "greenhouse",
+    "slug": "workatbackbase",
+    "domain": "workatbackbase.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Arctic Wolf",
+    "ats_provider": "workday",
+    "slug": "arcticwolf",
+    "domain": "arcticwolf.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "External",
+    "datacenter": "wd1"
+  },
+  {
+    "name": "Newfold Digital",
+    "ats_provider": "workday",
+    "slug": "web",
+    "domain": "web.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "ExternalCareerSite",
+    "datacenter": "wd1"
+  },
+  {
+    "name": "WisdomAI",
+    "ats_provider": "ashby",
+    "slug": "wisdom-ai",
+    "domain": "wisdom-ai.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "NETGEAR",
+    "ats_provider": "ashby",
+    "slug": "netgear",
+    "domain": "netgear.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Equiniti",
+    "ats_provider": "workday",
+    "slug": "equiniti",
+    "domain": "equiniti.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Opportunities",
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Netomi",
+    "ats_provider": "lever",
+    "slug": "netomi",
+    "domain": "netomi.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Continental Industry",
+    "ats_provider": "smartrecruiters",
+    "slug": "ContinentalGroupSectorContiTech",
+    "domain": "continentalgroupsectorcontitech.com",
     "active": true,
     "industry": "Auto-Discovered Target",
     "is_dream_org": false,

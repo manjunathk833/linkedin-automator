@@ -3292,7 +3292,7 @@ class ATSAssistedFiller:
                         q_lbl,
                         re.IGNORECASE,
                     ):
-                        ans_txt = str(self.master_data.professional_summary.years_of_experience)
+                        ans_txt = str(self.master_data.get_total_experience_years_int())
                     elif re.search(r"country.*of.*citizenship", q_lbl, re.IGNORECASE):
                         ans_txt = self.master_data.personal.country or "India"
                     elif re.search(r"when.*are.*you.*able.*to.*work", q_lbl, re.IGNORECASE):

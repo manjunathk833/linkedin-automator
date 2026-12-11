@@ -79,11 +79,11 @@ Generated deterministically via `python main.py resume sync` from `Manjunath_HK_
 
 ## 4. Operational Playbooks
 
-### Playbook A: High-Speed Batch Application Run (`/apply` — 10–15+ Apps/Hr)
+### Playbook A: High-Speed Batch Application Run (`/apply` — Referral-First Default)
 1. Open `http://localhost:8000` (`Tab 1: 📋 Staging Review`) and click **Approve** on desired roles.
-2. For `⭐ Dream Org` / `TIER_2_REFERRAL_SLA` roles, run `python main.py referral-scout` (or click `🤝 Generate Referral Note` in the UI) to message a verified low-key peer or shared-alumni SDET first.
-3. In Antigravity chat, type **`/apply`**.
-4. The agent reuses your open Chrome session over CDP Port `9222`, executes `form-batch inspect` (filling 80–90% of fields in `<6s` with `60 Days` notice, `17/27 LPA`, and `+91` dial code priority), resolves any custom questions in 1 turn via `form-batch apply` (auto-banking them into `learned_field_mappings.json`), verifies the submission screenshot (`HTTP 412` gate), and marks the job `applied` in SQLite.
+2. In Antigravity chat, type **`/apply`** (or run `./venv/bin/python main.py bulk-apply --batch-size 15`).
+3. **Mandatory Referral-First Gate (Default Enforced):** `BulkApplyFastTrackEngine` defaults to `ignore_tiers=False`, automatically **holding** Fortress Top-30, Dream Enterprises (`is_dream_org: true`), `TIER_2_REFERRAL_SLA`, and major Workday/Eightfold portals instead of cold-applying. Non-referral roles are applied first via CDP Port `9222`, verified (`HTTP 412` gate + screenshot), and synced to SQLite.
+4. **End-of-Run Flagging & On-Demand Referral Research:** Every held organization is surfaced in `referral_held_jobs` at the end of the sweep. Once you select which flagged orgs to pursue, run `./venv/bin/python main.py referral-scout --company "<Company>"` (or instruct the agent) to research 3–5 peer/alumni referral contacts (strictly rejecting `>3,000`-follower influencers and `"Ex-<Company>"` former employees) and draft `<300`-char outreach notes. Pass `--ignore-tiers` only when explicitly overriding a referral hold.
 
 ### Playbook B: Continuous Improvement Telemetry Audit
 After a batch application session, review performance metrics and promote any recurring custom questions:

@@ -15,10 +15,13 @@ Use this skill whenever the user triggers `/apply` or asks to apply for jobs sta
 1. Verify the Command Center server is active on `http://127.0.0.1:8000` (`lsof -i :8000`). If inactive, start it in the background (`./venv/bin/python -m uvicorn src.ui.app:app --host 127.0.0.1 --port 8000`, `IsDaemon: true`).
 2. Reuse the existing headful Chrome session on CDP port `9222` (`src/browser/cdp_stealth.py` attaches automatically without profile lock collisions).
 
-### Step 2: Inspect Approved Queue
+### Step 2: Inspect Approved Queue & Enforce Referral-First Split
 1. Scan `data/approved_queue/*.json` (excluding `*_resume.json`).
 2. If empty, notify the user (`⚠️ No approved jobs found in data/approved_queue/ — approve jobs at http://localhost:8000`) and stop.
-3. List queued roles with company, title, application type, and matched tailored PDF path (`data/approved_queue/*_Resume.pdf`). Respect any user-specified company exclusions.
+3. **Mandatory Referral-First Triage (Hard Hold by Default):** Partition queued roles into:
+   * **Direct-Apply Batch:** Standard non-referral roles to apply to immediately.
+   * **Referral-Held Batch (DO NOT cold-apply unless explicitly overridden by the user):** Only truly high-bar / high-comp orgs matching **Fortress Top-30**, curated **`ELITE_REFERRAL_ORGS`** (`Okta`, `Mastercard`, `Philips`, MAANG, etc.), or explicit **`TIER_2_REFERRAL_SLA`** holds. Do **not** waste referral effort on generic `is_dream_org` mid-tier/telecom/IT-services/banking portals (`OneTrust`, `Vodafone`, `Nokia`, `Barclays`, `NielsenIQ`, `Telstra`, `HP Inc`, `SAS`, `Citi`, etc.) — cold-apply to those directly!
+4. List queued roles with company, title, application type, referral-hold status, and matched tailored PDF path (`data/approved_queue/*_Resume.pdf`). Respect any user-specified company exclusions.
 
 ### Step 3: Load Candidate Ground Truth from Local Profile Store
 Load authentic candidate details directly from the local gitignored profile files (never guess or fabricate values):
@@ -36,11 +39,11 @@ Load authentic candidate details directly from the local gitignored profile file
 * **Screening Mappings:** `data/profile/workday_field_mappings.json` & `data/logs/learned_field_mappings.json` (Authorized to work in India: `Yes`, Sponsorship required: `No`, Prior employment / Relatives / Referral at company: `No`, Referral details if asked: `NA`).
 
 ### Step 4: High-Speed Multi-Tab Hybrid Application Execution (20–30+ Apps/Hr)
-1. **Execution Priority 0: Organization-Grouped & Multi-Tab Parallel Fast-Track Engine (`0` LLM Tokens, `concurrency=5`):**
-   * Run the deterministic multi-tab batch engine first across `data/approved_queue/` (or target specific multi-job organizations via `--org "<company_or_host>"`):
+1. **Execution Priority 0: Organization-Grouped & Multi-Tab Parallel Fast-Track Engine (`0` LLM Tokens, `concurrency=5`, Referral-Held by Default):**
+   * Run the deterministic multi-tab batch engine first across non-referral roles in `data/approved_queue/` (by default `ignore_tiers=False`, so Fortress/Dream/Tier-2/Workday-Eightfold roles are automatically **held and returned in `referral_held_jobs`** instead of cold-applied!):
      ```bash
-     ./venv/bin/python main.py bulk-apply --batch-size 15 --ignore-tiers
-     # Or target a specific multi-job Workday/ATS organization:
+     ./venv/bin/python main.py bulk-apply --batch-size 15
+     # ONLY pass --ignore-tiers when the user explicitly requests cold-applying to a referral-held org:
      ./venv/bin/python main.py bulk-apply --org "HPE" --batch-size 20 --ignore-tiers
      ```
    * **Workday Sign-In-First $\rightarrow$ Register Fallback & `Use My Last Application`:**
@@ -85,3 +88,11 @@ Load authentic candidate details directly from the local gitignored profile file
    curl -s -X POST http://127.0.0.1:8000/api/tracking/mark-applied/{job_id}
    ```
 4. At the end of the batch run, if any job had `failed_count > 0`, run `./venv/bin/python main.py autofill --audit`.
+
+### Step 7: End-of-Run Referral Flagging & On-Demand Employee Research
+1. After completing all direct-apply roles, ALWAYS present a dedicated **"🤝 Referral-Held Organizations (Flagged — Not Cold-Applied)"** table listing every held role from `referral_held_jobs` (`Company`, `Role`, `Job ID`, `URL`, `Hold Reason`).
+2. Ask the user which flagged organizations they want to pursue via referral (or cold-apply override).
+3. **Only upon user instruction**, research **3–5 ideal potential referral contacts per chosen company** on LinkedIn (using `./venv/bin/python main.py referral-scout --company "<Company>"` or Chrome CDP):
+   * Strictly reject `>3,000`-follower influencers and `"Ex-<Company>"` former employees (`score_referral_candidate`).
+   * Prioritize Bengaluru SDET / Senior QA peers, QA Engineering Managers, and SJCE Mysore alumni.
+   * Present each target's name, title, LinkedIn profile URL, why they're a strong match, and a ready-to-send `<300`-char personalized referral message grounded in `Manjunath_HK_Master_Resume.json`.

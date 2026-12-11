@@ -17,7 +17,7 @@ class LinkedInJobFilter:
         self.db_file = db_file
         self.min_exp_years = 4
         self.max_exp_years = 9
-        self.candidate_exp_years = 6.8  # Senior SDET candidate profile baseline
+        self.candidate_exp_years = 7.0  # Senior SDET candidate profile baseline (Dec 2019 -> Dec 2026)
         self.easy_apply_only = self._resolve_easy_apply_setting(easy_apply_only)
 
     def _resolve_easy_apply_setting(self, override: bool | None) -> bool:

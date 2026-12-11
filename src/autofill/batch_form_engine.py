@@ -422,6 +422,12 @@ class UniversalBatchFormFiller:
         ftype = field.get("type", "text")
         label = field.get("label") or field.get("name") or ""
         if ftype not in ("file", "checkbox", "radio", "select", "combobox"):
+            # Guard against decimal-stripped YOE bugs (e.g. '6.8' -> '68' on integer-masked inputs)
+            if re.search(
+                r"\b(years\s*of\s*(relevant\s*|total\s*|overall\s*|work\s*)?experience|total\s*(work\s*)?experience|overall\s*experience|relevant\s*experience|yoe)\b",
+                label.lower(),
+            ) and not re.search(r"\b(salary|ctc|compensation|notice|graduation|birth|dob|age)\b", label.lower()):
+                value = self.guard.format_yoe_value(value, integer_only=True)
             ok_val, bad_reason = self.guard.validate_field_value(label, str(value), control_type=ftype)
             if not ok_val:
                 print(f"🛡️ GroundTruthGuard blocked ungrounded value on '{label[:50]}': {bad_reason}")

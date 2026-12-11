@@ -123,6 +123,9 @@ TIER_1_CORE = [
     "115_test_anti_slop_autofill_grounding.py",
     "116_test_fortress_priority_domain_filters_and_llm_resilience.py",
     "117_test_fortress_ats_collectors.py",
+    "118_test_referral_enforcement_hold.py",
+    "119_test_experience_yoe_guardrail.py",
+    "120_test_referral_outreach_grounding.py",
 ]
 
 
