@@ -1,0 +1,246 @@
+{
+  "generated_at": "2026-12-19T14:23:25.044152Z",
+  "max_age_hours": 24.0,
+  "total_orgs_polled": 1158,
+  "total_sdet_matches_scanned": 147,
+  "fresh_drops_count": 1,
+  "reopened_fresh_count": 0,
+  "skipped_already_seen": 146,
+  "skipped_older_than_window": 0,
+  "provider_telemetry": {
+    "greenhouse": {
+      "orgs_polled": 358,
+      "orgs_with_matches": 24,
+      "sdet_matches_found": 43,
+      "retained_within_window": 43,
+      "matched_orgs": [
+        "GitLab (1)",
+        "Okta (1)",
+        "Zscaler (1)",
+        "Fivetran (2)",
+        "Smartsheet (1)",
+        "Storyblok (1)",
+        "New Relic (1)",
+        "Bitwarden (1)"
+      ]
+    },
+    "ashby": {
+      "orgs_polled": 274,
+      "orgs_with_matches": 11,
+      "sdet_matches_found": 15,
+      "retained_within_window": 15,
+      "matched_orgs": [
+        "Tekion (1)",
+        "Snyk (1)",
+        "Midjourney (1)",
+        "Astera (1)",
+        "Cognition (1)",
+        "Litmus (2)",
+        "Headout (1)",
+        "Fluidstack (1)"
+      ]
+    },
+    "atlassian": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "workday": {
+      "orgs_polled": 325,
+      "orgs_with_matches": 2,
+      "sdet_matches_found": 7,
+      "retained_within_window": 7,
+      "matched_orgs": [
+        "Dover India (2)",
+        "NXP Semiconductors India (5)"
+      ]
+    },
+    "lever": {
+      "orgs_polled": 82,
+      "orgs_with_matches": 9,
+      "sdet_matches_found": 18,
+      "retained_within_window": 18,
+      "matched_orgs": [
+        "Meesho (1)",
+        "Mindtickle (1)",
+        "Veeva Systems (7)",
+        "JumpCloud (1)",
+        "HighLevel (3)",
+        "Neuron7.ai (1)",
+        "Acceldata (2)",
+        "Aeva (1)"
+      ]
+    },
+    "smartrecruiters": {
+      "orgs_polled": 62,
+      "orgs_with_matches": 8,
+      "sdet_matches_found": 13,
+      "retained_within_window": 13,
+      "matched_orgs": [
+        "Bosch Global Software (1)",
+        "NielsenIQ (2)",
+        "Endava (2)",
+        "IntegriChain (2)",
+        "QAD (1)",
+        "Experian (1)",
+        "Shipsy (1)",
+        "Arista Networks (3)"
+      ]
+    },
+    "talentbrew": {
+      "orgs_polled": 2,
+      "orgs_with_matches": 2,
+      "sdet_matches_found": 2,
+      "retained_within_window": 2,
+      "matched_orgs": [
+        "Intuit (1)",
+        "Synopsys India (1)"
+      ]
+    },
+    "rippling": {
+      "orgs_polled": 21,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "workable": {
+      "orgs_polled": 5,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "recruitee": {
+      "orgs_polled": 6,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "oracle_hcm": {
+      "orgs_polled": 2,
+      "orgs_with_matches": 2,
+      "sdet_matches_found": 12,
+      "retained_within_window": 12,
+      "matched_orgs": [
+        "JPMorgan Chase (3)",
+        "Texas Instruments India (9)"
+      ]
+    },
+    "amd": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "comeet": {
+      "orgs_polled": 3,
+      "orgs_with_matches": 0,
+      "sdet_matches_found": 0,
+      "retained_within_window": 0,
+      "matched_orgs": []
+    },
+    "google": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 1,
+      "retained_within_window": 1,
+      "matched_orgs": [
+        "Google India (1)"
+      ]
+    },
+    "eightfold": {
+      "orgs_polled": 4,
+      "orgs_with_matches": 2,
+      "sdet_matches_found": 12,
+      "retained_within_window": 12,
+      "matched_orgs": [
+        "Qualcomm India (Careers) (9)",
+        "Micron India (Careers) (3)"
+      ]
+    },
+    "amazon": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 15,
+      "retained_within_window": 15,
+      "matched_orgs": [
+        "Amazon India (15)"
+      ]
+    },
+    "apple": {
+      "orgs_polled": 1,
+      "orgs_with_matches": 1,
+      "sdet_matches_found": 4,
+      "retained_within_window": 4,
+      "matched_orgs": [
+        "Apple India (4)"
+      ]
+    },
+    "global_remote": {
+      "orgs_polled": 9,
+      "orgs_with_matches": 3,
+      "sdet_matches_found": 5,
+      "retained_within_window": 5,
+      "matched_orgs": [
+        "Mercor AI (3)",
+        "Arbeitnow Global (1)",
+        "Himalayas Remote (1)"
+      ]
+    }
+  },
+  "drops": [
+    {
+      "job_id": "himalayas_https___himalayas_app_companies_pearson_jobs_sen",
+      "source": "himalayas",
+      "discovery_track": "TRACK_4_GLOBAL_REMOTE",
+      "discovery_channel": "himalayas",
+      "application_type": "GLOBAL_HIMALAYAS",
+      "is_dream_org": false,
+      "is_usd_eor_remote": true,
+      "posted_at": "2026-12-19T12:51:53",
+      "age_hours": 1.53,
+      "discovered_at": "2026-12-19T14:23:25.044152Z",
+      "reopened_fresh": false,
+      "previous_first_seen_at": null,
+      "job_url": "https://himalayas.app/companies/pearson/jobs/senior-quality-assurance-engineer-5075179395?utm_source=api",
+      "url": "https://himalayas.app/companies/pearson/jobs/senior-quality-assurance-engineer-5075179395?utm_source=api",
+      "job_details": {
+        "title": "Senior Quality Assurance Engineer",
+        "company": "Pearson",
+        "location": "Remote (India)",
+        "description": "Senior Quality Assurance Engineer \u2013 VTS Summary As a Senior Quality Assurance Engineer, you are a highly skilled individual contributor recognized as a technical authority for quality within your area. You lead quality engineering strategy and execution for one or more product squads, combining hands-on testing and automation with release-quality accountability and technical guidance for other quality engineers. You design advanced test strategies that anticipate complex system interactions, integration risks, and failure modes, and you establish an automation-first approach with complete, visible coverage. You are frequently consulted on the most challenging defects, complex integrations, performance and reliability concerns, and critical release decisions. You lead through expertise rather than formal authority \u2014 mentoring quality engineers, improving practices, and helping teams make sound quality and release decisions. You partner closely with Product Managers, Business Analysts, Product Architects, Dev Leads, DevOps, security, accessibility, and vendor teams to protect candidate experience, delivery reliability, and product quality. About VTS VTS is Pearson \u2019s Professional Assessments test delivery platform, supporting the secure, reliable, and scalable delivery of assessments across Pearson \u2019s certification and professional testing business. The platform environment includes modern and legacy systems, with ongoing focus on platform modernization, service resilience, API-first integration, cloud-native delivery, and improved developer and operational practices. Technology and quality engineering environment This is the current technology environment for the team you would join and the platform you would help validate, automate, and improve. Direct experience is preferred, and strong experience with comparable languages, frameworks, cloud platforms, and test automation practices will also be considered. Java Spring Boot Angular REST APIs Microsoft Azure Microservices Architecture AI-assisted development tools, such as GitHub Copilot, Cursor, or Claude Code Key responsibilities Quality strategy and test design Lead test strategy and coverage planning for assigned squad initiatives, releases, and platform changes. Design advanced test approaches spanning functional, regression, integration, negative, accessibility, and API coverage. Define quality gates and test readiness criteria for stories, defects, releases, and production-impacting changes. Ensure stories and defects include clear testing evidence, including test cases executed, edge cases considered, environment details, data notes, and traceability where appropriate. Use metrics, defect trends, and production signals to continuously improve the test strategy. Hands-on testing and automation Contribute directly to hands-on testing for high-risk, complex, cross-team, or automation-critical work. Create, improve, and review automated tests across UI, API, integration, and regression coverage. Review regression results, identify failure patterns, and drive resolution of flaky, missing, or outdated tests. Use manual, exploratory, accessibility, usability, or complex workflow testing when automation is not practical or sufficient. Promote automation-first practices and ensure tests are reliably incorporated into regression suites. Quality ownership and collaboration Lead defect triage, retesting, and resolution follow-through, and escalate major quality concerns early. Raise defects with clear reproduction steps, environment details, test data, supporting evidence, and business or user impact where possible. Serve as the technical authority on quality within your domain and inform critical release decisions. Mentor and coach quality engineers in automation, test design, accessibility, and release validation. Provide quality perspective during backlog refinement, design reviews, technical planning, and release readiness. Surface QE capacity, coverage, or dependency risks early when testing scope may affect sprint or release timelines. Required education and experience Bachelor's degree in Computer Science, Engineering, Information Systems, or equivalent practical experience. 5+ years of professional quality engineering, software testing, or test automation experience. Demonstrated experience leading quality for complex, distributed, cloud-based, or customer-facing platforms. Strong experience with test strategy, test design, defect management, regression planning, and release validation. Experience providing technical guidance and mentorship within Agile engineering squads. Desired knowledge, skills, and abilities Experience creating, maintaining, and improving sustainable automated test coverage for modern web applications and integrated platform services. Experience supporting automated test execution in complex delivery environments, with the ability to troubleshoot failures, improve reliability, and strengthen regression confidence. Experience with test data validation, defect investigation, and evidence-based quality review. Experience with SQL, log analysis, telemetry, dashboards, and production issue investigation. Demonstrated technical leadership in Agile quality engineering, including test planning, automation review, and continuous improvement. Willingness and ability to incorporate AI-assisted development tools responsibly into quality engineering workflows, including validation of AI-assisted outputs. Experience working with offshore teams, vendors, and globally distributed delivery models. Success measures Quality strategy and test design are visible, current, and used by the squad. Stories and defects close with clear, reviewable evidence of testing and coverage. Regression coverage and automation reliability improve; missed scenarios trend down. Achieves near-zero critical defect leakage post-release for owned areas. Quality risks are surfaced early and resolved through clear ownership and follow-through. Improves the capability of the broader quality team through mentorship Leadership behaviors Customer Centricity Ensures advanced and edge-case scenarios are considered so user-impacting failures are prevented before release. Raise the Performance Bar Pilots new methodologies, strengthens test architecture and automation, and sets a high standard for quality rigor. Exceptional Collaboration for Value Mentors peers, contributes strong input during reviews, and aligns quality priorities across product and engineering. Our Leaders Inspire Provides informal leadership during complex releases, steps up during peak workloads, and models expert problem-solving. Why Join Pearson ? This is an opportunity to develop engineering talent, strengthen delivery and quality practices, and help teams adopt emerging AI-assisted ways of working across technology that supports assessment experiences at scale. Originally posted on Himalayas",
+        "raw_description": "<h3>Senior Quality Assurance Engineer \u2013 VTS</h3><h3>Summary</h3><p>As a Senior Quality Assurance Engineer, you are a highly skilled individual contributor recognized as a technical authority for quality within your area. You lead quality engineering strategy and execution for one or more product squads, combining hands-on testing and automation with release-quality accountability and technical guidance for other quality engineers.</p><p>You design advanced test strategies that anticipate complex system interactions, integration risks, and failure modes, and you establish an automation-first approach with complete, visible coverage. You are frequently consulted on the most challenging defects, complex integrations, performance and reliability concerns, and critical release decisions. You lead through expertise rather than formal authority \u2014 mentoring quality engineers, improving practices, and helping teams make sound quality and release decisions. You partner closely with Product Managers, Business Analysts, Product Architects, Dev Leads, DevOps, security, accessibility, and vendor teams to protect candidate experience, delivery reliability, and product quality.</p><h3>About VTS</h3><p>VTS is <a href=\"https://himalayas.app/companies/pearson\">Pearson</a>\u2019s Professional Assessments test delivery platform, supporting the secure, reliable, and scalable delivery of assessments across <a href=\"https://himalayas.app/companies/pearson\">Pearson</a>\u2019s certification and professional testing business. The platform environment includes modern and legacy systems, with ongoing focus on platform modernization, service resilience, API-first integration, cloud-native delivery, and improved developer and operational practices.</p><h3>Technology and quality engineering environment</h3><p>This is the current technology environment for the team you would join and the platform you would help validate, automate, and improve. Direct experience is preferred, and strong experience with comparable languages, frameworks, cloud platforms, and test automation practices will also be considered.</p><ul><li>Java</li></ul><ul><li>Spring Boot</li></ul><ul><li>Angular</li></ul><ul><li>REST APIs</li></ul><ul><li>Microsoft Azure</li></ul><ul><li>Microservices Architecture</li></ul><ul><li>AI-assisted development tools, such as GitHub Copilot, Cursor, or Claude Code</li></ul><h3>Key responsibilities</h3><h3>Quality strategy and test design</h3><ul><li>Lead test strategy and coverage planning for assigned squad initiatives, releases, and platform changes.</li></ul><ul><li>Design advanced test approaches spanning functional, regression, integration, negative, accessibility, and API coverage.</li></ul><ul><li>Define quality gates and test readiness criteria for stories, defects, releases, and production-impacting changes.</li></ul><ul><li>Ensure stories and defects include clear testing evidence, including test cases executed, edge cases considered, environment details, data notes, and traceability where appropriate.</li></ul><ul><li>Use metrics, defect trends, and production signals to continuously improve the test strategy.</li></ul><h3>Hands-on testing and automation</h3><ul><li>Contribute directly to hands-on testing for high-risk, complex, cross-team, or automation-critical work.</li></ul><ul><li>Create, improve, and review automated tests across UI, API, integration, and regression coverage.</li></ul><ul><li>Review regression results, identify failure patterns, and drive resolution of flaky, missing, or outdated tests.</li></ul><ul><li>Use manual, exploratory, accessibility, usability, or complex workflow testing when automation is not practical or sufficient.</li></ul><ul><li>Promote automation-first practices and ensure tests are reliably incorporated into regression suites.</li></ul><h3>Quality ownership and collaboration</h3><ul><li>Lead defect triage, retesting, and resolution follow-through, and escalate major quality concerns early.</li></ul><ul><li>Raise defects with clear reproduction steps, environment details, test data, supporting evidence, and business or user impact where possible.</li></ul><ul><li>Serve as the technical authority on quality within your domain and inform critical release decisions.</li></ul><ul><li>Mentor and coach quality engineers in automation, test design, accessibility, and release validation.</li></ul><ul><li>Provide quality perspective during backlog refinement, design reviews, technical planning, and release readiness.</li></ul><ul><li>Surface QE capacity, coverage, or dependency risks early when testing scope may affect sprint or release timelines.</li></ul><h3>Required education and experience</h3><ul><li>Bachelor's degree in Computer Science, Engineering, Information Systems, or equivalent practical experience.</li></ul><ul><li>5+ years of professional quality engineering, software testing, or test automation experience.</li></ul><ul><li>Demonstrated experience leading quality for complex, distributed, cloud-based, or customer-facing platforms.</li></ul><ul><li>Strong experience with test strategy, test design, defect management, regression planning, and release validation.</li></ul><ul><li>Experience providing technical guidance and mentorship within Agile engineering squads.</li></ul><h3>Desired knowledge, skills, and abilities</h3><ul><li>Experience creating, maintaining, and improving sustainable automated test coverage for modern web applications and integrated platform services.</li></ul><ul><li>Experience supporting automated test execution in complex delivery environments, with the ability to troubleshoot failures, improve reliability, and strengthen regression confidence.</li></ul><ul>\n<li>Experience with test data validation, defect investigation, and evidence-based quality review.</li>\n<li>Experience with SQL, log analysis, telemetry, dashboards, and production issue investigation.</li>\n</ul><ul><li>Demonstrated technical leadership in Agile quality engineering, including test planning, automation review, and continuous improvement.</li></ul><ul>\n<li>Willingness and ability to incorporate AI-assisted development tools responsibly into quality engineering workflows, including validation of AI-assisted outputs.</li>\n<li>Experience working with offshore teams, vendors, and globally distributed delivery models.</li>\n</ul><h3>Success measures</h3><ul><li>Quality strategy and test design are visible, current, and used by the squad.</li></ul><ul><li>Stories and defects close with clear, reviewable evidence of testing and coverage.</li></ul><ul><li>Regression coverage and automation reliability improve; missed scenarios trend down.</li></ul><ul><li>Achieves near-zero critical defect leakage post-release for owned areas.</li></ul><ul><li>Quality risks are surfaced early and resolved through clear ownership and follow-through.</li></ul><ul><li>Improves the capability of the broader quality team through mentorship</li></ul><h3>Leadership behaviors</h3><ul><li>\n<strong>Customer </strong><strong>Centricity </strong>Ensures advanced and edge-case scenarios are considered so user-impacting failures are prevented before release.</li></ul><ul><li>\n<strong>Raise</strong><strong> the Performance </strong><strong>Bar </strong>Pilots new methodologies, strengthens test architecture and automation, and sets a high standard for quality rigor.</li></ul><ul>\n<li>\n<strong>Exceptional Collaboration for </strong><strong>Value </strong>Mentors peers, contributes strong input during reviews, and aligns quality priorities across product and engineering.</li>\n<li>\n<strong>Our Leaders </strong><strong>Inspire </strong>Provides informal leadership during complex releases, steps up during peak workloads, and models expert problem-solving.<br><strong>Why Join <a href=\"https://himalayas.app/companies/pearson\">Pearson</a>? </strong>This is an opportunity to develop engineering talent, strengthen delivery and quality practices, and help teams adopt emerging AI-assisted ways of working across technology that supports assessment experiences at scale.</li>\n</ul><p>Originally posted on <a href=\"https://himalayas.app\">Himalayas</a></p>",
+        "requirements": "Senior Quality Assurance Engineer \u2013 VTS Summary As a Senior Quality Assurance Engineer, you are a highly skilled individual contributor recognized as a technical authority for quality within your area. You lead quality engineering strategy and execution for one or more product squads, combining hands-on testing and automation with release-quality accountability and technical guidance for other quality engineers. You design advanced test strategies that anticipate complex system interactions, integration risks, and failure modes, and you establish an automation-first approach with complete, visible coverage. You are frequently consulted on the most challenging defects, complex integrations, performance and reliability concerns, and critical release decisions. You lead through expertise rather than formal authority \u2014 mentoring quality engineers, improving practices, and helping teams make sound quality and release decisions. You partner closely with Product Managers, Business Analysts, Product Architects, Dev Leads, DevOps, security, accessibility, and vendor teams to protect candidate experience, delivery reliability, and product quality. About VTS VTS is Pearson \u2019s Professional Assessments test delivery platform, supporting the secure, reliable, and scalable delivery of assessments across Pearson \u2019s certification and professional testing business. The platform environment includes modern and legacy systems, with ongoing focus on platform modernization, service resilience, API-first integration, cloud-native delivery, and improved developer and operational practices. Technology and quality engineering environment This is the current technology environment for the team you would join and the platform you would help validate, automate, and improve. Direct experience is preferred, and strong experience with comparable languages, frameworks, cloud platforms, and test automation practices will also be considered. Java Spring Boot Angular REST APIs Microsoft Azure Microser...",
+        "is_remote": true,
+        "salary_range": null,
+        "is_dream_org": false,
+        "is_usd_eor_remote": true,
+        "posted_at": "2026-12-19T12:51:53",
+        "reopened_fresh": false
+      },
+      "routing_strategy": {
+        "routing_tier": "TIER_1_SNIPER_APPLY",
+        "allow_immediate_apply": true,
+        "referral_sla_hours": 0.0,
+        "age_hours": 1.53,
+        "freshness_badge": "\ud83d\udd25 SNIPER (<3h old)",
+        "global_remote_badge": "\ud83c\udf0d USD/GBP/EUR REMOTE",
+        "priority_boost": 50,
+        "associated_post_url": "",
+        "post_author_name": "",
+        "post_author_url": "",
+        "rationale": "Fast-moving USD/GBP/EUR EOR global remote role (<24h old) -> Fast-snipe immediately to prevent requisition closure.",
+        "is_fortress_org": false,
+        "fortress_rank": null,
+        "fy_unlock_wave": "",
+        "fortress_badge": ""
+      },
+      "freshness_badge": "\ud83d\udd25 SNIPER (<3h old)"
+    }
+  ]
+}
