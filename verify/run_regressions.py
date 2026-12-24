@@ -126,6 +126,7 @@ TIER_1_CORE = [
     "118_test_referral_enforcement_hold.py",
     "119_test_experience_yoe_guardrail.py",
     "120_test_referral_outreach_grounding.py",
+    "121_test_email_auth_resolver_and_stale_pruner.py",
 ]
 
 

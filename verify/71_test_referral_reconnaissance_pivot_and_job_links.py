@@ -239,30 +239,70 @@ def test_stress_test_character_limits():
 async def test_fastapi_referral_endpoint():
     print("\n--- 3. Testing FastAPI Referral Generate Endpoint on Approved Queue ---")
 
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
-        # Test Okta
-        res_okta = await client.get("/api/referral/generate/greenhouse_okta_8236753")
-        assert res_okta.status_code == 200, f"Failed Okta referral generation: {res_okta.text}"
-        data_okta = res_okta.json()
-        assert data_okta["status"] == "success"
-        pack_okta = data_okta["referral_pack"]
-        assert pack_okta["company_name"] == "Okta"
-        assert "%22Okta%22" in pack_okta["search_urls"]["engineering_managers"]
-        assert "%22%22" not in pack_okta["search_urls"]["engineering_managers"]
-        assert len(pack_okta["connection_note"]) <= 300
-        assert "https://www.okta.com/company/careers/opportunity/8236753" in pack_okta["connection_note"]
+    ephemeral_fixtures = {
+        "greenhouse_okta_8236753": {
+            "job_id": "greenhouse_okta_8236753",
+            "source": "greenhouse",
+            "is_dream_org": True,
+            "job_details": {
+                "title": "Senior Software Engineer in Test (SET) — Access Essentials",
+                "company": "Okta",
+                "location": "Bengaluru, India",
+            },
+            "job_url": "https://www.okta.com/company/careers/opportunity/8236753?gh_jid=8236753",
+            "url": "https://www.okta.com/company/careers/opportunity/8236753?gh_jid=8236753",
+        },
+        "workday_crowdstrike_r28268": {
+            "job_id": "workday_crowdstrike_r28268",
+            "source": "workday",
+            "is_dream_org": True,
+            "job_details": {
+                "title": "Engineer III – Cloud SDET",
+                "company": "CrowdStrike",
+                "location": "India - Bangalore",
+            },
+            "job_url": "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers/job/India---Bangalore/Engineer-III---Cloud-SDET_R28268",
+            "url": "https://crowdstrike.wd5.myworkdayjobs.com/crowdstrikecareers/job/India---Bangalore/Engineer-III---Cloud-SDET_R28268",
+        },
+    }
+    created_paths = []
+    os.makedirs(APPROVED_DIR, exist_ok=True)
+    for jid, payload in ephemeral_fixtures.items():
+        fp = os.path.join(APPROVED_DIR, f"{jid}.json")
+        if not os.path.exists(fp):
+            with open(fp, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            created_paths.append(fp)
 
-        # Test CrowdStrike (Workday)
-        res_cs = await client.get("/api/referral/generate/workday_crowdstrike_r28268")
-        assert res_cs.status_code == 200, f"Failed CrowdStrike referral generation: {res_cs.text}"
-        data_cs = res_cs.json()
-        pack_cs = data_cs["referral_pack"]
-        assert pack_cs["company_name"] == "CrowdStrike"
-        assert "%22CrowdStrike%22" in pack_cs["search_urls"]["qa_leads"]
-        assert len(pack_cs["connection_note"]) <= 300
-        assert "https://crowdstrike.wd5.myworkdayjobs.com" in pack_cs["connection_note"]
+    try:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+            # Test Okta
+            res_okta = await client.get("/api/referral/generate/greenhouse_okta_8236753")
+            assert res_okta.status_code == 200, f"Failed Okta referral generation: {res_okta.text}"
+            data_okta = res_okta.json()
+            assert data_okta["status"] == "success"
+            pack_okta = data_okta["referral_pack"]
+            assert pack_okta["company_name"] == "Okta"
+            assert "%22Okta%22" in pack_okta["search_urls"]["engineering_managers"]
+            assert "%22%22" not in pack_okta["search_urls"]["engineering_managers"]
+            assert len(pack_okta["connection_note"]) <= 300
+            assert "https://www.okta.com/company/careers/opportunity/8236753" in pack_okta["connection_note"]
 
-        print("  ✅ FastAPI endpoints successfully returned valid referral packs for Okta and CrowdStrike.")
+            # Test CrowdStrike (Workday)
+            res_cs = await client.get("/api/referral/generate/workday_crowdstrike_r28268")
+            assert res_cs.status_code == 200, f"Failed CrowdStrike referral generation: {res_cs.text}"
+            data_cs = res_cs.json()
+            pack_cs = data_cs["referral_pack"]
+            assert pack_cs["company_name"] == "CrowdStrike"
+            assert "%22CrowdStrike%22" in pack_cs["search_urls"]["qa_leads"]
+            assert len(pack_cs["connection_note"]) <= 300
+            assert "https://crowdstrike.wd5.myworkdayjobs.com" in pack_cs["connection_note"]
+
+            print("  ✅ FastAPI endpoints successfully returned valid referral packs for Okta and CrowdStrike.")
+    finally:
+        for fp in created_paths:
+            if os.path.exists(fp):
+                os.remove(fp)
 
 
 def main():

@@ -11936,5 +11936,132 @@
     "industry": "Auto-Discovered Target",
     "is_dream_org": false,
     "datacenter": "wd3"
+  },
+  {
+    "name": "ZEISS Group",
+    "ats_provider": "workday",
+    "slug": "zeissgroup",
+    "domain": "zeissgroup.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "External",
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Lumilens",
+    "ats_provider": "ashby",
+    "slug": "lumilens",
+    "domain": "lumilens.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Synechron",
+    "ats_provider": "workday",
+    "slug": "synechron",
+    "domain": "synechron.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "SynechronCareers",
+    "datacenter": "wd1"
+  },
+  {
+    "name": "YipitData",
+    "ats_provider": "greenhouse",
+    "slug": "yipitdatajobs",
+    "domain": "yipitdatajobs.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Poppulo",
+    "ats_provider": "greenhouse",
+    "slug": "poppulo",
+    "domain": "poppulo.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Skillz",
+    "ats_provider": "greenhouse",
+    "slug": "skillzinc",
+    "domain": "skillzinc.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Fractal",
+    "ats_provider": "workday",
+    "slug": "fractal",
+    "domain": "fractal.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Careers",
+    "datacenter": "wd1"
+  },
+  {
+    "name": "Uniphore",
+    "ats_provider": "workday",
+    "slug": "uniphore",
+    "domain": "uniphore.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Uniphore",
+    "datacenter": "wd503"
+  },
+  {
+    "name": "Zebra Technologies",
+    "ats_provider": "workday",
+    "slug": "zebra",
+    "domain": "zebra.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Zebra_careers",
+    "datacenter": "wd501"
+  },
+  {
+    "name": "SUSE",
+    "ats_provider": "workday",
+    "slug": "suse",
+    "domain": "suse.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "Jobsatsuse",
+    "datacenter": "wd3"
+  },
+  {
+    "name": "Eurofins",
+    "ats_provider": "smartrecruiters",
+    "slug": "Eurofins",
+    "domain": "eurofins.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "datacenter": "wd3"
+  },
+  {
+    "name": "MUFG",
+    "ats_provider": "workday",
+    "slug": "mufgub",
+    "domain": "mufgub.com",
+    "active": true,
+    "industry": "Auto-Discovered Target",
+    "is_dream_org": false,
+    "site": "MUFG-Careers",
+    "datacenter": "wd3"
   }
 ]

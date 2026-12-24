@@ -20,6 +20,7 @@ from typing import Any
 from dotenv import load_dotenv
 
 from src.autofill.autofill_logger import AutofillLogger
+from src.autofill.email_auth_resolver import EmailAuthResolver
 from src.autofill.form_mapper import FormFieldMapper
 
 load_dotenv()
@@ -104,6 +105,7 @@ class ATSAssistedFiller:
         self.mapper = FormFieldMapper()
         self.logger = AutofillLogger.get_logger()
         self.healer = AutofillSelfHealer(logger=self.logger)
+        self.email_auth = EmailAuthResolver()
         self.is_hitl_active = False
         if master_data is not None:
             self.master_data = master_data
@@ -1054,8 +1056,13 @@ class ATSAssistedFiller:
 
             if not is_email_visible and not is_core_visible:
                 apply_btn = target.locator(
-                    "button.apply-now-button.apply-now-button--apply-now, button.apply-now-button, button:has-text('Apply Now'), button:has-text('Apply')"
+                    "button.apply-now-button.apply-now-button--apply-now, button.apply-now-button, "
+                    "button:has-text('Apply Now'), a:has-text('Apply Now'), button:has-text('Apply')"
                 ).first
+                try:
+                    await apply_btn.wait_for(state="visible", timeout=8000)
+                except Exception:
+                    pass
                 if await apply_btn.count() > 0 and await apply_btn.is_visible():
                     print("🖱️ Clicking 'Apply Now' button on Oracle HCM job detail page...")
                     try:
@@ -1100,19 +1107,44 @@ class ATSAssistedFiller:
                 next_btn = target.locator("button:has-text('Next'), button.next-button, button[type='submit']").first
                 if await next_btn.count() > 0 and await next_btn.is_visible():
                     print("➡️ Submitting email gate with 'Next' button...")
+                    pin_since_ts = time.time()
                     try:
                         await next_btn.click(timeout=3000)
                     except Exception:
                         await next_btn.click(force=True)
 
-                    # Dynamically wait for Section 1 fields to become visible (up to 12s)
+                    # Dynamically wait for either Section 1 fields OR Oracle Email PIN gate (up to 12s)
                     core_field = target.locator(
-                        "input[name*='lastName' i], input#last-name, input[name*='firstName' i], input#first-name, input[type='file']"
+                        "input[name*='lastName' i], input#last-name, input[name*='firstName' i], "
+                        "input#first-name, input[type='file'], input[name*='pin' i], input[id*='pin' i], "
+                        "input[aria-label*='verification' i], input[aria-label*='code' i]"
                     ).first
                     try:
                         await core_field.wait_for(state="visible", timeout=12000)
                     except Exception:
                         await asyncio.sleep(3.0)
+
+                    # Stage 2B: Autonomous Oracle Cloud HCM Email PIN Gate (via Gmail IMAP)
+                    pin_input = target.locator(
+                        "input[name*='pin' i], input[id*='pin' i], input[aria-label*='verification' i], "
+                        "input[aria-label*='code' i], input[placeholder*='code' i], input[placeholder*='PIN' i]"
+                    ).first
+                    if await pin_input.count() > 0 and await pin_input.is_visible() and self.email_auth.is_configured():
+                        print("📧 Oracle HCM Email PIN gate detected — polling Gmail IMAP autonomously...")
+                        pin = await asyncio.to_thread(self.email_auth.fetch_oracle_hcm_pin, "", pin_since_ts, 45)
+                        if pin:
+                            print("🔑 Retrieved Oracle HCM verification PIN from Gmail. Submitting...")
+                            await self._fill_text_input(pin_input, pin)
+                            filled += 1
+                            verify_btn = target.locator(
+                                "button:has-text('Verify'), button:has-text('Next'), button:has-text('Confirm'), button[type='submit']"
+                            ).first
+                            if await verify_btn.count() > 0 and await verify_btn.is_visible():
+                                try:
+                                    await verify_btn.click(timeout=3000)
+                                except Exception:
+                                    await verify_btn.click(force=True)
+                                await asyncio.sleep(3.5)
         except Exception as e:
             print(f"⚠️ Stage 2 email gate notice: {e}")
 
@@ -2578,6 +2610,215 @@ class ATSAssistedFiller:
             pass
         return False
 
+    async def _auto_resolve_workday_email_activation(
+        self, target: Any, workday_pwd: str, company: str = "", job_url: str = ""
+    ) -> bool:
+        """Autonomously activates a pending Workday candidate account via Gmail IMAP."""
+        if not self.email_auth.is_configured():
+            return False
+
+        page_obj = getattr(target, "page", target)
+        curr_url = str(getattr(page_obj, "url", "") or job_url or "")
+        tenant_match = re.search(r"https?://([a-z0-9-]+)\.(?:wd\d+\.)?myworkday", curr_url.lower())
+        tenant_hint = tenant_match.group(1) if tenant_match else (company or "").split()[0].lower()
+        if tenant_hint in ("wd1", "wd3", "wd5", "wd12"):
+            path_m = re.search(r"/recruiting/([^/]+)/", curr_url.lower())
+            if path_m:
+                tenant_hint = path_m.group(1)
+
+        # Click "Resend Account Verification" if available so a fresh token arrives cleanly
+        since_ts = time.time() - 600.0
+        resend_btn = target.locator(
+            "button:has-text('Resend Account Verification'), a:has-text('Resend Account Verification'), "
+            "button:has-text('Resend Verification'), a:has-text('Resend Verification')"
+        ).first
+        if await resend_btn.count() > 0 and await resend_btn.is_visible():
+            print(f"📧 Clicking 'Resend Account Verification' on {company or tenant_hint} Workday...")
+            since_ts = time.time()
+            try:
+                await resend_btn.click(timeout=3000)
+            except Exception:
+                await resend_btn.click(force=True)
+            await asyncio.sleep(2.5)
+
+        print(f"📬 Polling Gmail IMAP for Workday activation link (tenant={tenant_hint})...")
+        activation_url = await asyncio.to_thread(
+            self.email_auth.fetch_workday_auth_link, tenant_hint, "activate", since_ts, 45
+        )
+        if not activation_url:
+            print(f"⚠️ No Workday activation email found for {tenant_hint} within timeout.")
+            return False
+
+        print(f"🔗 Opening Workday account activation link in CDP context ({activation_url[:75]}...)...")
+        ctx = getattr(page_obj, "context", None)
+        if ctx is None:
+            return False
+        helper_pg = await ctx.new_page()
+        try:
+            await helper_pg.goto(activation_url, wait_until="domcontentloaded", timeout=25000)
+            await asyncio.sleep(3.5)
+        finally:
+            try:
+                await helper_pg.close()
+            except Exception:
+                pass
+
+        # Reload/sign-in on original Workday login tab
+        p = self.master_data.personal
+        email_inp = target.locator(
+            "input[data-automation-id='email']:not([data-automation-id='beecatcher']):visible, input#email:visible"
+        ).first
+        pwd_inp = target.locator("input[data-automation-id='password']:visible, input#password:visible").first
+        sign_in_btn = target.locator(
+            "div[data-automation-id='click_filter'][aria-label='Sign In']:visible, "
+            "button[data-automation-id='signInSubmitButton']:visible, button:has-text('Sign In'):visible"
+        ).first
+        try:
+            if await email_inp.count() > 0 and await email_inp.is_visible():
+                await self._fill_text_input(email_inp, p.email)
+            if await pwd_inp.count() > 0 and await pwd_inp.is_visible():
+                await self._fill_text_input(pwd_inp, workday_pwd)
+            if await sign_in_btn.count() > 0 and await sign_in_btn.is_visible():
+                await sign_in_btn.click(force=True)
+                await asyncio.sleep(3.5)
+        except Exception:
+            pass
+        return "/login" not in str(getattr(page_obj, "url", "")).lower()
+
+    async def _auto_resolve_workday_password_reset(
+        self, target: Any, workday_pwd: str, company: str = "", job_url: str = ""
+    ) -> bool:
+        """Autonomously resets an existing Workday tenant password via Gmail IMAP 'Forgot your password?'."""
+        if not self.email_auth.is_configured():
+            return False
+
+        forgot_btn = target.locator(
+            "button:has-text('Forgot your password'), a:has-text('Forgot your password'), "
+            "[data-automation-id='forgotPasswordLink']"
+        ).first
+        if await forgot_btn.count() == 0 or not await forgot_btn.is_visible():
+            return False
+
+        page_obj = getattr(target, "page", target)
+        curr_url = str(getattr(page_obj, "url", "") or job_url or "")
+        tenant_match = re.search(r"https?://([a-z0-9-]+)\.(?:wd\d+\.)?myworkday", curr_url.lower())
+        tenant_hint = tenant_match.group(1) if tenant_match else (company or "").split()[0].lower()
+        p = self.master_data.personal
+
+        print(f"🔑 Triggering autonomous Workday 'Forgot your password?' recovery for {company or tenant_hint}...")
+        since_ts = time.time()
+        try:
+            await forgot_btn.click(timeout=3000)
+        except Exception:
+            await forgot_btn.click(force=True)
+        await asyncio.sleep(2.0)
+
+        email_inp = target.locator(
+            "input[data-automation-id='email']:not([data-automation-id='beecatcher']):visible, input#email:visible, input[type='email']:visible"
+        ).first
+        if await email_inp.count() > 0 and await email_inp.is_visible():
+            await self._fill_text_input(email_inp, p.email)
+        submit_btn = target.locator(
+            "button[data-automation-id='resetPasswordSubmitButton']:visible, button:has-text('Submit'):visible, button:has-text('Reset Password'):visible"
+        ).first
+        if await submit_btn.count() > 0 and await submit_btn.is_visible():
+            try:
+                await submit_btn.click(timeout=3000)
+            except Exception:
+                await submit_btn.click(force=True)
+            await asyncio.sleep(2.5)
+
+        print(f"📬 Polling Gmail IMAP for Workday password-reset link (tenant={tenant_hint})...")
+        reset_url = await asyncio.to_thread(self.email_auth.fetch_workday_auth_link, tenant_hint, "reset", since_ts, 45)
+        if not reset_url:
+            print(f"⚠️ No Workday password-reset email arrived for {tenant_hint} within timeout.")
+            return False
+
+        ctx = getattr(page_obj, "context", None)
+        if ctx is None:
+            return False
+        helper_pg = await ctx.new_page()
+        try:
+            await helper_pg.goto(reset_url, wait_until="domcontentloaded", timeout=25000)
+            await asyncio.sleep(2.5)
+            pwd_fields = helper_pg.locator("input[type='password']:visible")
+            cnt = await pwd_fields.count()
+            for idx in range(cnt):
+                await self._fill_text_input(pwd_fields.nth(idx), workday_pwd)
+            save_btn = helper_pg.locator(
+                "button:has-text('Submit'):visible, button:has-text('Save'):visible, button:has-text('Reset'):visible, button[type='submit']:visible"
+            ).first
+            if await save_btn.count() > 0 and await save_btn.is_visible():
+                await save_btn.click(force=True)
+                await asyncio.sleep(3.0)
+        finally:
+            try:
+                await helper_pg.close()
+            except Exception:
+                pass
+
+        # Navigate back to original job URL so Workday starts fresh with updated password
+        if job_url:
+            await page_obj.goto(job_url, wait_until="domcontentloaded", timeout=25000)
+            await asyncio.sleep(2.5)
+        return True
+
+    async def _auto_resolve_greenhouse_security_code(
+        self, target: Any, company: str = "", since_ts: float = 0.0
+    ) -> bool:
+        """Autonomously fetches and submits Greenhouse email security codes via Gmail IMAP."""
+        if not self.email_auth.is_configured():
+            return False
+
+        body_l = ""
+        try:
+            body_l = (await target.locator("body").inner_text(timeout=4000)).lower()
+        except Exception:
+            pass
+        if not any(
+            tok in body_l for tok in ("security code", "verification code", "enter the code", "confirmation code")
+        ):
+            return False
+
+        print(f"📬 Greenhouse security code gate detected for {company} — polling Gmail IMAP...")
+        code = await asyncio.to_thread(self.email_auth.fetch_greenhouse_security_code, company, since_ts, 45)
+        if not code:
+            print(f"⚠️ No Greenhouse security code found in Gmail for {company}.")
+            return False
+
+        print(f"🔑 Retrieved Greenhouse security code for {company}. Filling code input...")
+        # Case A: Split single-char inputs (e.g. 8 boxes with maxlength="1")
+        split_inputs = target.locator(
+            "input[id*='security-input' i]:visible, input[aria-label*='Security code' i]:visible, "
+            "input[maxlength='1']:visible"
+        )
+        split_cnt = await split_inputs.count()
+        if split_cnt >= len(code):
+            for idx, ch in enumerate(code):
+                box = split_inputs.nth(idx)
+                await box.click()
+                await box.fill(ch)
+                await box.dispatch_event("input")
+                await box.dispatch_event("change")
+        else:
+            single_inp = target.locator(
+                "input[id*='security' i]:visible, input[name*='security' i]:visible, "
+                "input[placeholder*='code' i]:visible, input[aria-label*='code' i]:visible"
+            ).first
+            if await single_inp.count() == 0:
+                return False
+            await self._fill_text_input(single_inp, code)
+
+        sub_btn = target.locator(
+            "button[type='submit']:visible, button:has-text('Submit application'):visible, "
+            "button:has-text('Submit Application'):visible, button:has-text('Verify'):visible"
+        ).first
+        if await sub_btn.count() > 0 and await sub_btn.is_visible():
+            await sub_btn.scroll_into_view_if_needed()
+            await sub_btn.click(force=True)
+            await asyncio.sleep(4.5)
+        return True
+
     async def _handle_workday_email_verification_loop(
         self, target: Any, workday_pwd: str, max_wait_seconds: int = 180
     ) -> bool:
@@ -3880,6 +4121,7 @@ class ATSAssistedFiller:
         state_stuck_count = 0
         attempted_sign_in_first = False
         attempted_register_fallback = False
+        attempted_password_reset = False
         skip_use_last_application = False
 
         while transition_count < max_transitions:
@@ -4138,13 +4380,23 @@ class ATSAssistedFiller:
                         await sign_in_submit.click(force=True)
                     await asyncio.sleep(2.5)
 
-                # 1. Check for TRUE pending email activation message (do NOT match generic 'or your account might be locked')
+                # 1. Check for TRUE pending email activation message -> resolve autonomously via Gmail IMAP!
                 activation_alert = target.locator(
                     "div:has-text('activate your account'), div:has-text('verification link'), "
+                    "div:has-text('Verify your account before you sign in'), "
                     "div[role='alert']:has-text('verify your account')"
                 ).first
                 if await activation_alert.count() > 0 and await activation_alert.is_visible():
-                    print(f"🔔 Workday account pending email activation for {company} ({job_id}).")
+                    print(
+                        f"🔔 Workday account pending email activation for {company} ({job_id}) — attempting autonomous IMAP activation..."
+                    )
+                    if await self._auto_resolve_workday_email_activation(
+                        target, workday_pwd, company=company, job_url=job_url
+                    ):
+                        print(f"🎉 Autonomously activated Workday account for {company}! Continuing application...")
+                        last_state = None
+                        state_stuck_count = 0
+                        continue
                     page_obj = getattr(target, "page", target)
                     if fast_park_on_verify:
                         await self._inject_fast_park_cheat_sheet(
@@ -4165,7 +4417,7 @@ class ATSAssistedFiller:
                     )
                     return filled, attached
 
-                # 2. Check if Sign In failed (account does not exist yet on this tenant -> switch to Create Account!)
+                # 2. Check if Sign In failed (account does not exist yet -> Create Account; if both failed -> Password Reset via IMAP!)
                 sign_in_error = target.locator(
                     "[data-automation-id='errorMessage'], [data-automation-id*='errorMessage'], "
                     "div[role='alert']:has-text('invalid'), div[role='alert']:has-text('wrong email'), "
@@ -4188,9 +4440,30 @@ class ATSAssistedFiller:
                             await create_acc_link.click(force=True)
                         await asyncio.sleep(1.5)
                         continue
+                elif (
+                    await sign_in_error.count() > 0
+                    and await sign_in_error.is_visible()
+                    and attempted_register_fallback
+                    and not attempted_password_reset
+                ):
+                    attempted_password_reset = True
+                    if await self._auto_resolve_workday_password_reset(
+                        target, workday_pwd, company=company, job_url=job_url
+                    ):
+                        print(f"🎉 Autonomous Workday password reset completed for {company}! Retrying Sign In...")
+                        last_state = None
+                        state_stuck_count = 0
+                        continue
 
             # --- State 4: Post-Registration Email Verification Notice ---
             elif curr_state == "email_verify":
+                if await self._auto_resolve_workday_email_activation(
+                    target, workday_pwd, company=company, job_url=job_url
+                ):
+                    print(f"🎉 Autonomously verified new Workday account for {company}! Continuing...")
+                    last_state = None
+                    state_stuck_count = 0
+                    continue
                 if fast_park_on_verify:
                     print(f"⏸️ Fast-parking Workday tab for {company} ({job_id}) at Email Verification Gate.")
                     await self._inject_fast_park_cheat_sheet(
