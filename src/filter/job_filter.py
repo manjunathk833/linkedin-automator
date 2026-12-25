@@ -12,13 +12,18 @@ class LinkedInJobFilter:
         queue_dir: str = "data/pending_queue",
         db_file: str = "data/processed_jobs.json",
         easy_apply_only: bool | None = None,
+        enforce_tier_gate: bool = False,
     ):
         self.queue_dir = queue_dir
         self.db_file = db_file
-        self.min_exp_years = 4
-        self.max_exp_years = 9
+        from src.config import load_app_config
+
+        app_cfg = load_app_config()
+        self.min_exp_years = int(app_cfg.filters.min_exp_years)
+        self.max_exp_years = int(app_cfg.filters.max_exp_years)
         self.candidate_exp_years = 7.0  # Senior SDET candidate profile baseline (Dec 2019 -> Dec 2026)
         self.easy_apply_only = self._resolve_easy_apply_setting(easy_apply_only)
+        self.enforce_tier_gate = bool(enforce_tier_gate)
 
     def _resolve_easy_apply_setting(self, override: bool | None) -> bool:
         if override is not None:
@@ -72,12 +77,27 @@ class LinkedInJobFilter:
         return years
 
     def evaluate_pre_tailoring_eligibility(
-        self, title: str, location: str, requirements: str, description: str = ""
+        self,
+        title: str,
+        location: str,
+        requirements: str,
+        description: str = "",
+        company: str = "",
     ) -> tuple[bool, str | None]:
         """
         Fast (<1ms) deterministic pre-tailoring eligibility check so we never burn 12-20s of Gemini API
-        calls tailoring a job that requires >10 YOE or has a US/UK citizen/security-clearance lock.
+        calls tailoring a job that requires >9 YOE, fails CompanyTierGate, or has a jurisdiction lock.
         """
+        if self.enforce_tier_gate and company:
+            from src.ingestion.filters import evaluate_company_tier_gate
+
+            gate = evaluate_company_tier_gate(
+                company_name=company,
+                title=title,
+                description=f"{requirements or ''} {description or ''}",
+            )
+            if not gate["allowed"]:
+                return False, f"Company tier gate rejected ({gate['reason']})"
         years_found = self.parse_required_years(requirements or "")
         if years_found:
             req_max = max(years_found)
@@ -105,12 +125,13 @@ class LinkedInJobFilter:
         return True, None
 
     def update_processed_jobs_status(self, status_map: dict[str, str]):
-        """Updates status field for job_ids in data/processed_jobs.json."""
+        """Updates status field for job_ids in data/processed_jobs.json atomically."""
         if not os.path.exists(self.db_file):
             return
         try:
-            with open(self.db_file, "r") as f:
-                data = json.load(f)
+            from src.ingestion.ats_discovery import load_processed_jobs_safe, save_processed_jobs_atomic
+
+            data = load_processed_jobs_safe(self.db_file)
             job_ids = data.get("job_ids", {})
             updated = False
             for jid, new_status in status_map.items():
@@ -118,8 +139,7 @@ class LinkedInJobFilter:
                     job_ids[jid]["status"] = new_status
                     updated = True
             if updated:
-                with open(self.db_file, "w") as f:
-                    json.dump(data, f, indent=2)
+                save_processed_jobs_atomic(self.db_file, data)
                 print(f"🔄 Synchronized {len(status_map)} status update(s) to {self.db_file}")
         except Exception as e:
             print(f"⚠️ Error updating processed_jobs.json status: {e}")
@@ -204,11 +224,26 @@ class LinkedInJobFilter:
 
             # 4. Strict Domain/Seniority Guard & Jurisdiction / Clearance Restrictions + USD/EOR Global Remote
             from src.ingestion.filters import (
+                evaluate_company_tier_gate,
                 evaluate_global_remote_signal,
                 has_jurisdiction_restriction,
                 is_incompatible_domain_or_seniority,
                 is_india_or_remote_location,
             )
+
+            if (
+                not rejection_reason
+                and self.enforce_tier_gate
+                and company
+                and payload.get("company_tier") != "TIER_2_BACKFILL"
+            ):
+                gate = evaluate_company_tier_gate(
+                    company_name=company,
+                    title=title,
+                    description=f"{requirements} {details.get('description', '')}",
+                )
+                if not gate["allowed"]:
+                    rejection_reason = f"Company tier gate rejected ({gate['reason']})"
 
             if not rejection_reason:
                 loc = details.get("location", "")

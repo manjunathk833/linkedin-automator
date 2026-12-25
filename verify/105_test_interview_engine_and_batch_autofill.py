@@ -160,15 +160,16 @@ async def test_country_and_dial_code_precision() -> None:
         assert rs_committed == "India", f"Expected auto-repaired 'India', got '{rs_committed}'"
         expected_first = batch_engine.master_data.personal.first_name
         expected_last = batch_engine.master_data.personal.last_name
+        expected_avail = batch_engine.master_data.get_effective_availability()
         assert await page.locator("#first_name").input_value() == expected_first
         assert await page.locator("#last_name").input_value() == expected_last
-        assert await page.locator("#notice_period").input_value() == "60 Days"
+        assert await page.locator("#notice_period").input_value() == expected_avail.notice_text
         assert await page.locator("#expected_ctc").input_value() == "27 LPA"
         assert res_a["unmapped_count"] == 1
         unmapped_id = res_a["unmapped_fields"][0]["field_id"]
         print(
             f"  ✅ Phase A batch-filled {res_a['filled_count']} fields in {res_a['elapsed_ms']}ms "
-            f"(repaired contaminated country -> 'India', Notice='60 Days', Expected CTC='27 LPA')."
+            f"(repaired contaminated country -> 'India', Notice='{expected_avail.notice_text}', Expected CTC='27 LPA')."
         )
 
         # Test Phase B: Single-turn custom field batch execution + closed-loop auto-learning
@@ -211,10 +212,13 @@ async def test_country_and_dial_code_precision() -> None:
 
 
 def test_mapper_and_self_healer_ground_truth() -> None:
-    print("🧪 2. Testing FormFieldMapper 60-Day Notice Lock & AutofillSelfHealer Vault Wiring...")
+    print("🧪 2. Testing FormFieldMapper Dynamic Notice Ground Truth & AutofillSelfHealer Vault Wiring...")
+    from src.config import get_effective_availability
+
     mapper = FormFieldMapper()
-    assert mapper.resolve_field_value("Notice Period") == "60 Days"
-    assert mapper.resolve_field_value("Notice Period (in days)", field_type="number") == "60"
+    avail = get_effective_availability()
+    assert mapper.resolve_field_value("Notice Period") == avail.notice_text
+    assert mapper.resolve_field_value("Notice Period (in days)", field_type="number") == avail.notice_days_numeric
     assert mapper.resolve_field_value("Expected CTC") == "27,00,000 INR"
     assert mapper.resolve_field_value("Current CTC") == "17,00,000 INR"
 
@@ -222,7 +226,7 @@ def test_mapper_and_self_healer_ground_truth() -> None:
     assert len(healer.vault_lessons) >= 5, "SelfHealer did not load vault_lessons into memory"
     lesson = healer.find_matching_lesson("ALL_VENDORS", "British Indian Ocean Territory")
     assert lesson is not None, "Expected banked British Indian Ocean Territory lesson in vault"
-    print("  ✅ FormFieldMapper ('60 Days') and AutofillSelfHealer vault lookup verified.")
+    print(f"  ✅ FormFieldMapper ('{avail.notice_text}') and AutofillSelfHealer vault lookup verified.")
 
 
 def test_timestamps_sniper_urls_and_interview_router() -> None:
@@ -256,7 +260,10 @@ def test_timestamps_sniper_urls_and_interview_router() -> None:
     assert route_a["allow_immediate_apply"] is True
     assert route_a["priority_boost"] == 25
 
-    # Case B: Workday Dream Org -> TIER_2_REFERRAL_SLA (36h hold to preserve referral bonus ownership)
+    # Case B: Workday Dream Org -> TIER_2_REFERRAL_SLA (configured SLA hold to preserve referral bonus ownership)
+    from src.config import load_app_config
+
+    expected_sla = float(load_app_config().routing.referral_sla_hours)
     dream_workday_job = {
         "company_name": "Swiggy",
         "job_title": "Staff SDET",
@@ -268,7 +275,7 @@ def test_timestamps_sniper_urls_and_interview_router() -> None:
     route_b = InterviewRouter.classify_job_strategy(dream_workday_job)
     assert route_b["routing_tier"] == "TIER_2_REFERRAL_SLA"
     assert route_b["allow_immediate_apply"] is False
-    assert route_b["referral_sla_hours"] == 36.0
+    assert route_b["referral_sla_hours"] == expected_sla
 
     # Case C: Job with a matched Hiring Post -> TIER_0_POST_AUTHOR
     matched_posts = [

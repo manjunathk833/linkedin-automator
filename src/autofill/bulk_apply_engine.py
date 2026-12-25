@@ -36,29 +36,8 @@ from src.autofill.autofill_logger import AutofillLogger
 from src.autofill.autofill_verifier import SubmissionVerifier
 from src.autofill.batch_form_engine import UniversalBatchFormFiller
 from src.autofill.vendor_schemas import classify_ats_pattern, load_candidate_master_data
-from src.tailor.referral_generator import classify_fortress_company
-
-ELITE_REFERRAL_ORGS: tuple[tuple[str, str], ...] = (
-    (r"\bamazon\b", "ELITE_PRODUCT_MAANG"),
-    (r"\bmicrosoft\b", "ELITE_PRODUCT_MAANG"),
-    (r"\bmeta\b|\bfacebook\b", "ELITE_PRODUCT_MAANG"),
-    (r"\bnetflix\b", "ELITE_PRODUCT_MAANG"),
-    (r"\buber\b", "ELITE_PRODUCT_TIER1"),
-    (r"\blinkedin\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bairbnb\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bcoinbase\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bconfluent\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bokta\b", "ELITE_SECURITY_TIER1"),
-    (r"\bcloudflare\b", "ELITE_SECURITY_TIER1"),
-    (r"\belastic\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bmongodb\b", "ELITE_PRODUCT_TIER1"),
-    (r"\btwilio\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bfigma\b", "ELITE_PRODUCT_TIER1"),
-    (r"\bopenai\b|\banthropic\b", "ELITE_AI_LAB"),
-    (r"\bvisa\b|\bmastercard\b|\bpaypal\b", "ELITE_PAYMENTS_GCC"),
-    (r"\bgoldman\s+sachs\b|\bmorgan\s+stanley\b|\bd\.?\s*e\.?\s*shaw\b", "ELITE_FINTECH_GCC"),
-    (r"\brazorpay\b|\bphonepe\b|\bswiggy\b|\bflipkart\b|\bcred\b", "ELITE_INDIAN_UNICORN"),
-    (r"\bge\s+healthcare\b|\bphilips\b|\bsiemens\s+healthineers\b", "ELITE_MEDTECH_GCC"),
+from src.tailor.referral_generator import (
+    is_high_roi_referral_org,
 )
 
 
@@ -66,41 +45,71 @@ def evaluate_referral_hold(
     payload: dict[str, Any],
     company: str = "",
     url: str = "",
+    check_sla: bool = False,
+    db: Any | None = None,
+    queued_since_ts: float | None = None,
 ) -> tuple[bool, str]:
     """
-    Selective High-ROI Referral Hold Classifier.
+    Selective High-ROI Referral Hold Classifier with optional SQLite 48h/72h Auto-SLA Graduation.
 
     Holds ONLY organizations where spending time on LinkedIn peer/alumni referrals yields
     high ROI (high comp / high competition), rather than blindly blocking generic `is_dream_org`
     or mid-tier IT/telecom/banking Workday portals:
-    1. Top-30 Fortress GCC cohort (`classify_fortress_company`)
-    2. Curated `ELITE_REFERRAL_ORGS` (MAANG + Tier-1 security/payments/medtech/product GCCs)
-    3. Explicit `TIER_2_REFERRAL_SLA` routing tier
+    1. Unified Top-30 Fortress GCC & Curated `ELITE_REFERRAL_ORGS` (`is_high_roi_referral_org`)
+    2. Explicit top-level `routing_tier == "TIER_2_REFERRAL_SLA"` (or nested `routing_strategy["routing_tier"]`
+       when the company is Tier-0/Fortress/Elite)
+    3. When ``check_sla=True``, checks SQLite `referral_outreach`:
+       - `ALREADY_REFERRED` -> holds to avoid double cold-applying over an active referral.
+       - `SLA_EXPIRED_AUTO_RELEASED` (48h Elite / 72h Fortress) -> returns ``(False, "SLA_EXPIRED_AUTO_RELEASED ...")``
+         so the job auto-graduates into cold-apply before the requisition closes.
     """
     _ = url
     jd = payload.get("job_details") or {}
     comp = (company or jd.get("company") or payload.get("company_name") or "").strip()
-    fortress = classify_fortress_company(comp)
-    if fortress.get("is_fortress_org"):
-        rank = fortress.get("fortress_rank")
-        badge = fortress.get("fortress_badge") or "FORTRESS TOP-30"
-        return True, f"FORTRESS_TOP30 (#{rank} {badge})"
-
-    for pat, label in ELITE_REFERRAL_ORGS:
-        if re.search(pat, comp, re.IGNORECASE):
-            return True, label
+    is_high_roi, base_reason, is_fortress = is_high_roi_referral_org(comp)
 
     routing_strategy = payload.get("routing_strategy") or {}
-    tier = str(
-        payload.get("routing_tier")
-        or (routing_strategy.get("tier") if isinstance(routing_strategy, dict) else "")
-        or jd.get("routing_tier")
-        or ""
+    top_tier = str(payload.get("routing_tier") or jd.get("routing_tier") or "")
+    nested_tier = (
+        str(routing_strategy.get("routing_tier") or routing_strategy.get("tier") or "")
+        if isinstance(routing_strategy, dict)
+        else ""
     )
-    if "TIER_2_REFERRAL_SLA" in tier:
-        return True, "TIER_2_REFERRAL_SLA"
 
-    return False, ""
+    if not is_high_roi:
+        if "TIER_2_REFERRAL_SLA" in top_tier:
+            base_reason = "TIER_2_REFERRAL_SLA"
+            is_high_roi = True
+        elif "TIER_2_REFERRAL_SLA" in nested_tier:
+            from src.ingestion.filters import classify_company_tier
+
+            c_tier, _ = classify_company_tier(comp)
+            if c_tier in ("TIER_0_DREAM", "TIER_1A_FORTRESS"):
+                base_reason = f"TIER_2_REFERRAL_SLA ({c_tier})"
+                is_high_roi = True
+                is_fortress = c_tier == "TIER_0_DREAM"
+
+    if not is_high_roi:
+        return False, ""
+
+    if not check_sla:
+        return True, base_reason
+
+    from src.storage.database import ApplicationDatabase
+
+    database = db or ApplicationDatabase()
+    jid = str(payload.get("job_id") or "")
+    sla = database.evaluate_referral_sla_status(
+        job_id=jid,
+        company_name=comp,
+        is_fortress=is_fortress,
+        queued_since_ts=queued_since_ts,
+    )
+    if sla["state"] == "ALREADY_REFERRED":
+        return True, f"ALREADY_REFERRED ({base_reason})"
+    if sla["sla_expired"]:
+        return False, str(sla["reason"])
+    return True, f"{base_reason} · {sla['remaining_hours']:.0f}h SLA left"
 
 
 def ensure_cdp_page_target(cdp_url: str = "http://127.0.0.1:9222") -> None:
@@ -494,6 +503,7 @@ class BulkApplyFastTrackEngine:
         self.master_data = load_candidate_master_data()
         self.filler = UniversalBatchFormFiller(master_data=self.master_data)
         self.last_referral_held_jobs: list[dict[str, Any]] = []
+        self.last_sla_graduated_jobs: list[dict[str, Any]] = []
 
     def list_queue_batch(
         self,
@@ -508,8 +518,13 @@ class BulkApplyFastTrackEngine:
         into `self.last_referral_held_jobs` so they are flagged at the end instead of cold-applied.
         """
         self.last_referral_held_jobs = []
+        self.last_sla_graduated_jobs = []
         if not os.path.exists(self.approved_dir):
             return []
+
+        from src.storage.database import ApplicationDatabase
+
+        sla_db = ApplicationDatabase()
 
         files = [
             os.path.join(self.approved_dir, f)
@@ -551,8 +566,17 @@ class BulkApplyFastTrackEngine:
             ):
                 continue
 
+            sla_graduated = False
+            sla_reason = ""
             if not ignore_tiers:
-                should_hold, hold_reason = evaluate_referral_hold(payload, company=company, url=url)
+                should_hold, hold_reason = evaluate_referral_hold(
+                    payload,
+                    company=company,
+                    url=url,
+                    check_sla=True,
+                    db=sla_db,
+                    queued_since_ts=os.path.getmtime(fpath),
+                )
                 if should_hold:
                     self.last_referral_held_jobs.append(
                         {
@@ -564,6 +588,18 @@ class BulkApplyFastTrackEngine:
                         }
                     )
                     continue
+                if "SLA_EXPIRED" in hold_reason:
+                    sla_graduated = True
+                    sla_reason = hold_reason
+                    self.last_sla_graduated_jobs.append(
+                        {
+                            "job_id": jid,
+                            "company": company,
+                            "title": title,
+                            "url": url,
+                            "sla_reason": hold_reason,
+                        }
+                    )
 
             pdf_path = resolve_approved_job_pdf(jid, payload, self.approved_dir)
 
@@ -576,6 +612,8 @@ class BulkApplyFastTrackEngine:
                     "pdf_path": pdf_path,
                     "file_path": fpath,
                     "payload": payload,
+                    "sla_graduated": sla_graduated,
+                    "sla_reason": sla_reason,
                 }
             )
 
@@ -958,7 +996,7 @@ class BulkApplyFastTrackEngine:
         try:
             from src.ingestion.org_researcher import OrgResearcher
 
-            OrgResearcher().extract_and_bank_ats_url(curr_url, company_name=company, save=True)
+            OrgResearcher().extract_and_bank_ats_url(curr_url, company_name=company, save=True, respect_config=True)
         except Exception:
             pass
 
@@ -986,8 +1024,10 @@ class BulkApplyFastTrackEngine:
                 except Exception:
                     pass
 
-        # 2. Handle Lever overview pages (/jobs.lever.co/<comp>/<uuid> -> /apply)
-        if "jobs.lever.co/" in curr_url and not curr_url.rstrip("/").endswith("/apply"):
+        # 2. Handle Lever overview pages (/jobs.lever.co/<comp>/<uuid> or jobs.eu.lever.co -> /apply)
+        if ("jobs.lever.co/" in curr_url or "jobs.eu.lever.co/" in curr_url) and not curr_url.rstrip("/").endswith(
+            "/apply"
+        ):
             apply_url = curr_url.split("?")[0].rstrip("/") + "/apply"
             try:
                 await page.goto(apply_url, wait_until="domcontentloaded", timeout=20000)
@@ -1237,9 +1277,85 @@ class BulkApplyFastTrackEngine:
                     url=curr_url,
                 )
 
-        # 3c. Delegate Lever (`jobs.lever.co`) to `_fill_lever_humanized` (Invisible hCaptcha + retrieveLocations.js safe)
-        if "jobs.lever.co" in curr_url.lower() or pattern == "LEVER_STANDARD":
+        # 3c. Delegate Lever (`jobs.lever.co` / `jobs.eu.lever.co`) to `_fill_lever_humanized` (hCaptcha-safe)
+        if "lever.co" in curr_url.lower() or pattern == "LEVER_STANDARD":
             return await self._fill_lever_humanized(page, pdf_path or "", job)
+
+        # 3d. Delegate Oracle Cloud HCM (`fa.*.oraclecloud.com`, `recruiting.*.com`) with autonomous 6-digit IMAP PIN
+        if pattern == "ORACLE_CLOUD_HCM":
+            try:
+                from src.autofill.ats_filler import ATSAssistedFiller
+
+                oh_filler = ATSAssistedFiller(headless=False)
+                oh_filled, oh_resume = await oh_filler._fill_oracle_hcm(page, pdf_path or None, company_hint=company)
+                return {
+                    "status": "NEEDS_AGENT",
+                    "job_id": jid,
+                    "company": company,
+                    "title": job["title"],
+                    "vendor": "ORACLE_CLOUD_HCM",
+                    "url": page.url,
+                    "filled_count": oh_filled,
+                    "resume_attached": oh_resume,
+                    "visible_buttons": await extract_visible_buttons(page),
+                    "reason": "Oracle Cloud HCM pre-filled (autonomous IMAP PIN wired); ready for final review/submit",
+                    "tab_kept_open": True,
+                }
+            except Exception as oh_err:
+                self.logger.log(
+                    event_type="ORACLE_HCM_DELEGATION_WARNING",
+                    message=f"Oracle HCM delegation fallback for {company} ({jid}): {oh_err}",
+                    vendor="ORACLE_CLOUD_HCM",
+                    url=curr_url,
+                )
+
+        # 3e. Delegate Eightfold AI (`*.eightfold.ai`, `apply.careers.microsoft.com`, `careers.qualcomm.com`)
+        if pattern == "EIGHTFOLD_STANDARD" or "eightfold.ai" in curr_url.lower():
+            has_ef_pwd = await page.locator("input[type='password']:visible").count() > 0
+            has_ef_cap = (
+                await page.locator(
+                    "iframe[src*='recaptcha' i], iframe[src*='hcaptcha' i], iframe[src*='turnstile' i]"
+                ).count()
+                > 0
+            )
+            if has_ef_pwd or has_ef_cap:
+                return {
+                    "status": "NEEDS_AUTH_OR_HITL",
+                    "hitl_reason": "CAPTCHA_OR_SSO_LOGIN" if has_ef_cap else "SSO_LOGIN_REQUIRED",
+                    "job_id": jid,
+                    "company": company,
+                    "title": job["title"],
+                    "vendor": "EIGHTFOLD_STANDARD",
+                    "url": page.url,
+                    "visible_buttons": await extract_visible_buttons(page),
+                    "reason": "Eightfold portal requires SSO login or CAPTCHA before form autofill",
+                    "tab_kept_open": True,
+                }
+            try:
+                from src.autofill.ats_filler import ATSAssistedFiller
+
+                ef_filler = ATSAssistedFiller(headless=False)
+                ef_filled, ef_resume = await ef_filler._fill_eightfold(page, pdf_path or None)
+                return {
+                    "status": "NEEDS_AGENT",
+                    "job_id": jid,
+                    "company": company,
+                    "title": job["title"],
+                    "vendor": "EIGHTFOLD_STANDARD",
+                    "url": page.url,
+                    "filled_count": ef_filled,
+                    "resume_attached": ef_resume,
+                    "visible_buttons": await extract_visible_buttons(page),
+                    "reason": "Eightfold AI career form pre-filled; ready for final review/submit",
+                    "tab_kept_open": True,
+                }
+            except Exception as ef_err:
+                self.logger.log(
+                    event_type="EIGHTFOLD_DELEGATION_WARNING",
+                    message=f"Eightfold delegation fallback for {company} ({jid}): {ef_err}",
+                    vendor="EIGHTFOLD_STANDARD",
+                    url=curr_url,
+                )
 
         # Check if portal requires login / account creation / CAPTCHA
         has_password = await page.locator("input[type='password']:visible").count() > 0
@@ -1288,22 +1404,44 @@ class BulkApplyFastTrackEngine:
                         "tab_kept_open": True,
                     }
                 try:
+                    submit_ts = time.time()
                     await submit_btn.click(timeout=5000)
                     await asyncio.sleep(4.5)
                     post_url = page.url
                     post_body = (await page.locator("body").inner_text(timeout=3000)).lower()
-                    confirmed_marker = ""
-                    if (
-                        "confirmation" in post_url.lower()
-                        or "applied" in post_url.lower()
-                        or "thanks" in post_url.lower()
-                    ):
-                        confirmed_marker = f"URL: {post_url}"
-                    else:
+
+                    def _find_confirm(u_str: str, b_str: str) -> str:
+                        if "confirmation" in u_str.lower() or "applied" in u_str.lower() or "thanks" in u_str.lower():
+                            return f"URL: {u_str}"
                         for c_marker in self.CONFIRMATION_MARKERS:
-                            if c_marker in post_body:
-                                confirmed_marker = c_marker
-                                break
+                            if c_marker in b_str:
+                                return c_marker
+                        return ""
+
+                    confirmed_marker = _find_confirm(post_url, post_body)
+
+                    # Sprint C: Wire autonomous Greenhouse email security code resolution post-submit
+                    if not confirmed_marker and (
+                        "greenhouse" in str(pattern).lower() or "greenhouse" in post_url.lower()
+                    ):
+                        try:
+                            from src.autofill.ats_filler import ATSAssistedFiller
+
+                            gh_filler = ATSAssistedFiller(headless=False)
+                            gh_resolved = await gh_filler._auto_resolve_greenhouse_security_code(
+                                page, company=company, since_ts=submit_ts
+                            )
+                            if gh_resolved:
+                                post_url = page.url
+                                post_body = (await page.locator("body").inner_text(timeout=3000)).lower()
+                                confirmed_marker = _find_confirm(post_url, post_body)
+                        except Exception as gh_err:
+                            self.logger.log(
+                                event_type="GREENHOUSE_SECURITY_CODE_WARNING",
+                                message=f"Greenhouse IMAP security code check warning for {company}: {gh_err}",
+                                vendor=str(pattern),
+                                url=post_url,
+                            )
 
                     if confirmed_marker:
                         verif_res = await self.verify_and_mark_applied(
@@ -1370,7 +1508,16 @@ class BulkApplyFastTrackEngine:
         filled_cnt = 0
         resume_ok = False
 
-        # 1. Human mouse movement across viewport to seed Invisible hCaptcha behavioral buffer
+        # Scope all Lever DOM lookups inside form#application-form so sibling hCaptcha iframes are never touched
+        form_root: Any = page
+        try:
+            cand_form = page.locator("form#application-form, form.application-form").first
+            if await cand_form.count() > 0:
+                form_root = cand_form
+        except Exception:
+            pass
+
+        # 1. Human mouse movement across viewport to seed natural input focus
         try:
             await page.mouse.move(220, 320, steps=12)
             await page.mouse.move(480, 520, steps=15)
@@ -1380,7 +1527,7 @@ class BulkApplyFastTrackEngine:
         # 2. Upload resume first and wait for Lever's /parseResume XHR to populate resumeStorageId & selectedLocation
         if pdf_path and os.path.exists(pdf_path):
             try:
-                file_in = page.locator("input#resume-upload-input, input[type='file'][name='resume']").first
+                file_in = form_root.locator("input#resume-upload-input, input[type='file'][name='resume']").first
                 if await file_in.count() > 0:
                     await file_in.set_input_files(os.path.abspath(pdf_path))
                     resume_ok = True
@@ -1395,7 +1542,7 @@ class BulkApplyFastTrackEngine:
             except Exception:
                 pass
 
-        # 3. Fill any standard fields not populated by /parseResume using real keystrokes
+        # 3. Fill any standard fields not populated by /parseResume using real keystrokes (strictly inside form_root)
         p = self.master_data.personal
         std_pairs = [
             ("input[name='name']", p.full_name),
@@ -1410,7 +1557,7 @@ class BulkApplyFastTrackEngine:
             if not val:
                 continue
             try:
-                el = page.locator(sel).first
+                el = form_root.locator(sel).first
                 if await el.count() > 0 and await el.is_visible():
                     cur_v = (await el.input_value()).strip()
                     if not cur_v:
@@ -1445,9 +1592,9 @@ class BulkApplyFastTrackEngine:
         except Exception:
             pass
 
-        # 5. Fill custom Lever card questions (`li.application-question.custom-question`) with real mouse/keyboard events
+        # 5. Fill custom Lever card questions (`li.application-question.custom-question`) strictly inside form_root
         try:
-            q_items = await page.locator(
+            q_items = await form_root.locator(
                 "li.application-question.custom-question, li.application-question:has([name^='cards['])"
             ).all()
             for q_li in q_items:
@@ -1469,7 +1616,7 @@ class BulkApplyFastTrackEngine:
                     cur_v = (await txt_in.input_value()).strip()
                     ans = ""
                     if "notice" in lbl_txt:
-                        ans = "60"
+                        ans = self.master_data.get_effective_availability().notice_days_numeric
                     elif "expected" in lbl_txt and (
                         "ctc" in lbl_txt or "salary" in lbl_txt or "compensation" in lbl_txt
                     ):
@@ -1512,17 +1659,28 @@ class BulkApplyFastTrackEngine:
         except Exception:
             pass
 
+        # Detect hCaptcha explicitly (NEVER click, solve, or bypass CAPTCHA — park cleanly for 1-click user submit)
+        has_hcaptcha = False
+        try:
+            has_hcaptcha = (
+                await page.locator("iframe[src*='hcaptcha' i], .h-captcha, [data-sitekey][class*='hcaptcha' i]").count()
+                > 0
+            )
+        except Exception:
+            pass
+
         # Scroll down to SUBMIT APPLICATION button so user sees it immediately
         try:
             await page.mouse.move(520, 680, steps=15)
-            sub_btn = page.locator("#btn-submit").first
+            sub_btn = form_root.locator("#btn-submit, button[type='submit']").first
             if await sub_btn.count() > 0:
                 await sub_btn.scroll_into_view_if_needed()
         except Exception:
             pass
 
         return {
-            "status": "NEEDS_AGENT",
+            "status": "NEEDS_AUTH_OR_HITL" if has_hcaptcha else "NEEDS_AGENT",
+            "hitl_reason": "HCAPTCHA_1_CLICK_SUBMIT" if has_hcaptcha else "LEVER_1_CLICK_SUBMIT",
             "job_id": jid,
             "company": company,
             "title": job["title"],
@@ -1530,10 +1688,11 @@ class BulkApplyFastTrackEngine:
             "url": page.url,
             "filled_count": filled_cnt,
             "resume_attached": resume_ok,
+            "hcaptcha_detected": has_hcaptcha,
             "empty_required_fields": [],
             "unmapped_fields": [],
             "visible_buttons": ["SUBMIT APPLICATION"],
-            "reason": "Lever Invisible hCaptcha ready for 1-click user submit (CDP detached)",
+            "reason": "Lever form pre-filled; hCaptcha / 1-click submit parked cleanly for user",
             "tab_kept_open": True,
         }
 
@@ -1986,6 +2145,7 @@ class BulkApplyFastTrackEngine:
             org_filter=org_filter,
         )
         referral_held = list(self.last_referral_held_jobs)
+        sla_graduated = list(self.last_sla_graduated_jobs)
 
         if not batch_jobs:
             return {
@@ -1997,6 +2157,8 @@ class BulkApplyFastTrackEngine:
                 "staged_open_tabs_count": 0,
                 "referral_held_count": len(referral_held),
                 "referral_held_jobs": referral_held,
+                "sla_graduated_count": len(sla_graduated),
+                "sla_graduated_jobs": sla_graduated,
                 "results": [],
             }
 
@@ -2094,6 +2256,8 @@ class BulkApplyFastTrackEngine:
             "staged_open_tabs_count": sum(1 for r in results if r.get("tab_kept_open")),
             "referral_held_count": len(referral_held),
             "referral_held_jobs": referral_held,
+            "sla_graduated_count": len(sla_graduated),
+            "sla_graduated_jobs": sla_graduated,
             "results": results,
         }
         return summary

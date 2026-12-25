@@ -101,7 +101,7 @@ class CISyncIngestor:
         except Exception:
             return False
 
-    def sync_latest_drops(self, fetch_remote: bool = False) -> dict[str, Any]:
+    def sync_latest_drops(self, fetch_remote: bool = False, enforce_tier_gate: bool = False) -> dict[str, Any]:
         """
         Reads `data/ci_inbox/latest_ci_drops.json`, deduplicates against SQLite and `pending_queue/`,
         tailors new drops, stages them into `data/pending_queue/`, and records requisitions in SQLite.
@@ -175,6 +175,18 @@ class CISyncIngestor:
             jd = raw_drop.get("job_details") or {}
             company = str(jd.get("company") or raw_drop.get("company_name") or "Unknown").strip()
             title = str(jd.get("title") or raw_drop.get("job_title") or "SDET").strip()
+            if enforce_tier_gate:
+                from src.ingestion.filters import evaluate_company_tier_gate
+
+                gate = evaluate_company_tier_gate(
+                    company_name=company,
+                    title=title,
+                    description=str(jd.get("description") or raw_drop.get("description") or ""),
+                    ats_provider=str(raw_drop.get("source") or ""),
+                )
+                if not gate["allowed"]:
+                    skipped_dups += 1
+                    continue
             reopened_fresh = bool(raw_drop.get("reopened_fresh") or jd.get("reopened_fresh"))
             posted_at_str = raw_drop.get("posted_at") or jd.get("posted_at")
 

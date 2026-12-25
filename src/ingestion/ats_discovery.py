@@ -7,12 +7,20 @@ normalizes payloads, and queues them for tailoring and human-in-the-loop review.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import datetime
 import hashlib
 import json
 import os
 import re
+import shutil
+import tempfile
 from typing import Any
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    fcntl = None  # type: ignore[assignment]
 
 from src.ingestion.ashby import AshbyCollector
 from src.ingestion.extended_providers import (
@@ -43,6 +51,91 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 DEFAULT_CONFIG_PATH = os.path.join(PROJECT_ROOT, "data", "config", "target_companies.json")
 DEFAULT_QUEUE_DIR = os.path.join(PROJECT_ROOT, "data", "pending_queue")
 DEFAULT_DB_FILE = os.path.join(PROJECT_ROOT, "data", "processed_jobs.json")
+
+
+@contextlib.contextmanager
+def _processed_jobs_file_lock(db_file: str, exclusive: bool = True):
+    """Advisory POSIX flock around processed_jobs.json to prevent concurrent cron/test truncation races."""
+    lock_dir = os.path.dirname(os.path.abspath(db_file))
+    os.makedirs(lock_dir, exist_ok=True)
+    lock_path = f"{os.path.abspath(db_file)}.lock"
+    if fcntl is None:
+        yield
+        return
+    with open(lock_path, "a+", encoding="utf-8") as lock_fp:
+        fcntl.flock(lock_fp.fileno(), fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock_fp.fileno(), fcntl.LOCK_UN)
+
+
+def load_processed_jobs_safe(db_file: str) -> dict[str, Any]:
+    """
+    Loads processed_jobs.json safely under a shared advisory lock with automatic `.bak` fallback
+    if the primary file was ever interrupted mid-write.
+    """
+    parent = os.path.dirname(os.path.abspath(db_file))
+    os.makedirs(parent, exist_ok=True)
+    if not os.path.exists(db_file):
+        return {"job_ids": {}, "composite_hashes": {}}
+
+    bak_file = f"{db_file}.bak"
+    with _processed_jobs_file_lock(db_file, exclusive=False):
+        for candidate in (db_file, bak_file):
+            if not os.path.exists(candidate):
+                continue
+            try:
+                with open(candidate, "r", encoding="utf-8") as fp:
+                    loaded = json.load(fp)
+                if isinstance(loaded, dict) and isinstance(loaded.get("job_ids"), dict):
+                    loaded.setdefault("composite_hashes", {})
+                    return loaded
+            except Exception as e:
+                print(f"⚠️ Could not parse {os.path.basename(candidate)}, trying fallback: {e}")
+                continue
+    return {"job_ids": {}, "composite_hashes": {}}
+
+
+def save_processed_jobs_atomic(db_file: str, data: dict[str, Any], allow_shrink: bool = False) -> None:
+    """
+    Atomically persists processed_jobs.json via flock + `.bak` snapshot + temp file + fsync + os.replace().
+    Refuses accidental wipeouts if a non-empty ledger (>=20 entries) would be overwritten with 0 entries.
+    """
+    abs_path = os.path.abspath(db_file)
+    parent = os.path.dirname(abs_path)
+    os.makedirs(parent, exist_ok=True)
+    new_ids = data.get("job_ids") if isinstance(data, dict) else {}
+    new_cnt = len(new_ids) if isinstance(new_ids, dict) else 0
+
+    with _processed_jobs_file_lock(abs_path, exclusive=True):
+        if os.path.exists(abs_path):
+            try:
+                with open(abs_path, "r", encoding="utf-8") as cur_fp:
+                    cur_data = json.load(cur_fp)
+                cur_cnt = len(cur_data.get("job_ids") or {}) if isinstance(cur_data, dict) else 0
+                if not allow_shrink and cur_cnt >= 20 and new_cnt == 0:
+                    print(
+                        f"🛡️ Blocked accidental empty overwrite of {os.path.basename(abs_path)} "
+                        f"(existing={cur_cnt} entries)."
+                    )
+                    return
+                if cur_cnt > 0:
+                    shutil.copy2(abs_path, f"{abs_path}.bak")
+            except Exception:
+                pass
+
+        fd, tmp_path = tempfile.mkstemp(prefix=".proc_jobs_", suffix=".tmp", dir=parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as tmp_fp:
+                json.dump(data, tmp_fp, indent=2)
+                tmp_fp.flush()
+                os.fsync(tmp_fp.fileno())
+            os.replace(tmp_path, abs_path)
+        except Exception:
+            with contextlib.suppress(OSError):
+                os.unlink(tmp_path)
+            raise
 
 
 class ATSDiscoveryCoordinator:
@@ -85,21 +178,12 @@ class ATSDiscoveryCoordinator:
         self.global_remote = GlobalRemoteAggregatorCollector()
 
     def load_processed_jobs(self) -> dict[str, Any]:
-        """Loads master deduplication index from data/processed_jobs.json."""
-        os.makedirs(os.path.dirname(self.db_file), exist_ok=True)
-        if not os.path.exists(self.db_file):
-            return {"job_ids": {}, "composite_hashes": {}}
-        try:
-            with open(self.db_file, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {"job_ids": {}, "composite_hashes": {}}
+        """Loads master deduplication index safely with shared flock and .bak recovery."""
+        return load_processed_jobs_safe(self.db_file)
 
     def save_processed_jobs(self, data: dict[str, Any]):
-        """Saves master deduplication index back to disk."""
-        os.makedirs(os.path.dirname(self.db_file), exist_ok=True)
-        with open(self.db_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
+        """Atomically writes master deduplication index via temp-file + os.replace() + flock."""
+        save_processed_jobs_atomic(self.db_file, data)
 
     @staticmethod
     def normalize_company_name_for_dedup(company: str) -> str:
@@ -422,22 +506,72 @@ class ATSDiscoveryCoordinator:
         filter_sdet: bool = True,
         max_age_days: float | None = 3.0,
         fortress_only: bool = False,
+        enforce_tier_gate: bool = False,
     ) -> list[JobListing]:
         """
         Ingests public job boards across target companies concurrently,
         filtering out stale requisitions older than max_age_days (default <=3 days / 72h).
         When `fortress_only=True`, restricts polling strictly to Top-30 Fortress GCCs.
+        When `enforce_tier_gate=True`, restricts polling to configured `targeting.mode` tiers.
         """
         companies = self.load_target_companies()
         if fortress_only:
             from src.tailor.referral_generator import classify_fortress_company
 
             companies = [c for c in companies if classify_fortress_company(c.name).get("is_fortress_org")]
+        elif enforce_tier_gate:
+            from src.config import load_app_config
+            from src.ingestion.filters import evaluate_company_tier_gate
+
+            t_cfg = load_app_config().targeting
+            if t_cfg.mode != "broad":
+                allowed_tiers = t_cfg.effective_allowed_tiers()
+                filtered_companies = []
+                for c in companies:
+                    prov = (c.ats_provider or "").lower().strip()
+                    sl = (c.slug or "").lower().strip()
+                    if prov == "global_remote":
+                        if sl in ("mercor", "alignerr"):
+                            if t_cfg.enable_ai_eval_platforms:
+                                filtered_companies.append(c)
+                        elif t_cfg.enable_global_remote_aggregators:
+                            filtered_companies.append(c)
+                        continue
+                    # Audit H3 fix: always honor user extra_company_denylist / allowlist before c.tier fast path
+                    from src.ingestion.filters import is_denied_services_or_staffing
+
+                    if is_denied_services_or_staffing(c.name, extra_denylist=t_cfg.extra_company_denylist):
+                        continue
+                    extra_allow = list(t_cfg.extra_company_allowlist or [])
+                    if extra_allow and any(
+                        re.search(rf"(?<![a-z0-9]){re.escape(str(tok).strip().lower())}(?![a-z0-9])", c.name.lower())
+                        for tok in extra_allow
+                        if str(tok or "").strip()
+                    ):
+                        filtered_companies.append(c)
+                        continue
+                    # Fast path: honor explicit tier stamped in target_companies.json, else evaluate dynamically
+                    if c.tier:
+                        if c.tier in ("DENY_SERVICES_STAFFING", "DENY_AGGREGATOR"):
+                            continue
+                        if t_cfg.mode == "denylist_ranked" or c.tier in allowed_tiers:
+                            filtered_companies.append(c)
+                    else:
+                        gate = evaluate_company_tier_gate(
+                            company_name=c.name, ats_provider=prov, slug=sl, targeting_cfg=t_cfg
+                        )
+                        if gate["allowed"]:
+                            filtered_companies.append(c)
+                companies = filtered_companies
         if not companies:
             print(f"⚠️ No target companies found in {self.config_path}")
             return []
 
-        scope_label = "Top-30 Fortress GCCs" if fortress_only else "target enterprises"
+        scope_label = (
+            "Top-30 Fortress GCCs"
+            if fortress_only
+            else ("Tier-1 Sniper enterprises" if enforce_tier_gate else "target enterprises")
+        )
         print(f"🌐 Ingesting ATS boards across {len(companies)} {scope_label} (max_age_days={max_age_days})...")
         self.semaphore = asyncio.Semaphore(self.max_concurrency)
         tasks = [self._fetch_company_jobs(c) for c in companies]
@@ -498,55 +632,69 @@ class ATSDiscoveryCoordinator:
     ) -> list[JobListing]:
         """
         Ingests curated direct technology portal listings from Hirist and Instahyre.
-        Uses a smart 72h window on Mondays (to capture weekend drops) and 48h Tue-Sun by default.
+        Respects `targeting.enable_hirist` and `targeting.enable_instahyre` in `config.yaml`
+        when running in Tier-1 Sniper modes.
         """
+        from src.config import load_app_config
+
+        t_cfg = load_app_config().targeting
+        run_hirist = True if t_cfg.mode == "broad" else bool(t_cfg.enable_hirist)
+        run_instahyre = True if t_cfg.mode == "broad" else bool(t_cfg.enable_instahyre)
+
         effective_max_days = (
             max_age_days if max_age_days is not None else (3.0 if datetime.datetime.utcnow().weekday() == 0 else 2.0)
         )
         all_portal_jobs: list[JobListing] = []
         portal_tel: dict[str, Any] = {
-            "hirist_status": "OK",
+            "hirist_status": "OK" if run_hirist else "DISABLED",
             "hirist_count": 0,
-            "instahyre_status": "OK",
+            "instahyre_status": "OK" if run_instahyre else "DISABLED",
             "instahyre_count": 0,
         }
-        try:
-            h_jobs = await asyncio.wait_for(
-                self.hirist.fetch_jobs(
-                    query="SDET", location="bangalore", filter_sdet=filter_sdet, max_age_days=effective_max_days
-                ),
-                timeout=45.0,
-            )
-            portal_tel["hirist_count"] = len(h_jobs)
-            all_portal_jobs.extend(h_jobs)
-        except Exception as e:
-            portal_tel["hirist_status"] = f"WARN ({e})"
-            print(f"⚠️ Hirist portal ingestion error: {e}")
+        if not run_hirist and not run_instahyre:
+            print(f"🎯 Tier-1 mode ({t_cfg.mode}): Hirist & Instahyre direct portals disabled via config.yaml.")
+            self.last_portal_telemetry = portal_tel
+            return []
 
-        try:
-            i_jobs = await asyncio.wait_for(
-                self.instahyre.fetch_opportunities_via_browser(
-                    headless=True, limit=25, filter_sdet=filter_sdet, max_age_days=effective_max_days
-                ),
-                timeout=45.0,
-            )
-            insta_err = getattr(self.instahyre, "last_status", "OK")
-            if insta_err != "OK":
-                portal_tel["instahyre_status"] = insta_err
-            if not i_jobs:
-                for slug in self.instahyre.CURATED_SLUGS[:2]:
-                    feed_jobs = await asyncio.wait_for(
-                        self.instahyre.fetch_feed_jobs(
-                            slug=slug, filter_sdet=filter_sdet, max_age_days=effective_max_days
-                        ),
-                        timeout=20.0,
-                    )
-                    i_jobs.extend(feed_jobs)
-            portal_tel["instahyre_count"] = len(i_jobs)
-            all_portal_jobs.extend(i_jobs)
-        except Exception as e:
-            portal_tel["instahyre_status"] = f"WARN ({e})"
-            print(f"⚠️ Instahyre portal ingestion error: {e}")
+        if run_hirist:
+            try:
+                h_jobs = await asyncio.wait_for(
+                    self.hirist.fetch_jobs(
+                        query="SDET", location="bangalore", filter_sdet=filter_sdet, max_age_days=effective_max_days
+                    ),
+                    timeout=45.0,
+                )
+                portal_tel["hirist_count"] = len(h_jobs)
+                all_portal_jobs.extend(h_jobs)
+            except Exception as e:
+                portal_tel["hirist_status"] = f"WARN ({e})"
+                print(f"⚠️ Hirist portal ingestion error: {e}")
+
+        if run_instahyre:
+            try:
+                i_jobs = await asyncio.wait_for(
+                    self.instahyre.fetch_opportunities_via_browser(
+                        headless=True, limit=25, filter_sdet=filter_sdet, max_age_days=effective_max_days
+                    ),
+                    timeout=45.0,
+                )
+                insta_err = getattr(self.instahyre, "last_status", "OK")
+                if insta_err != "OK":
+                    portal_tel["instahyre_status"] = insta_err
+                if not i_jobs:
+                    for slug in self.instahyre.CURATED_SLUGS[:2]:
+                        feed_jobs = await asyncio.wait_for(
+                            self.instahyre.fetch_feed_jobs(
+                                slug=slug, filter_sdet=filter_sdet, max_age_days=effective_max_days
+                            ),
+                            timeout=20.0,
+                        )
+                        i_jobs.extend(feed_jobs)
+                portal_tel["instahyre_count"] = len(i_jobs)
+                all_portal_jobs.extend(i_jobs)
+            except Exception as e:
+                portal_tel["instahyre_status"] = f"WARN ({e})"
+                print(f"⚠️ Instahyre portal ingestion error: {e}")
 
         self.last_portal_telemetry = portal_tel
         return all_portal_jobs

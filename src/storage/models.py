@@ -21,6 +21,10 @@ class JobListing(BaseModel):
     location: str
     is_remote: bool = False
     is_dream_org: bool = Field(default=False, description="Flag indicating tier-1 dream company status")
+    company_tier: str | None = Field(
+        default=None,
+        description="TIER_0_DREAM | TIER_1A_FORTRESS | TIER_1B_PRODUCT_GCC | TIER_2_MID | AI_SIGNAL_EXCEPTION",
+    )
     job_description_raw: str
     job_description_clean: str
     url: str
@@ -42,6 +46,14 @@ class TargetCompany(BaseModel):
     active: bool = True
     industry: str | None = None
     is_dream_org: bool = Field(default=False, description="Whether company is tagged as an elite Dream Org")
+    tier: str | None = Field(
+        default=None,
+        description="TIER_0_DREAM | TIER_1A_FORTRESS | TIER_1B_PRODUCT_GCC | TIER_2_MID | DENY_SERVICES_STAFFING | DENY_AGGREGATOR",
+    )
+    org_category: str | None = Field(
+        default=None,
+        description="dream_maang_ai | fortress_gcc | product_unicorn | quality_gcc | mid_tier | services_staffing | aggregator | ai_eval",
+    )
     site: str | None = Field(default=None, description="Workday site name if applicable")
     datacenter: str | None = Field(default="wd3", description="Workday datacenter if applicable")
     career_url: str | None = Field(default=None, description="Explicit official career portal URL if applicable")

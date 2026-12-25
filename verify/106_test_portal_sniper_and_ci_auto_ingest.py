@@ -369,7 +369,12 @@ def test_org_researcher_classification():
     summary = researcher.get_watchlist_Breakdown(companies)
     assert summary["total_companies"] >= 1000
     assert summary["master_catalog_size"] >= 2000
-    assert summary["dream_orgs"] >= 900
+    assert 150 <= summary["dream_orgs"] <= 300, (
+        f"Expected curated Tier-0/1 active dream orgs in [150, 300], got {summary['dream_orgs']}"
+    )
+    tiers_present = {c.tier for c in companies if c.tier}
+    for req_tier in ("TIER_0_DREAM", "TIER_1A_FORTRESS", "TIER_1B_PRODUCT_GCC"):
+        assert req_tier in tiers_present, f"Missing expected tier '{req_tier}' in target_companies.json"
     assert "smartrecruiters" in summary["by_provider"]
     assert "rippling" in summary["by_provider"]
     assert "workday" in summary["by_provider"]

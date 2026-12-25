@@ -85,7 +85,12 @@ def test_form_mapper_returns_integer_yoe():
     assert val2 == "7", f"Expected Relevant Experience == '7', got {val2!r}"
     val_pw = mapper.resolve_field_value("Playwright years of experience", field_type="number")
     assert val_pw == "2", f"Expected Playwright YOE == '2', got {val_pw!r}"
-    print("  ✅ FormFieldMapper returns integer-safe YOE ('7', Playwright '2')")
+    # Format-aware Date of Birth mapping (synthetic test DOB)
+    mapper.master_data.setdefault("personal", {})["date_of_birth"] = "1995-04-15"
+    assert mapper.resolve_field_value("Please select your date of birth (MM/DD/YYYY)") == "04/15/1995"
+    assert mapper.resolve_field_value("Date of Birth (DD/MM/YYYY)") == "15/04/1995"
+    assert mapper.resolve_field_value("Date of Birth") == "1995-04-15"
+    print("  ✅ FormFieldMapper returns integer-safe YOE ('7', Playwright '2') + format-aware DOB")
 
 
 def test_upgraded_referral_scoring_guidelines():

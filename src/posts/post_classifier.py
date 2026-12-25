@@ -810,10 +810,13 @@ class PostClassifier:
 
         return min(score, 100)
 
-    def process_raw_post(self, raw_post: dict[str, Any]) -> dict[str, Any] | None:
+    def process_raw_post(self, raw_post: dict[str, Any], enforce_tier_gate: bool = False) -> dict[str, Any] | None:
         """
         Validates, enriches, and formats a raw scraped post.
         Returns None if the post is filtered out as noise.
+        When `enforce_tier_gate=True`, applies `evaluate_company_tier_gate()` so Track 3
+        hiring leads stay focused on Tier-0/1 orgs (plus high-signal AI QA posts) and
+        strictly block IT services / staffing agencies.
         """
         author_name = raw_post.get("author_name", "Unknown").strip()
         author_headline = raw_post.get("author_headline", "").strip()
@@ -832,6 +835,16 @@ class PostClassifier:
         job_codes = self.extract_job_codes(post_text)
         role_category = self.classify_author_role(author_headline, post_text)
         company_name, is_dream_org = self.extract_company_name(author_headline, post_text)
+        if enforce_tier_gate:
+            from src.ingestion.filters import evaluate_company_tier_gate
+
+            gate = evaluate_company_tier_gate(
+                company_name=company_name,
+                title=author_headline,
+                description=post_text,
+            )
+            if not gate["allowed"]:
+                return None
         quality_score = self.compute_quality_score(
             is_dream_org, emails, links, job_codes, posted_at_relative, role_category, post_text=post_text
         )

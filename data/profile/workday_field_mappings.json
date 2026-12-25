@@ -3,7 +3,7 @@
   "description": "Deterministic question and field mapping taxonomy for Workday ATS tenants (JioStar, Adobe, Nvidia, Walmart, etc.).",
   "radio_questions": [
     {
-      "pattern": "previously.*(employed|worked|work).*for|previously.*employed.*by|former.*employee",
+      "pattern": "previously.*(employed|worked|work).*for|previously.*employed.*by|former.*employee|prior.*employee",
       "answer": "No",
       "description": "Prior employment question"
     },
@@ -38,9 +38,14 @@
       "description": "Minimum age compliance question"
     },
     {
-      "pattern": "non-compete|non.*solicitation|restrictive.*covenant",
+      "pattern": "non-compete|non.*solicitation|restrictive.*covenant|commitments.*or.*agreements.*with.*other.*employers",
       "answer": "No",
-      "description": "Restrictive covenant disclosure"
+      "description": "Restrictive covenant / employer commitment disclosure"
+    },
+    {
+      "pattern": "permanent.*residence.*or.*citizenship.*in.*another.*country|dual.*citizenship|citizenship.*another.*country",
+      "answer": "No",
+      "description": "Foreign permanent residence / citizenship disclosure"
     },
     {
       "pattern": "disability|have.*a.*disability",
@@ -97,7 +102,8 @@
     {
       "pattern": "notice.*period",
       "answer": "60 Days",
-      "description": "Notice period dropdown"
+      "dynamic_key": "notice_text",
+      "description": "Notice period dropdown (dynamically resolved via src/config.py AvailabilityState)"
     },
     {
       "pattern": "anyone.*(working|employed).*in|know.*anyone.*(working|employed)",
@@ -118,6 +124,21 @@
       "pattern": "disability.*status|have.*a.*disability",
       "answer": "No, I do not have a disability",
       "description": "Voluntary disability disclosure"
+    },
+    {
+      "pattern": "permanent.*residence.*or.*citizenship.*in.*another.*country|dual.*citizenship",
+      "answer": "No",
+      "description": "Foreign permanent residence / citizenship dropdown"
+    },
+    {
+      "pattern": "commitments.*or.*agreements.*with.*other.*employers|non-compete|restrictive.*covenant",
+      "answer": "No",
+      "description": "Restrictive covenant / employer commitment dropdown"
+    },
+    {
+      "pattern": "prior.*employee|previously.*(employed|worked)",
+      "answer": "No",
+      "description": "Prior employment dropdown"
     }
   ],
   "text_questions": [
@@ -162,7 +183,8 @@
       "pattern": "notice.*period.*(days|text)|how.*many.*days.*notice",
       "default_answer": "60",
       "text_answer": "60 Days",
-      "description": "Notice period in days"
+      "dynamic_key": "notice_days",
+      "description": "Notice period in days (dynamically resolved via src/config.py AvailabilityState)"
     },
     {
       "pattern": "if.*yes.*specify.*full.*name.*relation.*if.*not.*na|employee.*relation.*na|employee.*referral.*details",

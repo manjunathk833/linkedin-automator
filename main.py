@@ -1064,6 +1064,13 @@ def main():
         "--company", default="", help="Optional company name filter (defaults to all jobs in data/approved_queue/)"
     )
 
+    # 15b. referral-sla (Inspect 48h/72h SQLite Referral SLA holds & auto-graduated cold-apply candidates)
+    parser_sla = subparsers.add_parser(
+        "referral-sla",
+        help="Inspect live 48h/72h Referral SLA timers, active holds, and auto-graduated cold-apply roles",
+    )
+    parser_sla.add_argument("--company", default="", help="Optional company name filter")
+
     # 16. portal-sniper (Cycle 2: <24h Official Career Portal Delta Scanner for CI/CD & Local)
     parser_sniper = subparsers.add_parser(
         "portal-sniper",
@@ -1235,6 +1242,32 @@ def main():
                 company_filter=getattr(args, "company", ""),
             )
         )
+    elif cmd == "referral-sla":
+        from src.storage.database import ApplicationDatabase
+
+        summary = ApplicationDatabase().get_referral_sla_summary(company_filter=getattr(args, "company", ""))
+        print("\n" + "=" * 76)
+        print("  🤝 REFERRAL-FIRST AUTO-SLA STATUS (48h ELITE / 72h FORTRESS)")
+        print("=" * 76)
+        print(
+            f"  • Queued High-ROI Roles : {len(summary['queued_high_roi'])} "
+            f"(Holding: {summary['holding_count']} | Auto-Released: {summary['auto_released_count']} | "
+            f"Referred: {summary['already_referred_count']})"
+        )
+        for item in summary["queued_high_roi"]:
+            icon = "🔓" if item["sla_expired"] else ("✅" if item["state"] == "ALREADY_REFERRED" else "⏳")
+            print(
+                f"    {icon} [{item['queue'].upper()}] {item['company']} — {item['title']} "
+                f"| {item['state']} ({item['reason']})"
+            )
+        print(f"\n  • Active Outreach Orgs (SQLite): {len(summary['active_outreach_orgs'])}")
+        for org in summary["active_outreach_orgs"][:15]:
+            icon = "🔓" if org["sla_expired"] else ("✅" if org["state"] == "ALREADY_REFERRED" else "⏳")
+            print(
+                f"    {icon} {org['company']} ({org['contacts_count']} contact(s), "
+                f"referred={org['referred_count']}) | {org['state']} — {org['reason']}"
+            )
+        print("=" * 76 + "\n")
     elif cmd == "portal-sniper":
         from src.ingestion.ci_sync import CISyncIngestor
         from src.ingestion.portal_sniper import PortalSniperEngine
@@ -1253,12 +1286,14 @@ def main():
         print(f"  • Output Markdown Report  : {sniper.report_path}")
         print("=" * 70 + "\n")
         if getattr(args, "auto_ingest", False):
-            ing = CISyncIngestor(use_ai=runner.use_ai).sync_latest_drops(fetch_remote=False)
+            ing = CISyncIngestor(use_ai=runner.use_ai).sync_latest_drops(fetch_remote=False, enforce_tier_gate=True)
             print(f"📥 Auto-Ingested {ing['ingested_count']} fresh drop(s) into local pending_queue/ & SQLite!")
     elif cmd == "sync-ci":
         from src.ingestion.ci_sync import CISyncIngestor
 
-        ing = CISyncIngestor(use_ai=False).sync_latest_drops(fetch_remote=getattr(args, "fetch_remote", False))
+        ing = CISyncIngestor(use_ai=False).sync_latest_drops(
+            fetch_remote=getattr(args, "fetch_remote", False), enforce_tier_gate=True
+        )
         print("\n" + "=" * 65)
         print("  📥 CLOUD-TO-LOCAL CI DROP SYNC SUMMARY")
         print("=" * 65)

@@ -17,7 +17,7 @@ import asyncio
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 from playwright.async_api import BrowserContext, Page, async_playwright
@@ -45,14 +45,62 @@ HEADLINE_VARIANT_B = (
 DEFAULT_MASTER_RESUME_PDF = os.path.join(PROJECT_ROOT, "data", "profile", "Manjunath_HK_Resume.pdf")
 
 
-def get_next_headline(current_headline: str) -> str:
+def build_naukri_headlines(avail: Any | None = None) -> tuple[str, str]:
+    """
+    Dynamically builds evidence-gated (<=250-char) Naukri Resdex headline variants
+    grounded in live AvailabilityState from src/config.py:
+    - employed_not_serving: preserves canonical HEADLINE_VARIANT_A / B (30d Buyout).
+    - serving_notice: emits live LWD / countdown + optional '| Holding Offer'.
+    - immediate: emits 'Immediate Joiner' + optional '| Holding Offer'.
+    """
+    if avail is None:
+        from src.config import get_effective_availability
+
+        avail = get_effective_availability()
+
+    if avail.status == "employed_not_serving" and not avail.is_serving_notice and not avail.is_immediate:
+        return HEADLINE_VARIANT_A, HEADLINE_VARIANT_B
+
+    offer_sfx = " | Holding Offer" if avail.holding_offer else ""
+    if avail.is_immediate or avail.remaining_days == 0:
+        avail_tag = f"Immediate Joiner{offer_sfx}"
+    else:
+        lwd_short = ""
+        if avail.last_working_day_iso:
+            try:
+                dt = date.fromisoformat(avail.last_working_day_iso)
+                lwd_short = dt.strftime("%d %b")
+            except ValueError:
+                lwd_short = ""
+        if lwd_short:
+            avail_tag = f"Serving Notice (LWD: {lwd_short}, {avail.remaining_days}d left){offer_sfx}"
+        else:
+            avail_tag = f"Serving Notice ({avail.remaining_days}d left){offer_sfx}"
+
+    var_a = (
+        "Senior SDET (7 YOE) | Java, Python, Selenium, Playwright, REST Assured, API & Microservices | "
+        f"Docker, CI/CD & AI Testing | Ex-Dunzo, Tata Elxsi | {avail_tag}"
+    )
+    var_b = (
+        "Senior SDET & AI QA Architect (7 YOE) | Java, Python, Playwright, REST Assured, Selenium, "
+        f"Docker & CI/CD | Agentic AI & API Automation | Ex-Dunzo | {avail_tag}"
+    )
+    if len(var_a) > 250:
+        var_a = var_a.replace(" | Ex-Dunzo, Tata Elxsi", "")
+    if len(var_b) > 250:
+        var_b = var_b.replace(" | Ex-Dunzo", "")
+    return var_a[:250], var_b[:250]
+
+
+def get_next_headline(current_headline: str, avail: Any | None = None) -> str:
     """
     Deterministically rotates between high-signal headline variants to ensure
     the profile text meaningfully updates and forces Resdex re-indexing.
     """
-    if current_headline.strip() == HEADLINE_VARIANT_B or "Agentic AI" in current_headline:
-        return HEADLINE_VARIANT_A
-    return HEADLINE_VARIANT_B
+    var_a, var_b = build_naukri_headlines(avail=avail)
+    if current_headline.strip() == var_b or "Agentic AI" in current_headline:
+        return var_a
+    return var_b
 
 
 def record_daily_run_event(event_type: str, details: dict[str, Any]) -> None:

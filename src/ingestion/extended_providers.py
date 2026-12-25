@@ -517,15 +517,16 @@ class EightfoldCollector:
                 continue
 
             posted_dt: datetime | None = None
-            ts_val = pos.get("postedTs") or pos.get("creationTs")
+            ts_val = pos.get("postedTs") or pos.get("creationTs") or pos.get("t_update") or pos.get("t_create")
             if isinstance(ts_val, (int, float)) and ts_val > 1_000_000_000:
                 try:
-                    posted_dt = datetime.fromtimestamp(float(ts_val), tz=timezone.utc).replace(tzinfo=None)
+                    ts_sec = float(ts_val) / 1000.0 if ts_val > 10_000_000_000 else float(ts_val)
+                    posted_dt = datetime.fromtimestamp(ts_sec, tz=timezone.utc).replace(tzinfo=None)
                 except Exception:
                     posted_dt = None
 
-            pos_url = str(pos.get("positionUrl") or f"/careers/job/{job_id}")
-            job_url = pos_url if pos_url.startswith("http") else f"{base_root}{pos_url}"
+            pos_url = str(pos.get("canonicalPositionUrl") or pos.get("positionUrl") or f"/careers/job/{job_id}")
+            job_url = pos_url if pos_url.startswith("http") else f"{base_root}/{pos_url.lstrip('/')}"
             dept = str(pos.get("department") or "")
             raw_desc = str(pos.get("jobDescription") or f"{title} ({dept}) at {company_name} — {location_name}")
             clean_desc = clean_html_description(raw_desc)
@@ -557,26 +558,59 @@ class EightfoldCollector:
         filter_sdet: bool = True,
     ) -> list[JobListing]:
         base_portal = (career_url or f"https://apply.careers.{domain}").rstrip("/")
-        api_url = f"{base_portal}/api/pcsx/search"
+        pcsx_url = f"{base_portal}/api/pcsx/search"
+        v2_url = f"{base_portal}/api/apply/v2/jobs"
         queries = self.DEFAULT_QUERIES if filter_sdet else ("Software",)
         combined: dict[str, JobListing] = {}
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+        use_v2_fallback = False
         try:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True, headers=headers) as client:
                 for q in queries:
-                    res = await client.get(
-                        api_url,
-                        params={"domain": domain, "query": q, "location": "India", "start": 0, "sort_by": "relevance"},
-                    )
-                    if res.status_code != 200:
+                    data_json: dict[str, Any] | None = None
+                    if not use_v2_fallback:
+                        res = await client.get(
+                            pcsx_url,
+                            params={
+                                "domain": domain,
+                                "query": q,
+                                "location": "India",
+                                "start": 0,
+                                "sort_by": "relevance",
+                            },
+                        )
+                        if res.status_code == 200:
+                            try:
+                                parsed = res.json()
+                                if isinstance(parsed, dict) and ("data" in parsed or "positions" in parsed):
+                                    data_json = parsed
+                                else:
+                                    use_v2_fallback = True
+                            except Exception:
+                                use_v2_fallback = True
+                        else:
+                            use_v2_fallback = True
+                    if use_v2_fallback:
+                        res = await client.get(
+                            v2_url,
+                            params={"domain": domain, "query": q, "location": "India", "start": 0, "num": 20},
+                        )
+                        if res.status_code == 200:
+                            try:
+                                parsed_v2 = res.json()
+                                if isinstance(parsed_v2, dict):
+                                    data_json = parsed_v2
+                            except Exception:
+                                data_json = None
+                    if not data_json:
                         continue
                     for item in self.parse_response(
-                        company_name, slug, res.json(), base_portal_url=base_portal, filter_sdet=filter_sdet
+                        company_name, slug, data_json, base_portal_url=base_portal, filter_sdet=filter_sdet
                     ):
                         combined[item.id] = item
             return list(combined.values())
         except Exception as e:
-            print(f"⚠️ Eightfold PCSX fetch warning for {company_name} ({slug}): {e}")
+            print(f"⚠️ Eightfold PCSX/v2 fetch warning for {company_name} ({slug}): {e}")
             return []
 
 

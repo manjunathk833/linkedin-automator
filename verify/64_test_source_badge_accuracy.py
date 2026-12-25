@@ -163,6 +163,9 @@ def test_api_approved_jobs_attribution():
                 "workable",
                 "hirist",
                 "instahyre",
+                "oracle_hcm",
+                "atlassian",
+                "talentbrew",
                 "naukri",
             ), f"Unrecognized or generic source '{src}' for job {jid}"
             assert app_type in (

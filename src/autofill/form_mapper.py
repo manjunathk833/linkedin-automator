@@ -113,6 +113,17 @@ class FormFieldMapper:
             return contact["country"]
         if re.search(r"\b(location|address)\b", norm_label):
             return contact["location"]
+        if re.search(r"\b(date\s*of\s*birth|birth\s*date|dob|birthday)\b", norm_label):
+            dob = str(self.master_data.get("personal", {}).get("date_of_birth", "")).strip()
+            if dob:
+                m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", dob)
+                if m:
+                    yyyy, mm, dd = m.groups()
+                    if "mm/dd/yyyy" in norm_label:
+                        return f"{mm}/{dd}/{yyyy}"
+                    if "dd/mm/yyyy" in norm_label:
+                        return f"{dd}/{mm}/{yyyy}"
+                return dob
 
         # 3. URLs
         if re.search(r"\blinkedin\b", norm_label):
@@ -159,12 +170,45 @@ class FormFieldMapper:
         ):
             return "No"
 
-        # 7. Notice period (Strictly 60 Days per candidate_master_data.json)
+        # 7. Dynamic Notice Period, LWD, Serving Notice & Offer Status (Sprint A)
+        if re.search(
+            r"\b(are\s*you\s*currently\s*serving|serving\s*(?:your\s*)?notice|on\s*notice\s*period)\b",
+            norm_label,
+        ):
+            from src.config import get_effective_availability
+
+            return "Yes" if get_effective_availability().is_serving_notice else "No"
+
+        if re.search(
+            r"\b(hold(?:ing)?\s*(?:any\s*)?(?:other\s*)?offer|have\s*(?:any\s*)?offer\s*in\s*hand|competing\s*offer)\b",
+            norm_label,
+        ):
+            from src.config import get_effective_availability
+
+            return "Yes" if get_effective_availability().holding_offer else "No"
+
+        if re.search(
+            r"\b(last\s*working\s*day|lwd|earliest\s*start\s*date|available\s*start\s*date|date\s*available)\b",
+            norm_label,
+        ):
+            from src.config import get_effective_availability
+
+            avail = get_effective_availability()
+            if avail.last_working_day_iso:
+                if "dd/mm/yyyy" in norm_label:
+                    return avail.format_lwd("DD/MM/YYYY")
+                if "mm/dd/yyyy" in norm_label:
+                    return avail.format_lwd("MM/DD/YYYY")
+                return avail.last_working_day_iso
+            return avail.notice_text
+
         if re.search(r"\b(notice\s*period|how\s*soon|joining\s*time|days\s*to\s*join)\b", norm_label):
-            legal = self.master_data.get("legal_and_compliance", {})
+            from src.config import get_effective_availability
+
+            avail = get_effective_availability()
             if field_type in ("number", "numeric") or "in days" in norm_label:
-                return str(legal.get("notice_period_days", 60))
-            return str(legal.get("notice_period_text", "60 Days"))
+                return avail.notice_days_numeric
+            return avail.notice_text
 
         # 8. Compensation / CTC
         if re.search(r"\b(current\s*ctc|current\s*salary|present\s*ctc|current\s*compensation)\b", norm_label):

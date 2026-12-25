@@ -1626,6 +1626,273 @@ class ApplicationDatabase:
             conn.commit()
             return cursor.rowcount > 0
 
+    @staticmethod
+    def _parse_utc_timestamp(raw_ts: Any) -> datetime.datetime | None:
+        if not raw_ts:
+            return None
+        s = str(raw_ts).strip()
+        if not s:
+            return None
+        try:
+            clean = s.replace("Z", "+00:00").replace(" ", "T")
+            dt = datetime.datetime.fromisoformat(clean)
+            if dt.tzinfo is not None:
+                dt = dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+            return dt
+        except Exception:
+            return None
+
+    def evaluate_referral_sla_status(
+        self,
+        job_id: str,
+        company_name: str,
+        is_fortress: bool = False,
+        queued_since_ts: float | None = None,
+        now_utc: datetime.datetime | None = None,
+        sla_hours_override: float | None = None,
+    ) -> dict[str, Any]:
+        """
+        Evaluates whether a referral-held job should remain held, is ALREADY_REFERRED,
+        or has exceeded its 48h (Elite) / 72h (Fortress/Tier-0) no-response SLA and should
+        auto-graduate to direct cold-apply so the requisition window is never missed.
+        """
+        from src.config import load_app_config
+
+        now = now_utc or datetime.datetime.utcnow()
+        if now.tzinfo is not None:
+            now = now.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+        if sla_hours_override is not None:
+            sla_hours = float(sla_hours_override)
+        else:
+            routing = load_app_config().routing
+            sla_hours = float(routing.fortress_sla_hours if is_fortress else routing.referral_sla_hours)
+
+        active_statuses = {"CONNECTION_SENT", "DM_SENT", "SENT", "CONNECTED", "ACCEPTED_DRAFT_READY"}
+        rows: list[dict[str, Any]] = []
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            if job_id and company_name:
+                cursor.execute(
+                    """
+                    SELECT * FROM referral_outreach
+                    WHERE job_id = ? OR LOWER(TRIM(company_name)) = LOWER(TRIM(?))
+                    ORDER BY created_at ASC
+                    """,
+                    (str(job_id).strip(), str(company_name).strip()),
+                )
+            elif job_id:
+                cursor.execute(
+                    "SELECT * FROM referral_outreach WHERE job_id = ? ORDER BY created_at ASC",
+                    (str(job_id).strip(),),
+                )
+            elif company_name:
+                cursor.execute(
+                    "SELECT * FROM referral_outreach WHERE LOWER(TRIM(company_name)) = LOWER(TRIM(?)) ORDER BY created_at ASC",
+                    (str(company_name).strip(),),
+                )
+            rows = [dict(r) for r in cursor.fetchall()]
+
+        referred_rows: list[dict[str, Any]] = []
+        active_rows: list[dict[str, Any]] = []
+        q_dt_ref = (
+            datetime.datetime.fromtimestamp(float(queued_since_ts), tz=datetime.timezone.utc).replace(tzinfo=None)
+            if queued_since_ts is not None
+            else None
+        )
+        clean_jid = str(job_id or "").strip()
+
+        for r in rows:
+            st = str(r.get("status") or "").upper()
+            r_jid = str(r.get("job_id") or "").strip()
+            same_job = bool(clean_jid and r_jid == clean_jid)
+            r_dt = self._parse_utc_timestamp(r.get("created_at") or r.get("updated_at"))
+            ref_anchor = q_dt_ref or now
+
+            if st == "REFERRED":
+                # Match exact job_id unconditionally, or company-wide referral within the last 30 days
+                if same_job or (r_dt is not None and (now - r_dt).days <= 30):
+                    referred_rows.append(r)
+            elif st in active_statuses and (
+                same_job
+                or (not clean_jid and q_dt_ref is None)
+                or (r_dt is not None and r_dt >= (ref_anchor - datetime.timedelta(days=7)))
+            ):
+                active_rows.append(r)
+
+        if referred_rows:
+            return {
+                "state": "ALREADY_REFERRED",
+                "should_hold": True,
+                "sla_expired": False,
+                "sla_hours": sla_hours,
+                "elapsed_hours": 0.0,
+                "remaining_hours": 0.0,
+                "active_contacts": len(referred_rows),
+                "reason": "ALREADY_REFERRED",
+            }
+
+        if active_rows:
+            # Measure SLA from the earliest active outreach timestamp in SQLite
+            timestamps = [
+                dt
+                for dt in (self._parse_utc_timestamp(r.get("created_at") or r.get("updated_at")) for r in active_rows)
+                if dt is not None
+            ]
+            if timestamps:
+                oldest_dt = min(timestamps)
+                elapsed = max(0.0, round((now - oldest_dt).total_seconds() / 3600.0, 2))
+                if elapsed >= sla_hours:
+                    return {
+                        "state": "SLA_EXPIRED_AUTO_RELEASED",
+                        "should_hold": False,
+                        "sla_expired": True,
+                        "sla_hours": sla_hours,
+                        "elapsed_hours": elapsed,
+                        "remaining_hours": 0.0,
+                        "active_contacts": len(active_rows),
+                        "reason": f"SLA_EXPIRED_AUTO_RELEASED ({int(elapsed)}h >= {int(sla_hours)}h, {len(active_rows)} outreach)",
+                    }
+                rem = max(0.0, round(sla_hours - elapsed, 1))
+                return {
+                    "state": "HOLD_WITHIN_SLA",
+                    "should_hold": True,
+                    "sla_expired": False,
+                    "sla_hours": sla_hours,
+                    "elapsed_hours": elapsed,
+                    "remaining_hours": rem,
+                    "active_contacts": len(active_rows),
+                    "reason": f"HOLD_WITHIN_SLA ({rem:.0f}h left, {len(active_rows)} active outreach)",
+                }
+
+        # Fallback: evaluate queue wait time if no outreach has been sent yet
+        if queued_since_ts is not None:
+            q_dt = datetime.datetime.fromtimestamp(float(queued_since_ts), tz=datetime.timezone.utc).replace(
+                tzinfo=None
+            )
+            elapsed = max(0.0, round((now - q_dt).total_seconds() / 3600.0, 2))
+            if elapsed >= sla_hours:
+                return {
+                    "state": "SLA_EXPIRED_AUTO_RELEASED",
+                    "should_hold": False,
+                    "sla_expired": True,
+                    "sla_hours": sla_hours,
+                    "elapsed_hours": elapsed,
+                    "remaining_hours": 0.0,
+                    "active_contacts": 0,
+                    "reason": f"SLA_EXPIRED_UNTOUCHED ({int(elapsed)}h >= {int(sla_hours)}h)",
+                }
+            rem = max(0.0, round(sla_hours - elapsed, 1))
+            return {
+                "state": "HOLD_WITHIN_SLA",
+                "should_hold": True,
+                "sla_expired": False,
+                "sla_hours": sla_hours,
+                "elapsed_hours": elapsed,
+                "remaining_hours": rem,
+                "active_contacts": 0,
+                "reason": f"HOLD_WITHIN_SLA ({rem:.0f}h left)",
+            }
+
+        return {
+            "state": "HOLD_WITHIN_SLA",
+            "should_hold": True,
+            "sla_expired": False,
+            "sla_hours": sla_hours,
+            "elapsed_hours": 0.0,
+            "remaining_hours": float(sla_hours),
+            "active_contacts": 0,
+            "reason": f"HOLD_WITHIN_SLA ({int(sla_hours)}h left)",
+        }
+
+    def get_referral_sla_summary(
+        self,
+        approved_dir: str = "data/approved_queue",
+        pending_dir: str = "data/pending_queue",
+        company_filter: str = "",
+    ) -> dict[str, Any]:
+        """Aggregates live SLA hold & auto-graduation status across queued high-ROI jobs and active outreach orgs."""
+        from src.tailor.referral_generator import is_high_roi_referral_org
+
+        comp_q = (company_filter or "").strip().lower()
+        queued_items: list[dict[str, Any]] = []
+        for queue_name, qdir in (("approved", approved_dir), ("pending", pending_dir)):
+            if not qdir or not os.path.exists(qdir):
+                continue
+            for fname in sorted(os.listdir(qdir)):
+                if not fname.endswith(".json") or fname.endswith("_resume.json"):
+                    continue
+                fpath = os.path.join(qdir, fname)
+                try:
+                    with open(fpath, encoding="utf-8") as fp:
+                        payload = json.load(fp)
+                except Exception as read_err:
+                    print(f"⚠️ Skipping unreadable queue file {fname} in SLA summary: {read_err}")
+                    continue
+                jd = payload.get("job_details") or {}
+                comp = (jd.get("company") or payload.get("company_name") or "").strip()
+                if comp_q and comp_q not in comp.lower():
+                    continue
+                is_high_roi, label, is_fortress = is_high_roi_referral_org(comp)
+                if not is_high_roi:
+                    continue
+                jid = str(payload.get("job_id") or fname.replace(".json", ""))
+                sla = self.evaluate_referral_sla_status(
+                    job_id=jid,
+                    company_name=comp,
+                    is_fortress=is_fortress,
+                    queued_since_ts=os.path.getmtime(fpath),
+                )
+                queued_items.append(
+                    {
+                        "queue": queue_name,
+                        "job_id": jid,
+                        "company": comp,
+                        "title": (jd.get("title") or payload.get("job_title") or "Senior SDET").strip(),
+                        "hold_label": label,
+                        "is_fortress": is_fortress,
+                        **sla,
+                    }
+                )
+
+        # Active outreach org rollup from SQLite
+        outreach_orgs: list[dict[str, Any]] = []
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                """
+                SELECT company_name, COUNT(*) as cnt,
+                       SUM(CASE WHEN status = 'REFERRED' THEN 1 ELSE 0 END) as referred_cnt
+                FROM referral_outreach
+                WHERE status IN ('CONNECTION_SENT', 'DM_SENT', 'SENT', 'CONNECTED', 'ACCEPTED_DRAFT_READY', 'REFERRED')
+                GROUP BY LOWER(TRIM(company_name))
+                ORDER BY MAX(updated_at) DESC
+                """
+            )
+            for row in cursor.fetchall():
+                cname = str(row["company_name"] or "").strip()
+                if comp_q and comp_q not in cname.lower():
+                    continue
+                _, _, is_f = is_high_roi_referral_org(cname)
+                sla = self.evaluate_referral_sla_status(job_id="", company_name=cname, is_fortress=is_f)
+                outreach_orgs.append(
+                    {
+                        "company": cname,
+                        "contacts_count": int(row["cnt"]),
+                        "referred_count": int(row["referred_cnt"]),
+                        "is_fortress": is_f,
+                        **sla,
+                    }
+                )
+
+        return {
+            "queued_high_roi": queued_items,
+            "holding_count": sum(1 for x in queued_items if x["state"] == "HOLD_WITHIN_SLA"),
+            "auto_released_count": sum(1 for x in queued_items if x["state"] == "SLA_EXPIRED_AUTO_RELEASED"),
+            "already_referred_count": sum(1 for x in queued_items if x["state"] == "ALREADY_REFERRED"),
+            "active_outreach_orgs": outreach_orgs,
+        }
+
     def save_hiring_post(self, post_data: dict[str, Any]) -> bool:
         """Saves or updates a discovered hiring / referral post with content deduplication."""
         post_id = post_data.get("post_id")

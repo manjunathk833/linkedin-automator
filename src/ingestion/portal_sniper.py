@@ -371,8 +371,14 @@ class PortalSniperEngine:
         lines.append("")
         self.report_path.write_text("\n".join(lines), encoding="utf-8")
 
-    async def execute_scan(self) -> dict[str, Any]:
-        """Polls all active target companies concurrently and packages `<24h` fresh drops."""
-        companies = self.coordinator.load_target_companies()
-        listings = await self.coordinator.ingest_all_sources(filter_sdet=True, max_age_days=None)
-        return self.filter_and_package_drops(listings, total_orgs_polled=len(companies))
+    async def execute_scan(self, enforce_tier_gate: bool = True) -> dict[str, Any]:
+        """Polls active target companies (scoped by config.yaml targeting mode) and packages `<24h` fresh drops."""
+        listings = await self.coordinator.ingest_all_sources(
+            filter_sdet=True, max_age_days=None, enforce_tier_gate=enforce_tier_gate
+        )
+        polled = sum(
+            int(v.get("orgs_polled", 0)) for v in getattr(self.coordinator, "last_ingestion_telemetry", {}).values()
+        )
+        return self.filter_and_package_drops(
+            listings, total_orgs_polled=polled or len(self.coordinator.load_target_companies())
+        )
