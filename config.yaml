@@ -32,7 +32,7 @@ discovery:
 
 search_profiles:
   - name: "Bengaluru Senior SDET & Automation Architect (All Work Types)"
-    keywords: '("Senior SDET" OR "Sr. SDET" OR "Sr SDET" OR "Senior Software Development Engineer in Test" OR "Sr. Software Development Engineer in Test" OR "Sr Software Development Engineer in Test" OR "Lead SDET" OR "SDET II" OR "SDET-2" OR "Test Automation Architect" OR "Senior QA Automation Engineer") NOT (Intern OR Junior OR Fresher)'
+    keywords: '("Senior SDET" OR "Sr. SDET" OR "Sr SDET" OR "Staff SDET" OR "Senior Software Development Engineer in Test" OR "Sr. Software Development Engineer in Test" OR "Sr Software Development Engineer in Test" OR "Software Engineer in Test" OR "Senior Quality Engineer" OR "Lead SDET" OR "SDET II" OR "SDET-2" OR "SDET 2" OR "SDET 3" OR "SMTS" OR "Test Automation Architect" OR "Playwright" OR "Senior QA Automation Engineer") NOT (Intern OR Junior OR Fresher)'
     location: "Bengaluru"
     distance: 25               # Explicit 25 miles (~40 km) radius
     work_types: ["remote", "hybrid", "onsite"]
@@ -42,7 +42,7 @@ search_profiles:
     max_jobs: 25
 
   - name: "India Remote Senior SDET & Quality Infrastructure"
-    keywords: '("Senior SDET" OR "Sr. SDET" OR "Lead SDET" OR "SDET III" OR "SDET-3" OR "Quality Infrastructure Engineer" OR "AI Quality Engineer" OR "Lead QA Automation Engineer") NOT (Intern OR Junior OR Fresher OR Manager OR Principal)'
+    keywords: '("Senior SDET" OR "Sr. SDET" OR "Staff SDET" OR "Lead SDET" OR "SDET III" OR "SDET-3" OR "SDET 3" OR "Senior Quality Engineer" OR "Lead Quality Engineer" OR "Quality Infrastructure Engineer" OR "AI Quality Engineer" OR "Playwright" OR "Lead QA Automation Engineer") NOT (Intern OR Junior OR Fresher OR Manager)'
     location: "India"
     work_types: ["remote"]
     experience_levels: ["mid_senior"]
@@ -51,7 +51,7 @@ search_profiles:
     max_jobs: 25
 
   - name: "Bengaluru Hybrid & Onsite Test Automation Lead"
-    keywords: '("Test Automation Lead" OR "Automation Lead" OR "Senior Test Automation Engineer" OR "Sr. Test Automation Engineer" OR "Sr Test Automation Engineer" OR "Lead Automation Engineer") NOT (Intern OR Junior OR Fresher)'
+    keywords: '("Test Automation Lead" OR "Automation Lead" OR "Lead Quality Engineer" OR "Staff Quality Engineer" OR "Senior Test Automation Engineer" OR "Sr. Test Automation Engineer" OR "Lead Automation Engineer" OR "QA Architect" OR "Playwright") NOT (Intern OR Junior OR Fresher)'
     location: "Bengaluru"
     distance: 25
     work_types: ["hybrid", "onsite"]
@@ -61,7 +61,7 @@ search_profiles:
     max_jobs: 25
 
   - name: "AI QA, LLM Evaluation & DevSecOps Automation"
-    keywords: '("AI QA" OR "LLM Evaluation" OR "GenAI QA" OR "AI Test Engineer" OR "DevSecOps QA" OR "Security Automation Engineer" OR "Browser Automation Engineer" OR "AI Red Team") NOT (Intern OR Junior OR Fresher OR "SOC Analyst" OR "Data Annotator")'
+    keywords: '("AI QA" OR "LLM Evaluation" OR "Evaluation Engineer" OR "AI Evaluation" OR "Agentic QA" OR "LLM Testing" OR "GenAI QA" OR "AI Test Engineer" OR "DevSecOps QA" OR "Browser Automation Engineer" OR "AI Red Team") NOT (Intern OR Junior OR Fresher OR "SOC Analyst" OR "Data Annotator")'
     location: "Bengaluru"
     distance: 25
     work_types: ["remote", "hybrid", "onsite"]
@@ -118,36 +118,36 @@ targeting:
   max_company_pages_per_run: 15         # Safe cap below LinkedIn's ~44-request HTTP 429 ceiling
   # Verified Tier-1 orgs whose direct ATS boards are broken/proprietary (rotated daily <= 15/run)
   priority_company_slugs:
-    - "swiggy-in"
-    - "cred-club"
-    - "razorpay"
-    - "phonepe-internet"
-    - "flipkart"
-    - "browserstack"
-    - "postman-platform"
-    - "zepto-quick-commerce"
-    - "google"
-    - "amazon"
-    - "apple"
-    - "microsoft"
+    - "uber"
+    - "oracle"
+    - "linkedin"
+    - "sap"
+    - "walmart"
+    - "visa"
+    - "nutanix"
+    - "mathworks"
+    - "the-d-e-shaw-group"
     - "meta"
     - "netflix"
-    - "adobe"
-    - "atlassian"
-    - "cisco"
-    - "cloudflare"
-    - "coinbase"
     - "confluent"
-    - "crowdstrike"
-    - "databricks"
-    - "datadog"
     - "goldman-sachs"
-    - "intuit"
-    - "jpmorganchase"
-    - "meesho"
-    - "nvidia"
-    - "palo-alto-networks"
-    - "paypal"
+    - "sentinelone"
+    - "akamai-technologies"
+    - "fortinet"
+    - "anysphere"
+    - "phonepe-internet"
+    - "flipkart"
+    - "zomato"
+    - "postman-platform"
+    - "browserstack"
+    - "zepto-quick-commerce"
+    - "amadeus"
+    - "american-express"
+    - "blackrock"
+    - "expedia"
+    - "booking.com"
+    - "lowes-india"
+    - "samsung"
 
 # ---------------------------------------------------------------------------
 # Dynamic Notice-Period & Serving-Notice Availability (Zero CTC Filters)

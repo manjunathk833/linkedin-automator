@@ -146,6 +146,30 @@ def test_company_tier_gate_and_false_positive_guards() -> None:
         "TIER_1A_FORTRESS",
         "TIER_1B_PRODUCT_GCC",
     ), "Target Recruiting falsely matched Target Corp!"
+    assert classify_company_tier("Juniper Square")[0] == "TIER_2_MID", (
+        "Juniper Square falsely matched Juniper Networks / Square!"
+    )
+    assert classify_company_tier("Mettler-Toledo Turing")[0] != "DENY_SERVICES_STAFFING", (
+        "Mettler-Toledo Turing falsely hit Turing staffing denylist!"
+    )
+
+    # Legal / LinkedIn display-name completeness & IT services denylist hardening
+    assert classify_company_tier("JPMorganChase")[0] == "TIER_1A_FORTRESS"
+    assert classify_company_tier("J.P. Morgan Services India")[0] == "TIER_1A_FORTRESS"
+    assert classify_company_tier("JPMC")[0] == "TIER_1A_FORTRESS"
+    assert classify_company_tier("Analog Devices India")[0] == "TIER_1A_FORTRESS"
+    assert classify_company_tier("Hewlett-Packard Enterprise")[0] == "TIER_1A_FORTRESS"
+    assert classify_company_tier("The D. E. Shaw Group")[0] == "TIER_0_DREAM"
+    assert classify_company_tier("Société Générale Global Solution Centre")[0] == "TIER_1B_PRODUCT_GCC"
+    assert classify_company_tier("Citibank")[0] == "TIER_1B_PRODUCT_GCC"
+    assert classify_company_tier("BNY")[0] == "TIER_1B_PRODUCT_GCC"
+    assert classify_company_tier("JioStar")[0] == "TIER_1B_PRODUCT_GCC"
+    assert classify_company_tier("Anysphere")[0] == "TIER_1B_PRODUCT_GCC"
+    assert classify_company_tier("Sarvam AI")[0] == "TIER_1B_PRODUCT_GCC"
+    assert classify_company_tier("BlackRock Aladdin Engineering")[0] == "TIER_1A_FORTRESS"
+    assert classify_company_tier("L&T Technology Services")[0] == "DENY_SERVICES_STAFFING"
+    assert classify_company_tier("LTTS")[0] == "DENY_SERVICES_STAFFING"
+    assert classify_company_tier("Ernst and Young")[0] == "DENY_SERVICES_STAFFING"
 
     # Balanced vs Strict mode recall
     assert evaluate_company_tier_gate("OneTrust", "Senior QE", targeting_cfg=cfg_balanced)["allowed"] is True

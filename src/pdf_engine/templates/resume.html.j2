@@ -32,7 +32,7 @@
         {% for category, skills_list in profile.skills_matrix.items() %}
         {% if skills_list is iterable and skills_list is not string and skills_list is not mapping %}
         <div style="margin-bottom: 3pt; font-size: 9.5pt;">
-            <strong>{{ category }}:</strong> {{ skills_list | join(', ') }}
+            <strong>{{ category }}:</strong> {{ skills_list | dedupe_display_skills | join(', ') }}
         </div>
         {% else %}
         <span class="skill-item">{{ category }}</span>
@@ -79,12 +79,16 @@
                 {% if proj.start_date %}{{ proj.start_date.strftime('%b %Y') }} – {% if proj.end_date %}{{ proj.end_date.strftime('%b %Y') }}{% else %}Present{% endif %}{% endif %}
             </div>
         </div>
-        {% if proj.description and (not proj.highlights or proj.description | trim != proj.highlights[0] | trim) %}<p class="summary-text" style="margin-bottom: 2pt;">{{ proj.description }}</p>{% endif %}
+        {% if proj.highlights and not is_duplicate_project_highlights(proj.description, proj.highlights) %}
+        {% if proj.description %}<p class="summary-text" style="margin-bottom: 2pt;">{{ proj.description }}</p>{% endif %}
         <ul>
             {% for highlight in proj.highlights %}
             <li>{{ highlight }}</li>
             {% endfor %}
         </ul>
+        {% elif proj.description %}
+        <p class="summary-text" style="margin-bottom: 3pt;">{{ proj.description }}</p>
+        {% endif %}
     </div>
     {% endfor %}
     {% endif %}

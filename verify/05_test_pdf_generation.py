@@ -5,7 +5,7 @@ import sys
 # Add project root to python path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.pdf_engine.generator import PDFGenerator
+from src.pdf_engine.generator import PDFGenerator, dedupe_display_skills, is_duplicate_project_highlights
 from src.resume_store.models import ResumeProfile
 
 
@@ -74,7 +74,48 @@ def test_pdf_generation():
             .replace("http://", "")
         )
         assert stripped_url in rendered_html, f"Expected visible URL '{stripped_url}' in rendered HTML"
-    print("✅ Verified ATS anti-ligature CSS and visible profile URLs in HTML template.")
+
+    # Verify display skill deduplication & zero duplicated project descriptions
+    deduped = dedupe_display_skills(
+        [
+            "Selenium WebDriver",
+            "Selenium",
+            "Cucumber BDD",
+            "Cucumber",
+            "BDD",
+            "Kong API Gateway (OIDC)",
+            "Kong API Gateway",
+            "Claude (Structured Tool Calls)",
+            "Claude",
+            "SQL",
+            "PostgreSQL",
+            "Git",
+            "GitHub Actions",
+        ]
+    )
+    assert deduped == [
+        "Selenium WebDriver",
+        "Cucumber BDD",
+        "Kong API Gateway (OIDC)",
+        "Claude (Structured Tool Calls)",
+        "SQL",
+        "PostgreSQL",
+        "Git",
+        "GitHub Actions",
+    ], f"Unexpected deduped skills: {deduped}"
+    assert "Selenium WebDriver, Selenium" not in rendered_html, "Duplicated Selenium alias rendered in PDF HTML!"
+    assert "Claude (Structured Tool Calls), Claude" not in rendered_html, (
+        "Duplicated Claude alias rendered in PDF HTML!"
+    )
+    assert is_duplicate_project_highlights("Built X. Stack: Python.", ["Built X.", "Stack: Python."]) is True
+    assert is_duplicate_project_highlights("Summary of X.", ["Distinct metric bullet 1"]) is False
+    for proj in profile.projects:
+        if proj.description and len(proj.description) > 40:
+            snippet = proj.description[:40]
+            assert rendered_html.count(snippet) == 1, (
+                f"Project description duplicated in rendered HTML ({rendered_html.count(snippet)}x): {snippet!r}"
+            )
+    print("✅ Verified ATS anti-ligature CSS, deduplicated display skills, zero duplicated projects, and visible URLs.")
 
 
 if __name__ == "__main__":

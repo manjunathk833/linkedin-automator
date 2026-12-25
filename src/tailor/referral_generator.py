@@ -192,7 +192,7 @@ INFLUENCER_KEYWORDS = (
 FORTRESS_TOP30_RULES: tuple[tuple[str, str | None, int, str, int, str], ...] = (
     # Wave 1: Oct 31 FYE -> New FY Budgets Unlocked NOW (November)
     (r"\bsynopsys\b", None, 3, "WAVE_1_NOV", 40, "🏰 FORTRESS · FY UNLOCKED (NOV)"),
-    (r"\b(hewlett packard enterprise|hpe)\b", None, 31, "WAVE_1_NOV", 40, "🏰 FORTRESS · FY UNLOCKED (NOV)"),
+    (r"\b(hewlett[\s-]+packard enterprise|hpe)\b", None, 31, "WAVE_1_NOV", 40, "🏰 FORTRESS · FY UNLOCKED (NOV)"),
     (r"\banalog devices\b", None, 32, "WAVE_1_NOV", 40, "🏰 FORTRESS · FY UNLOCKED (NOV)"),
     # Wave 2: Nov FYE -> New FY Budgets Unlock Dec 1
     (r"\badobe\b", None, 8, "WAVE_2_DEC", 40, "🏰 FORTRESS · FY UNLOCK (DEC)"),
@@ -200,7 +200,14 @@ FORTRESS_TOP30_RULES: tuple[tuple[str, str | None, int, str, int, str], ...] = (
     (r"\bnvidia\b", None, 1, "WAVE_3_JAN", 35, "🏰 FORTRESS #1 · JAN FY WAVE"),
     (r"\bcrowdstrike\b", None, 9, "WAVE_3_JAN", 35, "🏰 FORTRESS · JAN FY WAVE"),
     (r"\bwalmart\b", None, 12, "WAVE_3_JAN", 35, "🏰 FORTRESS · JAN FY WAVE"),
-    (r"\btarget\b", r"\b(target\s+process|targeting|retarget)\b", 14, "WAVE_3_JAN", 35, "🏰 FORTRESS · JAN FY WAVE"),
+    (
+        r"\btarget\b",
+        r"\b(target\s+(?:process|market|recruiting)|targeting|retarget)\b",
+        14,
+        "WAVE_3_JAN",
+        35,
+        "🏰 FORTRESS · JAN FY WAVE",
+    ),
     (r"\bworkday\b", None, 15, "WAVE_3_JAN", 35, "🏰 FORTRESS · JAN FY WAVE"),
     (r"\bdatabricks\b", None, 16, "WAVE_3_JAN", 35, "🏰 FORTRESS · JAN FY WAVE"),
     (r"\bsnowflake\b", None, 22, "WAVE_3_JAN", 35, "🏰 FORTRESS · JAN FY WAVE"),
@@ -224,7 +231,7 @@ FORTRESS_TOP30_RULES: tuple[tuple[str, str | None, int, str, int, str], ...] = (
     (r"\bnutanix\b", None, 21, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
     (r"\bstripe\b", None, 23, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
     (r"\bdatadog\b", None, 24, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
-    (r"\b(jpmorgan|jp morgan|jpmc)\b", None, 28, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
+    (r"\b(jpmorgan(?:\s*chase)?|j\.?\s*p\.?\s*morgan|jpmc)\b", None, 28, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
     (r"\bintuit\b", None, 29, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
 )
 
