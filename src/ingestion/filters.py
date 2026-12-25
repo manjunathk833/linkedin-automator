@@ -780,12 +780,14 @@ def is_linkedin_posting_fresh_and_unsaturated(
 DENY_SERVICES_STAFFING_REGEX = re.compile(
     r"\b(?:"
     r"tcs|tata\s*consultancy|infosys|wipro|hcl\s*(?:tech|technologies)?\b|cognizant|accenture|"
-    r"capgemini|dxc|ntt\s*data|kyndryl|deloitte|ey\b|ernst\s*&\s*young|kpmg|pwc|pricewaterhouse|"
+    r"capgemini|dxc|ntt\s*data|kyndryl|deloitte|ey\b|ernst\s*(?:&|and)\s*young|kpmg|pwc|pricewaterhouse|"
     r"tech\s*mahindra|ltimindtree|lti\b|mindtree|ust\b|cgi\b|virtusa|epam|endava|brillio|"
     r"publicis\s*sapient|persistent\s*systems?|mphasis|hexaware|zensar|coforge|birlasoft|"
-    r"sonata\s*software|cyient|l&t\s*tech|concentrix|genpact|wns\b|exl\b|teleperformance|"
-    r"jobgether|turing\b|bairesdev|uplers|recro|flexiple|quess|acl\s*digital|whitecrow|randstad|"
-    r"teamlease|adecco|kelly\s*services|manpower|robert\s*half|apex\s*it|baker\s*tilly|"
+    r"sonata\s*software|cyient|l&t\s*(?:tech(?:nolog(?:y|ies))?|infotech)|ltts\b|concentrix|genpact|"
+    r"wns\b|exl\b|teleperformance|kpit\b|mastek|infogain|apexon|altimetrik|encora|citiustech|"
+    r"impetus\s*tech|sutherland|firstsource|"
+    r"jobgether|(?<!mettler-toledo\s)turing\b|bairesdev|uplers|recro|flexiple|quess|acl\s*digital|"
+    r"whitecrow|randstad|teamlease|adecco|kelly\s*services|manpower|robert\s*half|apex\s*it|baker\s*tilly|"
     r"synechron|nagarro|globallogic|thoughtworks|xoriant|cigniti|qualitest|quali\s*test|"
     r"trigent|happiest\s*minds|valuelabs|value\s*labs|tata\s*elxsi|crossover|proxify|"
     r"itjobnotify|hirequotient|talent500|capco|slalom|mastech|collabera|teksystems|"
@@ -795,13 +797,14 @@ DENY_SERVICES_STAFFING_REGEX = re.compile(
     re.IGNORECASE,
 )
 
-# Tier 0: MAANG, Frontier AI Labs, and Elite High-Comp Cloud / Security / Fintech Product Leaders
+# Tier 0: MAANG, Frontier AI Labs, Quant Leaders, and Elite High-Comp Cloud / Security / Fintech Orgs
 TIER_0_DREAM_REGEX = re.compile(
     r"\b(?:"
-    r"google|amazon|apple|microsoft|meta(?!\s*(?:data|morph|verse))|netflix|stripe|databricks|"
-    r"snowflake|confluent|rubrik|palo\s*alto\s*networks|crowdstrike|atlassian|uber|airbnb|"
-    r"linkedin|nvidia|openai|anthropic|glean|rippling|cloudflare|datadog|coinbase|"
-    r"de\s*shaw|d\.e\.\s*shaw|waymo|scale\s*ai"
+    r"google|alphabet\b|amazon|aws\b|apple|microsoft|meta(?!\s*(?:data|morph|verse))|facebook|netflix|"
+    r"stripe|databricks|snowflake|confluent|rubrik|palo\s*alto\s*networks|crowdstrike|atlassian|uber|"
+    r"airbnb|linkedin|nvidia|openai|anthropic|xai\b|glean|rippling|cloudflare|datadog|coinbase|"
+    r"d\.?\s*e\.?\s*shaw|waymo|scale\s*ai|github\b|groq\b|tower\s*research|arcesium|citadel|"
+    r"two\s*sigma|jane\s*street|worldquant|anduril"
     r")\b",
     re.IGNORECASE,
 )
@@ -810,43 +813,61 @@ TIER_0_DREAM_REGEX = re.compile(
 TIER_1A_FORTRESS_REGEX = re.compile(
     r"\b(?:"
     r"zscaler|okta|cohesity|servicenow|salesforce|adobe|intuit|paypal|visa|mastercard|"
-    r"goldman\s*sachs|jpmorgan|jp\s*morgan|morgan\s*stanley|walmart|target(?!\s*(?:market|recruiting))|"
-    r"cisco|arista|qualcomm|amd\b|broadcom|mathworks|netapp|pure\s*storage|everpure|"
-    r"nutanix|elastic|mongodb|gitlab|twilio|autodesk|sap(?!\s*ient)\b|oracle|synopsys|"
-    r"cadence|arm(?!\s*(?:y|or|ed))\b|akamai|splunk|ge\s*healthcare|philips|"
-    r"siemens\s*healthineers|juniper|docusign|workday|shopify|block(?!\s*chain)\b|"
-    r"square(?!\s*(?:space|yards))|robinhood|palantir|plaid|hashicorp|check\s*point|fortinet|"
-    r"sentinelone|dynatrace|new\s*relic|pagerduty|texas\s*instruments"
+    r"goldman\s*sachs|jpmorgan(?:\s*chase)?|j\.?\s*p\.?\s*morgan|jpmc\b|morgan\s*stanley|"
+    r"walmart|target(?!\s*(?:market|recruiting|process))|"
+    r"cisco|arista|qualcomm|amd\b|advanced\s*micro\s*devices|broadcom|mathworks|netapp|"
+    r"pure\s*storage|everpure|nutanix|elastic|mongodb|gitlab|twilio|autodesk|sap(?!\s*ient)\b|"
+    r"oracle|synopsys|cadence|analog\s*devices|hewlett[\s-]*packard\s*enterprise|hpe\b|"
+    r"arm(?!\s*(?:y|or|ed))\b|akamai|splunk|ge\s*healthcare|general\s*electric\s*healthcare|"
+    r"philips|siemens\s*healthineers|juniper\s*networks|docusign|workday|shopify|"
+    r"block(?!\s*chain)\b|(?<!juniper\s)square(?!\s*(?:space|yards|enix))|robinhood|palantir|"
+    r"plaid|hashicorp|check\s*point|fortinet|sentinelone|dynatrace|new\s*relic|pagerduty|"
+    r"texas\s*instruments|intel\b|blackrock|wiz\b|snyk\b|applied\s*materials|kla\b|lam\s*research"
     r")\b",
     re.IGNORECASE,
 )
 
 # Tier 1B: Bengaluru Product Unicorns, High-Signal AI/DevTools Orgs & Quality Product GCCs
 # Preserves 100% interview recall (OneTrust, Amadeus, Swiggy, CRED, Razorpay, Postman, etc.)
-# and includes Gate 83 required AI/GCC targets.
+# and includes Gate 83 required AI/GCC targets + top Bengaluru product GCCs & AI startups.
 TIER_1B_PRODUCT_GCC_REGEX = re.compile(
     r"\b(?:"
     r"swiggy|cred\b|razorpay|phonepe|flipkart|meesho|browserstack|postman|harness|tekion|"
     r"sprinklr|thoughtspot|freshworks|zeta\b|groww|zepto|deel\b|grammarly|canva|spotify|"
-    r"doordash|instacart|figma|notion|vercel|supabase|linear|cursor|perplexity|mistral|"
-    r"cohere(?!\s+health)|hugging\s*face|huggingface|hubspot|zendesk|dropbox|"
-    r"box(?!\s*(?:ing|er))\b|slack|zoom\b|samsara|toast|brex|ramp|gusto|chime|affirm|"
-    r"klarna|revolut|wise\b|adyen|n26|zomato|dream11|myntra|nykaa|urban\s*company|"
-    r"docker|retool|airtable|zapier|hotstar|inmobi|pinterest|reddit|discord|roblox|unity|"
-    r"miro|intercom|amplitude|mixpanel|sentry|launchdarkly|temporal|cockroach|clickhouse|"
-    r"pinecone|weights\s*&\s*biases|modal|mercor|alignerr|langchain|arize\s*ai|posthog|"
+    r"doordash|instacart|figma|notion|vercel|supabase|linear|cursor|anysphere|perplexity|mistral|"
+    r"cohere(?!\s+health)|hugging\s*face|huggingface|sarvam\s*ai|elevenlabs|runway|harvey\b|"
+    r"sierra\b|cognition\b|together\s*ai|fireworks\s*ai|krutrim|"
+    r"hubspot|zendesk|dropbox|box(?!\s*(?:ing|er))\b|slack|zoom\b|samsara|toast|brex|ramp|gusto|"
+    r"chime|affirm|klarna|revolut|wise\b|adyen|n26|zomato|eternal\s*limited|dream11|myntra|nykaa|"
+    r"urban\s*company|zoho\b|juspay|zerodha|wingify|makemytrip|goibibo|lenskart|ola\s*electric|"
+    r"ather\s*energy|sharechat|games24x7|acko\b|bharatpe|cashfree|blinkit|bigbasket|rapido|"
+    r"delhivery|policybazaar|whatfix|pine\s*labs|slice\b|glance\b|upstox|navi\b|porter\b|"
+    r"cars24|ixigo|uniphore|observe\.?ai|kore\.?ai|pocket\s*fm|"
+    r"docker|retool|airtable|zapier|hotstar|jiostar|jiohotstar|inmobi|pinterest|reddit|discord|"
+    r"roblox|unity|miro|intercom|amplitude|mixpanel|sentry|launchdarkly|temporal|cockroach|"
+    r"clickhouse|pinecone|weights\s*(?:&|and)\s*biases|w&b\b|modal|mercor|alignerr|langchain|"
+    r"arize\s*ai|posthog|grafana|jfrog|sonarsource|circleci|dbt\s*labs|fivetran|asana|remote\.?com|"
+    r"kraken|circle\b|nubank|zoox|c3\.?\s*ai|appian|veracode|tenable|qualys|cyberark|rapid7|"
+    r"proofpoint|uipath|celonis|pegasystems|monday\.com|"
     r"ping\s*identity|amadeus|onetrust|rakuten|siemens|veeam|genesys|mcafee|"
     r"zebra\s*technologies|elsevier|prudential|fidelity|black\s*duck|solventum|dexcom|"
-    r"amgen|illumina|alcon|nxp|micron|thomson\s*reuters|lseg|london\s*stock|citi\b|"
-    r"barclays|bny\s*mellon|wells\s*fargo|american\s*express|amex|hsbc|standard\s*chartered|"
-    r"mufg|bosch|hp\s*inc|hewlett\s*packard|hpe\b|danaher|thermo\s*fisher|honeywell|"
-    r"ge\s*vernova|volvo|mercedes|bmw|schneider|abb\b|ericsson|nokia|motorola|samsung|"
-    r"sony|lg\s*soft|dell\b|ibm\b|red\s*hat|suse|canonical|cloudera|teradata|informatica|"
-    r"veeva|citrix|vmware|chargebee|clevertap|moengage|gupshup|druva|icertis|amagi|"
-    r"innovaccer|darwinbox|highradius|hasura|lambdatest|penguin\s*solutions|sprinto|highlevel|"
-    r"experian|equifax|transunion|fiserv|chubb|allianz|swiss\s*re|natwest|ubs|"
-    r"deutsche\s*bank|societe\s*generale|bnp\s*paribas|state\s*street|northern\s*trust|"
-    r"nasdaq|factset|bloomberg|s&p\s*global|moody|morningstar|verisk|wolters\s*kluwer"
+    r"amgen|illumina|alcon|nxp|micron|marvell|mediatek|western\s*digital|f5\s*networks|ciena|"
+    r"seagate|infineon|keysight|teradyne|harman|"
+    r"lowe'?s\s*india|tesco|expedia|booking\s*holdings|booking\.com|agoda|sabre|nike\s*tech|"
+    r"wayfair|grab\b|gojek|lyft\b|bank\s*of\s*america|capital\s*one|fis\b|medtronic|stryker|"
+    r"boston\s*scientific|optum|boeing|airbus|ge\s*aerospace|delta\s*air\s*lines|"
+    r"electronic\s*arts|zynga|take-two|"
+    r"thomson\s*reuters|lseg|london\s*stock|citi(?:bank|group)?\b|"
+    r"barclays|bny(?:\s*mellon)?|bank\s*of\s*new\s*york|wells\s*fargo|american\s*express|amex|"
+    r"hsbc|standard\s*chartered|mufg|bosch|hp(?:\s*inc)?\b|hewlett\s*packard|danaher|"
+    r"thermo\s*fisher|honeywell|ge\s*vernova|volvo|mercedes|mbrdi|bmw|schneider|abb\b|"
+    r"ericsson|nokia|motorola|samsung|sony|lg\s*soft|dell\b|ibm\b|red\s*hat|suse|canonical|"
+    r"cloudera|teradata|informatica|veeva|citrix|vmware|chargebee|clevertap|moengage|gupshup|"
+    r"druva|icertis|amagi|innovaccer|darwinbox|highradius|hasura|lambdatest|penguin\s*solutions|"
+    r"sprinto|highlevel|experian|equifax|transunion|fiserv|chubb|allianz|swiss\s*re|natwest|ubs|"
+    r"deutsche\s*bank|soci[eé]t[eé]\s*g[eé]n[eé]rale|bnp\s*paribas|state\s*street|northern\s*trust|"
+    r"nasdaq|factset|bloomberg|s&p\s*global|sp\s*global|standard\s*(?:&|and)\s*poor'?s|"
+    r"moody|morningstar|verisk|wolters\s*kluwer"
     r")\b",
     re.IGNORECASE,
 )

@@ -238,6 +238,15 @@ class FabricationDetector:
         for tool in self.check_boundary_evidence(company, bullet):
             violating_companies.append(f"no master-resume evidence for '{tool}' at {company}")
 
+        # Anti-domain-drift & obsolete v1 contradiction guards
+        if "dunzo" in norm_company and re.search(r"\bsaas\s+platform\b", bullet_lower):
+            violating_companies.append("domain drift: Dunzo was quick-commerce Merchant Service, not a SaaS platform")
+        if "value" in norm_company and re.search(
+            r"confidence\s+levels?\s*\(?>?\s*95%|bug\s+logging\s+module\s+within\s+a\s+java\s+rest\s+assured",
+            bullet_lower,
+        ):
+            violating_companies.append("obsolete BugBot v1 Java-listener claim (superseded by BugBot v2)")
+
         is_clean = len(violating_companies) == 0
         return {
             "is_clean": is_clean,

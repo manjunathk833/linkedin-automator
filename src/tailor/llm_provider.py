@@ -53,7 +53,10 @@ class CompanyTailoredSection(BaseModel):
         description="Exact company name as provided in the request (e.g., 'Value Labs', 'Dunzo')."
     )
     tailored_bullets: list[str] = Field(
-        description="List of 2-3 STAR-formatted customized experience bullet points strictly from this company's vault."
+        description=(
+            "List of STAR-formatted experience bullets strictly from this company's vault: "
+            "5-6 strong weighted bullets for flagship current role (Value Labs), 3 bullets for prior roles."
+        )
     )
 
 
@@ -158,7 +161,9 @@ Your task is to select and polish the candidate's authentic technical achievemen
    You may ONLY select and polish achievements from the {company_name} Vault provided below.
    You must NEVER claim or incorporate achievements, projects, or tools from other employers.
 2. NO TOOL HALLUCINATION: You may ONLY use tools, frameworks, and languages that appear in the {company_name} Vault.
-3. FACTUAL METRICS & OUTCOMES: Never invent projects, dates, or metrics not present in the Vault.
+3. FACTUAL METRICS & DOMAIN INTEGRITY: Never invent projects, dates, metrics, or domain labels not present in the Vault.
+   Preserve exact employer domains (e.g., "airline programs" at Value Labs, "Merchant Service" at Dunzo, "OTT app" at Tata Elxsi — never rewrite Dunzo as a "SaaS platform").
+4. HUMAN, DIRECT ENGINEERING VOICE (ZERO AI FLUFF): Avoid filler words like "leveraging", "comprehensive", "robust", "utilizing", "successfully owning", or "ensuring continuous quality governance". Use plain ASCII hyphens '-' and '6x' (never en-dash or multiplication symbols). Preserve concise topic lead-ins ("Topic: ...") when present in the vault.
 
 ### CANDIDATE:
 Candidate: {candidate_name}
@@ -170,7 +175,7 @@ Target Role Tenure: {company_name}
 ### TARGET JOB DESCRIPTION:
 {job_description}
 
-Select and polish 3 authentic STAR bullet points from the {company_name} Vault that best highlight the candidate's fit for the Target JD.
+Select, order by JD relevance, and lightly polish 5-6 strong weighted STAR bullet points if {company_name} is the flagship current role (Value Labs / ValueLabs), or 3 bullets for prior roles, strictly from the {company_name} Vault while keeping all key metrics and concrete tools intact.
 Return JSON strictly adhering to schema.
 """
 
@@ -183,7 +188,9 @@ Your task is to select and polish the candidate's authentic technical achievemen
 1. STRICT COMPANY BOUNDARY ISOLATION: For each company section requested below, you may ONLY select and polish achievements from THAT specific company's vault.
    Never leak or mix achievements, projects, or tools across employers (e.g., Value Labs achievements must stay strictly in 'Value Labs'; Dunzo achievements must stay strictly in 'Dunzo').
 2. NO TOOL HALLUCINATION: You may ONLY use tools, frameworks, and languages that appear in that specific company's vault. Never claim learning-roadmap or unsupported tools.
-3. FACTUAL METRICS & OUTCOMES: Never invent projects, dates, or metrics not present in the Vault.
+3. FACTUAL METRICS & DOMAIN INTEGRITY: Never invent projects, dates, metrics, or domain labels not present in the Vault.
+   Preserve exact employer domains ("airline programs" at Value Labs, "Merchant Service" at Dunzo, "OTT app" at Tata Elxsi — never call Dunzo a "SaaS platform").
+4. HUMAN, DIRECT ENGINEERING VOICE (ZERO AI FLUFF): Avoid filler words like "leveraging", "comprehensive", "robust", "utilizing", "successfully owning", or "ensuring continuous quality governance". Use plain ASCII hyphens '-' and '6x' (never en-dash or multiplication symbols). Preserve concise topic lead-ins ("Topic: ...") when present.
 
 ### CANDIDATE:
 Candidate: {candidate_name}
@@ -194,7 +201,9 @@ Candidate: {candidate_name}
 ### TARGET JOB DESCRIPTION:
 {job_description}
 
-For EACH company listed above, select and polish 2-3 authentic STAR bullet points strictly from that company's vault that best highlight the candidate's fit for the Target JD.
+For EACH company listed above, select, order by JD relevance, and lightly polish authentic STAR bullet points strictly from that company's vault:
+- For the flagship current role (Value Labs / ValueLabs): return 5-6 strong weighted bullets preserving hard metrics (1,500+, 90%, 70%, 60%, 95%, 30+, 500+) and concise topic lead-ins.
+- For prior roles (Dunzo, Tata Elxsi): return 3 concise bullets.
 Return JSON strictly adhering to the schema with the exact `company_name` for each section.
 """
 

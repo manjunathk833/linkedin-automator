@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from typing import Any
 
 from src.resume_store.models import ResumeProfile
@@ -86,6 +87,46 @@ class ResumeTailorer:
         matched = [kw for kw in known_keywords if kw.lower() in text_lower and kw.lower() not in roadmap_lower]
         return matched if matched else ["API Testing", "Automation", "Python", "Java"]
 
+    @staticmethod
+    def _top_up_unique_bullets(ai_bullets: list[str], canonical_bullets: list[str], target_count: int = 5) -> list[str]:
+        """Tops up AI bullets with non-overlapping canonical proofs so flagship roles never collapse to 3 weak points."""
+        stopwords = {"with", "from", "that", "this", "across", "using", "into", "over", "each", "team", "test"}
+
+        def sig_tokens(text: str) -> set[str]:
+            return {t for t in re.findall(r"[a-z0-9]{3,}", text.lower()) if t not in stopwords}
+
+        def lead_key(text: str) -> str:
+            m = re.match(r"^([^:]{3,52}):", text.strip())
+            return re.sub(r"[^a-z0-9]+", "", m.group(1).lower()) if m else ""
+
+        result = list(ai_bullets)
+        existing_sigs = [sig_tokens(b) for b in result]
+        existing_leads = {lead_key(b) for b in result if lead_key(b)}
+
+        for canon in canonical_bullets:
+            if len(result) >= target_count:
+                break
+            c_lead = lead_key(canon)
+            if c_lead and c_lead in existing_leads:
+                continue
+            c_sig = sig_tokens(canon)
+            if not c_sig:
+                continue
+            is_dup = False
+            for es in existing_sigs:
+                if not es:
+                    continue
+                overlap = len(c_sig & es) / max(1, min(len(c_sig), len(es)))
+                if overlap >= 0.40:
+                    is_dup = True
+                    break
+            if not is_dup:
+                result.append(canon)
+                existing_sigs.append(c_sig)
+                if c_lead:
+                    existing_leads.add(c_lead)
+        return result
+
     def tailor_job_payload(self, job_payload: dict[str, Any]) -> dict[str, Any]:
         """
         Enriches a raw job payload with a tailored resume payload derived from
@@ -99,10 +140,14 @@ class ResumeTailorer:
         # Clone master profile data
         tailored_data = json.loads(json.dumps(self.master_data))
 
-        # Partition Master Knowledge Vault by normalized company name
+        # Partition Master Knowledge Vault by normalized company name (exclude Project 'Stack:' summaries
+        # so Experience bullets never copy-paste the Projects section verbatim).
         master_vault = self.knowledge_bank.get("master_achievements_vault", [])
         vault_by_company: dict[str, list[dict]] = {}
         for item in master_vault:
+            star_txt = str(item.get("star_achievement", ""))
+            if "Stack:" in star_txt:
+                continue
             c_name = item.get("company", "").strip()
             norm = "Value Labs" if "value" in c_name.lower() else c_name
             vault_by_company.setdefault(norm, []).append(item)
@@ -110,7 +155,7 @@ class ResumeTailorer:
         any_ai_applied = False
         total_custom_bullets = 0
 
-        # Pre-compute eligible companies that have vault variants to choose from/polish
+        # Pre-compute eligible companies for AI tailoring (flagship >=5-bullet role or multi-variant vaults)
         eligible_company_vaults: dict[str, list[dict]] = {}
         if self.use_ai and self.llm_provider:
             for exp in tailored_data.get("experience_history", []):
@@ -118,7 +163,7 @@ class ResumeTailorer:
                 comp_norm = "Value Labs" if "value" in comp_raw.lower() else comp_raw
                 comp_vault = vault_by_company.get(comp_norm, [])
                 canonical_bullets = exp.get("achievements", [])
-                if len(comp_vault) > len(canonical_bullets):
+                if len(comp_vault) > len(canonical_bullets) or ("value" in comp_norm.lower() and len(comp_vault) >= 5):
                     eligible_company_vaults[comp_norm] = comp_vault
 
         # Single-pass multi-company AI tailoring when 2+ company sections are eligible
@@ -143,8 +188,8 @@ class ResumeTailorer:
             canonical_bullets = exp.get("achievements", [])
             tailored_bullets = []
 
-            # 1. AI Tailoring: Only if this company has vault variants to choose from/polish
-            if self.use_ai and self.llm_provider and len(comp_vault) > len(canonical_bullets):
+            # 1. AI Tailoring: Only for eligible company vaults
+            if self.use_ai and self.llm_provider and comp_norm in eligible_company_vaults:
                 try:
                     ai_bullets = batch_ai_bullets.get(comp_norm)
                     if not isinstance(ai_bullets, list):
@@ -160,6 +205,17 @@ class ResumeTailorer:
                     # Validate against both Tool Fabrication AND Cross-Company Contamination
                     clean_ai = self.fabrication_detector.validate_company_bullets(comp_norm, ai_bullets)
                     if clean_ai and len(clean_ai) >= 2:
+                        # Flagship role retention floor: never let AI compress a 5-6 bullet flagship role
+                        # (e.g. ValueLabs) down to 3 weak points; top up with non-overlapping canonical proofs.
+                        min_flagship = 5 if len(canonical_bullets) >= 5 else 0
+                        if min_flagship and len(clean_ai) < min_flagship:
+                            clean_canon = self.fabrication_detector.validate_company_bullets(
+                                comp_norm, canonical_bullets
+                            )
+                            ordered_canon = [
+                                a for a in clean_canon if any(kw.lower() in a.lower() for kw in keywords)
+                            ] + [a for a in clean_canon if not any(kw.lower() in a.lower() for kw in keywords)]
+                            clean_ai = self._top_up_unique_bullets(clean_ai, ordered_canon, target_count=min_flagship)
                         tailored_bullets = clean_ai
                         any_ai_applied = True
                         total_custom_bullets += len(clean_ai)

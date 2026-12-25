@@ -1,15 +1,13 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
-
 @page {
     size: A4;
-    margin: 15mm 20mm;
+    margin: 11mm 14mm;
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     color: #111111;
-    font-size: 9.5pt;
-    line-height: 1.4;
+    font-size: 9pt;
+    line-height: 1.34;
     margin: 0;
     padding: 0;
     font-variant-ligatures: none;
@@ -24,46 +22,51 @@ body {
 /* Header */
 .header {
     text-align: center;
-    margin-bottom: 12pt;
+    margin-bottom: 9pt;
 }
 
 .name {
-    font-size: 20pt;
+    font-size: 18.5pt;
     font-weight: 700;
     margin: 0 0 2pt 0;
 }
 
 .headline {
-    font-size: 11pt;
+    font-size: 10pt;
     font-weight: 600;
-    color: #444;
-    margin: 0 0 6pt 0;
+    color: #333333;
+    margin: 0 0 4pt 0;
 }
 
 .contact-info {
     font-size: 8.5pt;
-    color: #333;
+    color: #222222;
+    line-height: 1.35;
 }
 .contact-info a {
-    color: #111;
+    color: #111111;
     text-decoration: none;
 }
 
 /* Sections */
 .section-title {
-    font-size: 12pt;
+    font-size: 10.5pt;
     font-weight: 700;
     text-transform: uppercase;
-    border-bottom: 1px solid #000;
-    margin-top: 12pt;
-    margin-bottom: 6pt;
-    padding-bottom: 2pt;
-    color: #000;
+    border-bottom: 1px solid #000000;
+    margin-top: 8.5pt;
+    margin-bottom: 4.5pt;
+    padding-bottom: 1.5pt;
+    color: #000000;
+    break-after: avoid;
+    page-break-after: avoid;
 }
 
 /* Common Blocks */
 .block {
-    margin-bottom: 8pt;
+    margin-bottom: 5.5pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
 }
 
 .block-header {
@@ -71,50 +74,55 @@ body {
     justify-content: space-between;
     align-items: baseline;
     margin-bottom: 2pt;
+    break-after: avoid;
+    page-break-after: avoid;
 }
 
 .role-title {
     font-weight: 700;
-    font-size: 10pt;
+    font-size: 9.5pt;
 }
 
 .company-name {
     font-weight: 600;
-    font-size: 10pt;
-    color: #333;
+    font-size: 9.5pt;
+    color: #222222;
 }
 
 .date-range {
-    font-size: 9pt;
-    color: #555;
+    font-size: 8.8pt;
+    color: #444444;
     white-space: nowrap;
 }
 
 /* Summary */
 .summary-text {
-    margin: 0 0 6pt 0;
-    text-align: justify;
+    margin: 0 0 4.5pt 0;
+    text-align: left;
 }
 
 /* Lists */
 ul {
-    margin: 0 0 4pt 0;
-    padding-left: 14pt;
+    margin: 0 0 3.5pt 0;
+    padding-left: 13pt;
 }
 li {
     margin-bottom: 2pt;
-    text-align: justify;
+    text-align: left;
 }
 
 /* Skills */
 .skills-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4pt;
+    display: block;
+}
+.skill-row {
+    margin-bottom: 2.5pt;
+    font-size: 9pt;
+    text-align: left;
 }
 .skill-item {
     font-weight: 600;
 }
 .skill-separator {
-    color: #888;
+    color: #666666;
 }
