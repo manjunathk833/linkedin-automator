@@ -128,12 +128,37 @@ def test_pdf_generation():
     assert is_duplicate_project_highlights("Built X. Stack: Python.", ["Built X.", "Stack: Python."]) is True
     assert is_duplicate_project_highlights("Summary of X.", ["Distinct metric bullet 1"]) is False
     for proj in profile.projects:
-        if proj.description and len(proj.description) > 40:
-            snippet = proj.description[:40]
-            assert rendered_html.count(snippet) == 1, (
-                f"Project description duplicated in rendered HTML ({rendered_html.count(snippet)}x): {snippet!r}"
+        clean_desc = sanitize_ats_text(proj.description)
+        if clean_desc:
+            assert rendered_html.count(clean_desc) == 1, (
+                f"Project description duplicated in rendered HTML ({rendered_html.count(clean_desc)}x): {clean_desc[:60]!r}"
             )
-    print("✅ Verified ATS anti-ligature CSS, deduplicated display skills, zero duplicated projects, and visible URLs.")
+
+    # Also verify CI synthetic mock fixture + explicit sentence-split project highlights suppression
+    from verify.synthetic_mock_fixtures import get_mock_resume_profile
+
+    ci_mock_raw = get_mock_resume_profile()
+    ci_mock_copy = json.loads(json.dumps(ci_mock_raw))
+    ci_mock_copy["projects"][0]["description"] = "Decoupled Python triage service. Stack: Python, Docker."
+    ci_mock_copy["projects"][0]["highlights"] = ["Decoupled Python triage service.", "Stack: Python, Docker."]
+    ci_mock_profile = ResumeProfile(**ci_mock_copy)
+    ci_mock_html = generator.template.render(profile=ci_mock_profile)
+    assert ci_mock_html.count("Decoupled Python triage service.") == 1, (
+        "Sentence-split duplicate highlights were rendered twice on CI mock profile!"
+    )
+    # Render unmodified CI mock profile too so CI-only regressions are always caught locally
+    ci_orig_profile = ResumeProfile(**ci_mock_raw)
+    ci_orig_html = generator.template.render(profile=ci_orig_profile)
+    for proj in ci_orig_profile.projects:
+        clean_desc = sanitize_ats_text(proj.description)
+        if clean_desc:
+            assert ci_orig_html.count(clean_desc) == 1, (
+                f"CI mock project description duplicated ({ci_orig_html.count(clean_desc)}x): {clean_desc[:60]!r}"
+            )
+
+    print(
+        "✅ Verified ATS anti-ligature CSS, deduplicated display skills, zero duplicated projects (local + CI mock), and visible URLs."
+    )
 
 
 if __name__ == "__main__":
