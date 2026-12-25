@@ -5,7 +5,13 @@ import sys
 # Add project root to python path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from src.pdf_engine.generator import PDFGenerator, dedupe_display_skills, is_duplicate_project_highlights
+from src.pdf_engine.generator import (
+    PDFGenerator,
+    dedupe_display_skills,
+    format_bullet_html,
+    is_duplicate_project_highlights,
+    sanitize_ats_text,
+)
 from src.resume_store.models import ResumeProfile
 
 
@@ -61,10 +67,21 @@ def test_pdf_generation():
         "   1. Professional Summary -> 2. Core Technical Skills -> 3. Experience -> 4. Projects -> 5. Certifications & Awards -> 6. Education (bottom)"
     )
 
-    # Verify ATS fixes in CSS & HTML template
+    # Verify ATS fixes in CSS & HTML template (no variable Google Fonts, no justify, no orphan headings)
     with open(generator.css_path, "r", encoding="utf-8") as css_f:
         css_text = css_f.read()
     assert "font-variant-ligatures: none" in css_text, "CSS must disable font ligatures for ATS parsing"
+    assert "fonts.googleapis.com" not in css_text, (
+        "Variable Google Fonts (@import) shred Chromium PDF glyph runs for ATS parsers!"
+    )
+    assert "text-align: justify" not in css_text, "text-align: justify causes word-splitting in ATS PDF extraction!"
+    assert "break-after: avoid" in css_text and "break-inside: avoid" in css_text, (
+        "CSS must prevent orphaned section/project headings across page breaks!"
+    )
+    assert sanitize_ats_text("6× speedup — Jun 2023 – Present") == "6x speedup - Jun 2023 - Present"
+    assert "<strong>Mosaic:</strong>" in str(format_bullet_html("Mosaic: Built 1,500+ tests"))
+    for bad_glyph in ("\u00d7", "\u2013", "\u2014"):
+        assert bad_glyph not in rendered_html, f"Risky non-ASCII ATS glyph {bad_glyph!r} found in rendered HTML!"
     for social in profile.personal_details.profiles:
         stripped_url = (
             str(social.url)
@@ -72,6 +89,7 @@ def test_pdf_generation():
             .replace("http://www.", "")
             .replace("https://", "")
             .replace("http://", "")
+            .rstrip("/")
         )
         assert stripped_url in rendered_html, f"Expected visible URL '{stripped_url}' in rendered HTML"
 

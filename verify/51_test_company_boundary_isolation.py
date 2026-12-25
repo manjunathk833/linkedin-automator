@@ -63,7 +63,18 @@ def test_company_boundary_isolation():
     print(f"   Genuine Value Labs bullet -> is_clean={res_gen['is_clean']}")
     assert res_gen["is_clean"], "Expected genuine Value Labs bullet to be clean"
 
-    print("✅ FabricationDetector successfully isolates company boundaries!")
+    # Anti-domain-drift & obsolete BugBot v1 guards
+    drift_dunzo = detector.check_company_contamination(
+        "Dunzo", "Automated API tests achieving 60% coverage across a microservices-based SaaS platform."
+    )
+    assert not drift_dunzo["is_clean"], "Expected Dunzo 'SaaS platform' domain drift to be blocked!"
+    obsolete_v1 = detector.check_company_contamination(
+        "Value Labs",
+        "Engineered an AI-driven automated bug logging module within a Java REST Assured test framework evaluating confidence levels (>95%).",
+    )
+    assert not obsolete_v1["is_clean"], "Expected obsolete BugBot v1 claim to be blocked!"
+
+    print("✅ FabricationDetector successfully isolates company boundaries, domain drift, and obsolete v1 claims!")
 
     # 2. Test End-to-End ResumeTailorer with a Mobile Testing JD (Media.net scenario)
     print("\n🔍 Step 2: Testing ResumeTailorer against Mobile Testing (Media.net) JD...")

@@ -40,18 +40,32 @@ app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), na
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 
 
+def _latest_pdf_template_mtime() -> float:
+    """Returns latest mtime across PDF generator & templates so cached PDFs invalidate on template updates."""
+    pdf_engine_dir = os.path.abspath(os.path.join(BASE_DIR, "..", "pdf_engine"))
+    template_files = (
+        os.path.join(pdf_engine_dir, "generator.py"),
+        os.path.join(pdf_engine_dir, "templates", "resume.html.j2"),
+        os.path.join(pdf_engine_dir, "templates", "style.css"),
+    )
+    return max((os.path.getmtime(p) for p in template_files if os.path.exists(p)), default=0.0)
+
+
 async def get_or_create_standard_pdf() -> str:
     """Compiles and caches the candidate's canonical base resume PDF."""
     from src.pdf_engine.generator import PDFGenerator
     from src.resume_store.models import ResumeProfile
 
     need_generate = False
-    if (
-        not os.path.exists(STANDARD_PDF_PATH)
-        or os.path.exists(MASTER_PROFILE_PATH)
-        and (os.path.getmtime(MASTER_PROFILE_PATH) > os.path.getmtime(STANDARD_PDF_PATH))
-    ):
+    if not os.path.exists(STANDARD_PDF_PATH):
         need_generate = True
+    else:
+        src_mtime = max(
+            os.path.getmtime(MASTER_PROFILE_PATH) if os.path.exists(MASTER_PROFILE_PATH) else 0.0,
+            _latest_pdf_template_mtime(),
+        )
+        if src_mtime > os.path.getmtime(STANDARD_PDF_PATH):
+            need_generate = True
 
     if need_generate:
         with open(MASTER_PROFILE_PATH, "r", encoding="utf-8") as f:
@@ -1437,8 +1451,9 @@ async def get_preview_pdf(job_id: str, version: str = "tailored"):
 
     preview_path = os.path.join(RESUMES_DIR, f"preview_{job_id}_tailored.pdf")
 
-    # Re-generate if not cached or if job file was updated
-    need_gen = not os.path.exists(preview_path) or (os.path.getmtime(target_file) > os.path.getmtime(preview_path))
+    # Re-generate if not cached, job file updated, or PDF template/CSS updated
+    src_mtime = max(os.path.getmtime(target_file), _latest_pdf_template_mtime())
+    need_gen = not os.path.exists(preview_path) or (src_mtime > os.path.getmtime(preview_path))
     if need_gen:
         t_copy = dict(tailored_resume)
         if "easy_apply_answers" in t_copy:

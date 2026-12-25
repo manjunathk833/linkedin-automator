@@ -643,10 +643,24 @@ def build_knowledge_bank(
     stats = {"canonical": len(vault), "kept_legacy": 0, "dropped_mislabeled": 0, "dropped_roadmap": 0}
     stats.update({"dropped_no_evidence": 0, "dropped_duplicate": 0})
 
+    # When the master resume already provides a full canonical vault (>=12 entries across roles/projects),
+    # do NOT carry forward stale pre-v2 legacy_vault entries (prevents obsolete BugBot v1 contradictions).
+    allow_legacy_carryover = len(vault) < 12
+    obsolete_v1_re = re.compile(
+        r"confidence\s+levels?\s*\(?>?\s*95%|exceeding\s+95%|bug\s+logging\s+module\s+within\s+a\s+java\s+rest\s+assured",
+        re.IGNORECASE,
+    )
+
     for item in existing_bank.get("master_achievements_vault", []):
         if item.get("source") == "master_resume":
             continue
+        if not allow_legacy_carryover:
+            stats["dropped_duplicate"] += 1
+            continue
         text = item.get("star_achievement", "")
+        if obsolete_v1_re.search(text):
+            stats["dropped_duplicate"] += 1
+            continue
         employer = _legacy_company_to_employer(item.get("company", ""), employers)
         if not employer:
             stats["dropped_mislabeled"] += 1
