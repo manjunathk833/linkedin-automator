@@ -228,6 +228,55 @@ FORTRESS_TOP30_RULES: tuple[tuple[str, str | None, int, str, int, str], ...] = (
     (r"\bintuit\b", None, 29, "CORE_FORTRESS", 30, "🏰 FORTRESS TOP-30"),
 )
 
+# Unified Curated Tier-0/1 High-ROI Referral Organizations (used by InterviewRouter, BulkApply & SLA Engine).
+# Deliberately excludes lower-ROI/broad dream_org companies (OneTrust, Barclays, Vodafone, HP Inc, NielsenIQ, Citi)
+# so those cold-apply immediately without consuming referral bandwidth.
+ELITE_REFERRAL_ORGS: tuple[tuple[str, str], ...] = (
+    (r"\bamazon\b", "ELITE_PRODUCT_MAANG"),
+    (r"\bmicrosoft\b", "ELITE_PRODUCT_MAANG"),
+    (r"\bmeta(?!\s*(?:data|morph|verse))\b|\bfacebook\b", "ELITE_PRODUCT_MAANG"),
+    (r"\bnetflix\b", "ELITE_PRODUCT_MAANG"),
+    (r"\buber\b", "ELITE_PRODUCT_TIER1"),
+    (r"\blinkedin\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bairbnb\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bcoinbase\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bconfluent\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bglean\b|\brippling\b|\bwaymo\b|\bscale\s+ai\b", "ELITE_AI_PRODUCT"),
+    (r"\bopenai\b|\banthropic\b", "ELITE_AI_LAB"),
+    (r"\bokta\b|\bcloudflare\b|\bsentinelone\b", "ELITE_SECURITY_TIER1"),
+    (r"\bcohesity\b|\bnetapp\b|\bpure\s*storage\b|\beverpure\b|\bcisco\b|\bmathworks\b", "ELITE_INFRA_GCC"),
+    (r"\belastic\b|\bmongodb\b|\btwilio\b|\bfigma\b", "ELITE_PRODUCT_TIER1"),
+    (r"\bvisa\b|\bmastercard\b|\bpaypal\b", "ELITE_PAYMENTS_GCC"),
+    (r"\bgoldman\s+sachs\b|\bmorgan\s+stanley\b|\bd\.?\s*e\.?\s*shaw\b", "ELITE_FINTECH_GCC"),
+    (r"\brazorpay\b|\bphonepe\b|\bswiggy\b|\bflipkart\b|\bcred\b", "ELITE_INDIAN_UNICORN"),
+    (r"\bge\s+healthcare\b|\bphilips\b|\bsiemens\s+healthineers\b", "ELITE_MEDTECH_GCC"),
+)
+
+
+def is_high_roi_referral_org(company_name: str | None) -> tuple[bool, str, bool]:
+    """
+    Unified High-ROI Referral Classifier.
+    Returns ``(is_high_roi, reason_label, is_fortress_or_tier0)``:
+      1. Top-30 Fortress GCC cohort (72h SLA)
+      2. Curated `ELITE_REFERRAL_ORGS` (48h SLA, or 72h for MAANG/AI Labs)
+    """
+    comp = (company_name or "").strip()
+    if not comp:
+        return False, "", False
+
+    fortress = classify_fortress_company(comp)
+    if fortress.get("is_fortress_org"):
+        rank = fortress.get("fortress_rank")
+        badge = fortress.get("fortress_badge") or "FORTRESS TOP-30"
+        return True, f"FORTRESS_TOP30 (#{rank} {badge})", True
+
+    for pat, label in ELITE_REFERRAL_ORGS:
+        if re.search(pat, comp, re.IGNORECASE):
+            is_tier0 = label in ("ELITE_PRODUCT_MAANG", "ELITE_AI_LAB", "ELITE_AI_PRODUCT")
+            return True, label, is_tier0
+
+    return False, "", False
+
 
 def classify_fortress_company(company_name: str | None) -> dict[str, Any]:
     """Identifies whether a company belongs to the 60-day-friendly Top-30 Fortress GCC / FY Unlock cohort."""
@@ -482,12 +531,25 @@ class InterviewRouter:
         cls,
         job_payload: dict[str, Any],
         matched_posts: list[dict[str, Any]] | None = None,
-        sla_hours: float = 36.0,
+        sla_hours: float | None = None,
     ) -> dict[str, Any]:
         """Classifies a job into the 3-Tier Interview Routing Matrix."""
+        from src.config import load_app_config
+        from src.ingestion.filters import classify_company_tier
+
         details = job_payload.get("job_details") or {}
         comp_name = extract_company_name(job_payload)
         fortress_info = classify_fortress_company(comp_name)
+        is_high_roi, high_roi_label, is_fortress_or_t0 = is_high_roi_referral_org(comp_name)
+        company_tier, _ = classify_company_tier(comp_name)
+        if sla_hours is None:
+            routing_cfg = load_app_config().routing
+            resolved_sla = float(
+                routing_cfg.fortress_sla_hours if is_fortress_or_t0 else routing_cfg.referral_sla_hours
+            )
+        else:
+            resolved_sla = float(sla_hours)
+
         is_dream = bool(
             job_payload.get("is_dream_org") or details.get("is_dream_org") or fortress_info["is_fortress_org"]
         )
@@ -505,6 +567,9 @@ class InterviewRouter:
             res["fortress_rank"] = fortress_info["fortress_rank"]
             res["fy_unlock_wave"] = fortress_info["fy_unlock_wave"]
             res["fortress_badge"] = fortress_info["fortress_badge"]
+            res["is_high_roi_referral"] = is_high_roi
+            res["high_roi_label"] = high_roi_label
+            res["company_tier"] = company_tier
             return res
 
         # Freshness priority boost
@@ -568,7 +633,7 @@ class InterviewRouter:
                 {
                     "routing_tier": "TIER_0_POST_AUTHOR",
                     "allow_immediate_apply": not (is_dream and is_workday),
-                    "referral_sla_hours": sla_hours if (is_dream and is_workday) else 0.0,
+                    "referral_sla_hours": resolved_sla if (is_dream and is_workday) else 0.0,
                     "age_hours": age_hours,
                     "freshness_badge": freshness_badge,
                     "priority_boost": priority_boost + 30,
@@ -616,20 +681,20 @@ class InterviewRouter:
                 }
             )
 
-        # Tier 2: Dream Enterprise or Workday ATS -> Hold for 36h Referral SLA (preserves Workday bonus attribution)
+        # Tier 2: Dream Enterprise or Workday ATS -> Hold for configured Referral SLA (48h Elite / 72h Fortress)
         if is_dream or is_workday:
             return _attach_fortress(
                 {
                     "routing_tier": "TIER_2_REFERRAL_SLA",
                     "allow_immediate_apply": False,
-                    "referral_sla_hours": sla_hours,
+                    "referral_sla_hours": resolved_sla,
                     "age_hours": age_hours,
                     "freshness_badge": freshness_badge,
                     "priority_boost": priority_boost + 10,
                     "associated_post_url": "",
                     "post_author_name": "",
                     "post_author_url": "",
-                    "rationale": f"Dream Org / Workday source ownership rule -> Scout 3 low-key referrers first; auto-unlock direct apply after {int(sla_hours)}h SLA.",
+                    "rationale": f"Dream Org / Workday source ownership rule -> Scout 3 low-key referrers first; auto-unlock direct apply after {int(resolved_sla)}h SLA.",
                 }
             )
 
@@ -838,6 +903,41 @@ def resolve_direct_ats_portal_url(company_name: str) -> str | None:
     return None
 
 
+def format_availability_outreach_hook(avail: Any | None = None, compact: bool = False) -> str:
+    """
+    Returns a concise, grounded availability hook when the candidate is serving notice or immediate,
+    or empty string in default ``employed_not_serving`` mode (preserving backward compatibility).
+    """
+    if avail is None:
+        from src.config import get_effective_availability
+
+        avail = get_effective_availability()
+
+    if not getattr(avail, "is_serving_notice", False) and not getattr(avail, "is_immediate", False):
+        return ""
+
+    offer_tag = " · holding offer" if getattr(avail, "holding_offer", False) else ""
+    if getattr(avail, "is_immediate", False) or int(getattr(avail, "remaining_days", 60)) == 0:
+        return f"Immediate joiner{offer_tag}"
+
+    lwd_short = ""
+    lwd_iso = getattr(avail, "last_working_day_iso", None)
+    if lwd_iso:
+        try:
+            from datetime import date
+
+            lwd_short = date.fromisoformat(str(lwd_iso)[:10]).strftime("%d %b")
+        except ValueError:
+            lwd_short = ""
+
+    rem = int(getattr(avail, "remaining_days", 30))
+    if compact:
+        return f"Serving notice ({rem}d left{', holding offer' if getattr(avail, 'holding_offer', False) else ''})"
+    if lwd_short:
+        return f"Serving notice (LWD: {lwd_short}, {rem}d left){offer_tag}"
+    return f"Serving notice ({rem}d left){offer_tag}"
+
+
 class ReferralNoteGenerator:
     """Generates tailored LinkedIn Connection Notes and InMail pitches for Dream Org referrals."""
 
@@ -878,10 +978,12 @@ class ReferralNoteGenerator:
         job_payload: dict[str, Any],
         recipient_name: str = "there",
         max_chars: int = 300,
+        avail: Any | None = None,
     ) -> str:
         """
         Generates a concise LinkedIn connection request note citing the exact Req ID,
         clean job posting URL, and proof of work, strictly capped at 300 characters.
+        When serving notice / immediate, automatically weaves in the availability hook if budget allows.
         """
         company = extract_company_name(job_payload) or "your team"
         raw_title = extract_job_title(job_payload) or "SDET"
@@ -889,11 +991,26 @@ class ReferralNoteGenerator:
         job_url = clean_job_url(extract_job_url(job_payload))
         name = recipient_name.strip() if recipient_name and recipient_name.lower() != "there" else "there"
         portfolio = CANDIDATE_PORTFOLIO.replace("https://", "").rstrip("/")
+        avail_hook = format_availability_outreach_hook(avail=avail, compact=True)
+        avail_clause = f" ({avail_hook})" if avail_hook else ""
 
         # Normalize title for concise rendering
         title = raw_title if len(raw_title) <= 28 else raw_title[:25] + "..."
 
         if job_url:
+            # Format A0: Include availability hook + job link + portfolio when serving notice fits cleanly
+            if avail_clause:
+                cand_a0 = (
+                    f"Hi {name}, SDET ({CANDIDATE_EXPERIENCE}){avail_clause} in Playwright & API testing. "
+                    f"Saw {title} (Req: {req_id}) at {company}: {job_url} - "
+                    f"open to referring? Portfolio: {portfolio}"
+                )
+                if len(cand_a0) <= max_chars:
+                    final_note = cand_a0.strip()
+                    ok, violations = validate_referral_outreach_text(final_note)
+                    if not ok:
+                        raise ValueError(f"Generated connection note failed grounding guardrail: {violations}")
+                    return final_note
             # Format A: Include both job link and portfolio if within character limit
             note = (
                 f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}) specializing in Playwright & API testing. "
@@ -931,16 +1048,16 @@ class ReferralNoteGenerator:
         else:
             # Fallback if no job URL available (100% grounded — zero roadmap tools)
             note = (
-                f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}) specializing in Java, Python, Playwright & API "
-                f"automation. Saw the open {title} role (Req: {req_id}) at {company} and would love to "
-                f"connect and share my portfolio ({portfolio}) if you're open to referring!"
+                f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}){avail_clause} specializing in Java, Python, "
+                f"Playwright & API automation. Saw the open {title} role (Req: {req_id}) at {company} and would "
+                f"love to connect and share my portfolio ({portfolio}) if you're open to referring!"
             )
             if len(note) > max_chars:
                 diff = len(note) - max_chars + 3
                 truncated_title = title[:-diff] + "..." if len(title) > diff + 4 else "SDET"
                 note = (
-                    f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}) specializing in Playwright & API testing. "
-                    f"Saw the {truncated_title} (Req: {req_id}) at {company} & would love to connect if open to referring!"
+                    f"Hi {name}, I'm an SDET ({CANDIDATE_EXPERIENCE}){avail_clause} in Playwright & API testing. "
+                    f"Saw {truncated_title} (Req: {req_id}) at {company} & would love to connect if open to referring!"
                 )
 
         final_note = note[:max_chars].strip()
@@ -954,6 +1071,7 @@ class ReferralNoteGenerator:
         job_payload: dict[str, Any],
         recipient_name: str = "there",
         max_chars: int = 1000,
+        avail: Any | None = None,
     ) -> str:
         """
         Generates a comprehensive InMail or direct message pitch detailing strictly grounded,
@@ -967,6 +1085,8 @@ class ReferralNoteGenerator:
         name = recipient_name.strip() if recipient_name and recipient_name.lower() != "there" else "there"
 
         job_url_line = f"Job Posting: {job_url}\n" if job_url else ""
+        avail_hook = format_availability_outreach_hook(avail=avail, compact=False)
+        avail_line = f"Availability: {avail_hook}\n" if avail_hook else ""
 
         pitch = (
             f"Hi {name},\n\n"
@@ -977,6 +1097,7 @@ class ReferralNoteGenerator:
             f"• ValueLabs: Java/Python/REST Assured/Selenium/Playwright & Harness CI (1,500+ tests, 90% regression cut); BugBot v2 (Python/K8s/Argo/Claude, 472 pytest tests) & STLC v2.0.\n"
             f"• ValueLabs: Daily observability across 30+ microservices (Kibana, Dynatrace, Kafka event logs), catching 2–4 pre-release defects.\n"
             f"• Dunzo: Microservice API & PostgreSQL automation (Ekam Java), Docker/Jenkins CI, and Kubernetes (kubectl).\n\n"
+            f"{avail_line}"
             f"{job_url_line}"
             f"Portfolio: {CANDIDATE_PORTFOLIO}\n"
             f"LinkedIn: {CANDIDATE_LINKEDIN}\n\n"
@@ -984,6 +1105,18 @@ class ReferralNoteGenerator:
             f"Best regards,\n"
             f"{CANDIDATE_NAME}"
         )
+        if len(pitch) > max_chars:
+            pitch = pitch.replace("I hope you're having a great week.\n\n", "")
+        if len(pitch) > max_chars:
+            pitch = pitch.replace("Happy to share my resume PDF.", "Happy to share my CV.")
+        if len(pitch) > max_chars and job_url_line:
+            # Drop ultra-long Workday URL before truncating closing CTA & signature
+            pitch = pitch.replace(job_url_line, "")
+        if len(pitch) > max_chars:
+            pitch = pitch.replace(
+                "• Dunzo: Microservice API & PostgreSQL automation (Ekam Java), Docker/Jenkins CI, and Kubernetes (kubectl).\n\n",
+                "• Dunzo: Ekam Java API, PostgreSQL, Docker/Jenkins CI & kubectl.\n\n",
+            )
 
         final_pitch = pitch[:max_chars].strip()
         ok, violations = validate_referral_outreach_text(final_pitch)
@@ -1045,6 +1178,7 @@ class ReferralNoteGenerator:
         job_payload: dict[str, Any],
         recipient_name: str = "there",
         associated_post_url: str = "",
+        avail: Any | None = None,
     ) -> str:
         """Generates a concise post-acceptance DM (used after a blank connection invite is accepted, bypassing the 5-note/month free cap)."""
         company = extract_company_name(job_payload) or "your company"
@@ -1056,12 +1190,15 @@ class ReferralNoteGenerator:
         post_ref = (
             f"I saw your recent post ({associated_post_url}) and wanted to reach out! " if associated_post_url else ""
         )
+        avail_hook = format_availability_outreach_hook(avail=avail, compact=False)
+        avail_line = f"Availability: {avail_hook}.\n" if avail_hook else ""
         dm = (
             f"Hi {name}, thanks for connecting! {post_ref}"
             f"I'm a Senior SDET ({CANDIDATE_EXPERIENCE}, currently at Value Labs, previously Dunzo & Tata Elxsi) "
             f"specializing in Java/Python, REST Assured, Selenium & Playwright automation.\n\n"
             f"I'm very interested in the {title} role (Req: {req_id}) at {company}"
             f"{f' ({job_url})' if job_url else ''} and have held off on applying directly so an internal referral can be logged cleanly.\n\n"
+            f"{avail_line}"
             f"Portfolio: {CANDIDATE_PORTFOLIO}\n"
             f"If you're open to referring me, I'd be grateful to share my resume PDF and details!"
         )

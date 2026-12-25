@@ -16,7 +16,6 @@ discovery:
   enable_target_company_pages: true
   target_company_slugs:
     - "swiggy-in"
-    - "dunzo-in"
     - "cred-club"
     - "flipkart"
     - "postman-platform"
@@ -90,3 +89,89 @@ llm:
 
 safety_governor:
   daily_limit: 200  # High-volume human-in-the-loop cap (safely allows ~200 apps/day)
+
+# ---------------------------------------------------------------------------
+# Tier-1 Sniper Targeting & Anti-Starvation Aperture (Sprint A)
+# Modes: "tier1_balanced" (~13/day Dec -> ~22/day Jan-Feb, 0 starvation days)
+#      | "tier1_strict"   (~6/day Dec  -> ~12/day Jan-Feb, Tier-0/1A only)
+#      | "denylist_ranked" (~43/day, hard-blocks services/staffing/spam)
+#      | "broad"          (legacy unfiltered discovery)
+# ---------------------------------------------------------------------------
+targeting:
+  mode: "tier1_balanced"
+  allowed_tiers:
+    - "TIER_0_DREAM"
+    - "TIER_1A_FORTRESS"
+    - "TIER_1B_PRODUCT_GCC"
+  strict_allowed_tiers:
+    - "TIER_0_DREAM"
+    - "TIER_1A_FORTRESS"
+  allow_high_signal_ai_qa_unknown_orgs: true
+  min_daily_staging_floor: 5            # Anti-starvation safety floor (backfills non-denied TIER_2 if < 5)
+  auto_bank_discovered_ats: false       # Stop random visited ATS URLs from polluting target_companies.json
+  enable_hirist: false                  # Off in Tier-1 modes (high agency noise)
+  enable_instahyre: false               # Off in Tier-1 modes (enable anytime via 1-line flip)
+  enable_global_remote_aggregators: false
+  enable_ai_eval_platforms: true        # Keep Mercor & Alignerr AI evaluation contracts active
+  enable_linkedin_recommended: false    # Runtime override in Sniper modes (legacy discovery.* kept intact)
+  enable_linkedin_similar: false
+  max_company_pages_per_run: 15         # Safe cap below LinkedIn's ~44-request HTTP 429 ceiling
+  # Verified Tier-1 orgs whose direct ATS boards are broken/proprietary (rotated daily <= 15/run)
+  priority_company_slugs:
+    - "swiggy-in"
+    - "cred-club"
+    - "razorpay"
+    - "phonepe-internet"
+    - "flipkart"
+    - "browserstack"
+    - "postman-platform"
+    - "zepto-quick-commerce"
+    - "google"
+    - "amazon"
+    - "apple"
+    - "microsoft"
+    - "meta"
+    - "netflix"
+    - "adobe"
+    - "atlassian"
+    - "cisco"
+    - "cloudflare"
+    - "coinbase"
+    - "confluent"
+    - "crowdstrike"
+    - "databricks"
+    - "datadog"
+    - "goldman-sachs"
+    - "intuit"
+    - "jpmorganchase"
+    - "meesho"
+    - "nvidia"
+    - "palo-alto-networks"
+    - "paypal"
+
+# ---------------------------------------------------------------------------
+# Dynamic Notice-Period & Serving-Notice Availability (Zero CTC Filters)
+# Flip `status: "serving_notice"`, set `last_working_day: "YYYY-MM-DD"`, and
+# `holding_offer: true` here (or in gitignored data/profile/availability_override.json)
+# once resignation is submitted.
+# ---------------------------------------------------------------------------
+availability:
+  status: "employed_not_serving"        # "employed_not_serving" | "serving_notice" | "immediate"
+  base_notice_days: 60
+  resignation_date: null
+  last_working_day: null                # e.g. "2027-02-28"
+  buyout_available: true
+  buyout_days: 30
+  holding_offer: false
+
+filters:
+  min_exp_years: 4
+  max_exp_years: 9
+
+routing:
+  referral_sla_hours: 48
+  fortress_sla_hours: 72
+  early_applicant_override_max: 25
+
+naukri:
+  sync_structured_notice: false         # Keep opt-in until verified interactively upon resignation

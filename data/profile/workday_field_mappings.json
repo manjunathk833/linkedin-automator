@@ -102,7 +102,8 @@
     {
       "pattern": "notice.*period",
       "answer": "60 Days",
-      "description": "Notice period dropdown"
+      "dynamic_key": "notice_text",
+      "description": "Notice period dropdown (dynamically resolved via src/config.py AvailabilityState)"
     },
     {
       "pattern": "anyone.*(working|employed).*in|know.*anyone.*(working|employed)",
@@ -182,7 +183,8 @@
       "pattern": "notice.*period.*(days|text)|how.*many.*days.*notice",
       "default_answer": "60",
       "text_answer": "60 Days",
-      "description": "Notice period in days"
+      "dynamic_key": "notice_days",
+      "description": "Notice period in days (dynamically resolved via src/config.py AvailabilityState)"
     },
     {
       "pattern": "if.*yes.*specify.*full.*name.*relation.*if.*not.*na|employee.*relation.*na|employee.*referral.*details",

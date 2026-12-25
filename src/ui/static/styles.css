@@ -1993,4 +1993,152 @@ h1 {
     margin-bottom: 0.75rem;
 }
 
+/* --- Sprint B: Tier-1 Sniper Header Pill, Availability Modal & Tier/SLA Badges --- */
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.sniper-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.16);
+    border: 1px solid rgba(96, 165, 250, 0.4);
+    color: #bfdbfe;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.sniper-pill:hover {
+    background: rgba(59, 130, 246, 0.28);
+    border-color: rgba(147, 197, 253, 0.7);
+    transform: translateY(-1px);
+}
+
+.sniper-pill.serving-active {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #a7f3d0;
+}
+
+.tier-pill,
+.sla-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.tier-pill.tier-0 {
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.5);
+    color: #fde68a;
+}
+
+.tier-pill.tier-1a {
+    background: rgba(139, 92, 246, 0.2);
+    border: 1px solid rgba(167, 139, 250, 0.5);
+    color: #ddd6fe;
+}
+
+.tier-pill.tier-1b {
+    background: rgba(14, 165, 233, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+}
+
+.tier-pill.tier-ai {
+    background: rgba(236, 72, 153, 0.18);
+    border: 1px solid rgba(244, 114, 182, 0.45);
+    color: #fbcfe8;
+}
+
+.tier-pill.tier-backfill {
+    background: rgba(234, 179, 8, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    color: #fef08a;
+}
+
+.sla-pill.sla-hold {
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+}
+
+.sla-pill.sla-released {
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    color: #6ee7b7;
+}
+
+.sla-pill.sla-referred {
+    background: rgba(59, 130, 246, 0.2);
+    border: 1px solid rgba(96, 165, 250, 0.5);
+    color: #93c5fd;
+}
+
+.availability-modal-box {
+    max-width: 560px;
+    height: auto;
+}
+
+.availability-modal-body {
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.avail-summary-banner {
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.65);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.avail-form-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.avail-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.84rem;
+    color: #e2e8f0;
+}
+
+.avail-input {
+    padding: 0.55rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    color: #f8fafc;
+    font-size: 0.88rem;
+}
+
+.avail-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.84rem;
+    color: #e2e8f0;
+    cursor: pointer;
+}
+
 

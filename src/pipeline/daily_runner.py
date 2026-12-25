@@ -228,7 +228,7 @@ class DailyPipelineRunner:
                     from src.ingestion.ci_sync import CISyncIngestor
 
                     ci_sync = CISyncIngestor(use_ai=getattr(self.pipeline_runner, "use_ai", True))
-                    ci_res = ci_sync.sync_latest_drops(fetch_remote=True)
+                    ci_res = ci_sync.sync_latest_drops(fetch_remote=True, enforce_tier_gate=True)
                     print(
                         f"   ☁️ Cloud CI Sync: {ci_res.get('ingested_count', 0)} new drops staged, "
                         f"{ci_res.get('skipped_duplicates', 0)} duplicates skipped. ({ci_res.get('message', '')})"
@@ -330,7 +330,12 @@ class DailyPipelineRunner:
 
             hirist_st = portal_tel.get("hirist_status", "OK")
             instahyre_st = portal_tel.get("instahyre_status", "OK")
-            portal_status_code = "PASS" if hirist_st == "OK" and instahyre_st == "OK" else "WARN"
+            if hirist_st in ("DISABLED", "SKIPPED") and instahyre_st in ("DISABLED", "SKIPPED"):
+                portal_status_code = "SKIP"
+            elif hirist_st in ("OK", "DISABLED", "SKIPPED") and instahyre_st in ("OK", "DISABLED", "SKIPPED"):
+                portal_status_code = "PASS"
+            else:
+                portal_status_code = "WARN"
             portal_metrics_str = (
                 f"Hirist: {hirist_st} ({portal_tel.get('hirist_count', 0)} roles) • "
                 f"Instahyre: {instahyre_st} ({portal_tel.get('instahyre_count', 0)} roles)"

@@ -624,8 +624,13 @@ async def get_pending_jobs():
                     if raw_payload.get("freshness_badge"):
                         diff_payload["freshness_badge"] = raw_payload.get("freshness_badge")
 
-                    # Dream Org & Fortress Top-30 / FY Unlock priority resolution
-                    from src.tailor.referral_generator import InterviewRouter, classify_fortress_company
+                    # Dream Org, Company Tier, Referral SLA & Fortress Top-30 / FY Unlock priority resolution
+                    from src.ingestion.filters import classify_company_tier
+                    from src.tailor.referral_generator import (
+                        InterviewRouter,
+                        classify_fortress_company,
+                        is_high_roi_referral_org,
+                    )
 
                     comp_name = jd.get("company", "")
                     fortress_info = classify_fortress_company(comp_name)
@@ -640,6 +645,24 @@ async def get_pending_jobs():
                     diff_payload["fortress_rank"] = fortress_info["fortress_rank"]
                     diff_payload["fy_unlock_wave"] = fortress_info["fy_unlock_wave"]
                     diff_payload["fortress_badge"] = fortress_info["fortress_badge"]
+                    raw_slug = str(raw_payload.get("company_slug") or raw_payload.get("slug") or "")
+                    c_tier = (
+                        raw_payload.get("company_tier")
+                        or classify_company_tier(comp_name, norm_source, slug=raw_slug)[0]
+                    )
+                    diff_payload["company_tier"] = c_tier
+
+                    is_high_roi, hold_label, is_f_t0 = is_high_roi_referral_org(comp_name)
+                    if is_high_roi:
+                        sla_info = db.evaluate_referral_sla_status(
+                            job_id=str(raw_payload.get("job_id") or ""),
+                            company_name=comp_name,
+                            is_fortress=is_f_t0,
+                            queued_since_ts=os.path.getmtime(file_path),
+                        )
+                        diff_payload["referral_sla"] = {"hold_label": hold_label, **sla_info}
+                    else:
+                        diff_payload["referral_sla"] = None
 
                     routing_strat = raw_payload.get("routing_strategy")
                     if not isinstance(routing_strat, dict) or "is_fortress_org" not in routing_strat:
@@ -1321,18 +1344,37 @@ async def get_approved_jobs():
                 norm_source, norm_app_type = normalize_job_source_metadata(payload)
 
                 is_dream = bool(payload.get("is_dream_org") or jd.get("is_dream_org"))
-                if not is_dream and jd.get("company"):
-                    is_dream = db.is_dream_company(jd.get("company"))
+                comp_name = jd.get("company", "Unknown Company")
+                if not is_dream and comp_name:
+                    is_dream = db.is_dream_company(comp_name)
+
+                from src.ingestion.filters import classify_company_tier
+                from src.tailor.referral_generator import is_high_roi_referral_org
+
+                raw_slug = str(payload.get("company_slug") or payload.get("slug") or "")
+                c_tier = payload.get("company_tier") or classify_company_tier(comp_name, norm_source, slug=raw_slug)[0]
+                is_high_roi, hold_label, is_f_t0 = is_high_roi_referral_org(comp_name)
+                referral_sla = None
+                if is_high_roi:
+                    sla_info = db.evaluate_referral_sla_status(
+                        job_id=str(job_id),
+                        company_name=comp_name,
+                        is_fortress=is_f_t0,
+                        queued_since_ts=os.path.getmtime(file_path),
+                    )
+                    referral_sla = {"hold_label": hold_label, **sla_info}
 
                 approved_jobs.append(
                     {
                         "job_id": job_id,
-                        "company": jd.get("company", "Unknown Company"),
+                        "company": comp_name,
                         "title": jd.get("title", "Unknown Role"),
                         "location": jd.get("location", "Not specified"),
                         "source": norm_source,
                         "application_type": norm_app_type,
                         "is_dream_org": is_dream,
+                        "company_tier": c_tier,
+                        "referral_sla": referral_sla,
                         "job_url": payload.get("url") or payload.get("job_url", ""),
                         "matched_keywords": payload.get("matched_keywords", []),
                         "has_pdf": os.path.exists(pdf_path),
@@ -1798,4 +1840,126 @@ async def sync_ci_drops_endpoint(request: Request):
         fetch_remote = False
 
     ingestor = CISyncIngestor(use_ai=False)
-    return ingestor.sync_latest_drops(fetch_remote=fetch_remote)
+    return ingestor.sync_latest_drops(fetch_remote=fetch_remote, enforce_tier_gate=True)
+
+
+class AvailabilityOverrideRequest(BaseModel):
+    status: str = "employed_not_serving"
+    last_working_day: str | None = None
+    base_notice_days: int = 60
+    holding_offer: bool = False
+    reset: bool = False
+
+
+AVAILABILITY_OVERRIDE_PATH = os.path.join(DATA_DIR, "profile", "availability_override.json")
+
+
+@app.get("/api/config/sniper")
+async def get_sniper_config_endpoint():
+    """Returns live Tier-1 Sniper targeting configuration, routing SLA windows, and computed AvailabilityState."""
+    from src.config import compute_effective_availability, load_app_config
+
+    cfg = load_app_config(override_path=AVAILABILITY_OVERRIDE_PATH)
+    avail = compute_effective_availability(cfg.availability)
+    return {
+        "status": "success",
+        "targeting": {
+            "mode": cfg.targeting.mode,
+            "allowed_tiers": list(cfg.targeting.effective_allowed_tiers()),
+            "min_daily_staging_floor": cfg.targeting.min_daily_staging_floor,
+            "max_company_pages_per_run": cfg.targeting.max_company_pages_per_run,
+            "allow_high_signal_ai_qa_unknown_orgs": cfg.targeting.allow_high_signal_ai_qa_unknown_orgs,
+            "enable_hirist": cfg.targeting.enable_hirist,
+            "enable_instahyre": cfg.targeting.enable_instahyre,
+        },
+        "routing": cfg.routing.model_dump(),
+        "availability": avail.model_dump(),
+        "availability_config": cfg.availability.model_dump(),
+        "override_active": os.path.exists(AVAILABILITY_OVERRIDE_PATH),
+    }
+
+
+@app.post("/api/config/availability")
+async def update_availability_override_endpoint(payload: AvailabilityOverrideRequest):
+    """
+    Updates the gitignored local availability overlay (`data/profile/availability_override.json`)
+    so flipping `serving_notice` / `last_working_day` / `holding_offer` takes effect immediately across
+    ATS autofill, Naukri Resdex, and outreach drafts without causing git conflicts on `config.yaml`.
+    """
+    import tempfile
+    from datetime import date
+
+    from src.config import (
+        VALID_AVAILABILITY_STATUSES,
+        clear_config_cache,
+        compute_effective_availability,
+        load_app_config,
+    )
+
+    if payload.reset:
+        if os.path.exists(AVAILABILITY_OVERRIDE_PATH):
+            os.remove(AVAILABILITY_OVERRIDE_PATH)
+        clear_config_cache()
+        cfg = load_app_config(override_path=AVAILABILITY_OVERRIDE_PATH)
+        return {
+            "status": "success",
+            "reset": True,
+            "override_active": False,
+            "availability": compute_effective_availability(cfg.availability).model_dump(),
+        }
+
+    clean_status = (payload.status or "").strip().lower()
+    if clean_status not in VALID_AVAILABILITY_STATUSES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Invalid availability status '{payload.status}'. Must be one of {VALID_AVAILABILITY_STATUSES}.",
+        )
+
+    lwd_clean: str | None = None
+    if payload.last_working_day and str(payload.last_working_day).strip():
+        raw_lwd = str(payload.last_working_day).strip()[:10]
+        try:
+            lwd_clean = date.fromisoformat(raw_lwd).isoformat()
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="last_working_day must be YYYY-MM-DD") from exc
+
+    ov_dir = os.path.dirname(AVAILABILITY_OVERRIDE_PATH)
+    os.makedirs(ov_dir, exist_ok=True)
+    override_doc = {
+        "status": clean_status,
+        "base_notice_days": max(0, min(120, int(payload.base_notice_days))),
+        "last_working_day": lwd_clean,
+        "holding_offer": bool(payload.holding_offer),
+    }
+    fd, tmp_ov = tempfile.mkstemp(prefix=".avail_ov_", suffix=".tmp", dir=ov_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fp:
+            json.dump(override_doc, fp, indent=2)
+            fp.flush()
+            os.fsync(fp.fileno())
+        os.replace(tmp_ov, AVAILABILITY_OVERRIDE_PATH)
+    except Exception:
+        if os.path.exists(tmp_ov):
+            os.unlink(tmp_ov)
+        raise
+
+    clear_config_cache()
+    cfg = load_app_config(override_path=AVAILABILITY_OVERRIDE_PATH)
+    return {
+        "status": "success",
+        "override_active": True,
+        "availability": compute_effective_availability(cfg.availability).model_dump(),
+    }
+
+
+@app.get("/api/referral/sla-status")
+async def get_referral_sla_status_endpoint(company: str = ""):
+    """Returns live 48h/72h Referral SLA hold & auto-graduation status across queues and SQLite outreach."""
+    from src.storage.database import ApplicationDatabase
+
+    summary = ApplicationDatabase().get_referral_sla_summary(
+        approved_dir=APPROVED_DIR,
+        pending_dir=PENDING_DIR,
+        company_filter=company,
+    )
+    return {"status": "success", **summary}

@@ -160,6 +160,23 @@ class CandidateMasterData(BaseModel):
         except (TypeError, ValueError):
             return default
 
+    def get_effective_availability(self, today: Any = None) -> Any:
+        """
+        Returns the live computed `AvailabilityState` from `src/config.py`
+        (config.yaml + optional gitignored availability_override.json), falling back
+        cleanly to `self.legal_and_compliance` if config is unavailable.
+        """
+        from src.config import AvailabilityConfig, compute_effective_availability, get_effective_availability
+
+        try:
+            return get_effective_availability(today=today)
+        except Exception:
+            fallback_days = int(getattr(self.legal_and_compliance, "notice_period_days", 60) or 60)
+            return compute_effective_availability(
+                AvailabilityConfig(base_notice_days=fallback_days),
+                today=today,
+            )
+
     def get_skill_years(self, skill_name: str, default: int = 5) -> int:
         """Finds numerical integer years of experience for a skill query."""
         skill_lower = skill_name.strip().lower()
@@ -206,6 +223,7 @@ class ATSVendorPattern:
     DATABRICKS_CUSTOM_GREENHOUSE = "DATABRICKS_CUSTOM_GREENHOUSE"
     COINBASE_CUSTOM_GREENHOUSE = "COINBASE_CUSTOM_GREENHOUSE"
     ORACLE_CLOUD_HCM = "ORACLE_CLOUD_HCM"
+    EIGHTFOLD_STANDARD = "EIGHTFOLD_STANDARD"
     HIRIST_TECH_STANDARD = "HIRIST_TECH_STANDARD"
     GENERIC_ATS_FALLBACK = "GENERIC_ATS_FALLBACK"
 
@@ -704,6 +722,80 @@ VENDOR_SCHEMAS: dict[str, dict[str, Any]] = {
             ],
         },
     },
+    ATSVendorPattern.EIGHTFOLD_STANDARD: {
+        "vendor_name": "Eightfold AI Career Portal",
+        "url_identifiers": [
+            "eightfold.ai",
+            "apply.careers.microsoft.com",
+            "careers.qualcomm.com",
+            "careers.micron.com",
+        ],
+        "url_patterns": [
+            r".*\.eightfold\.ai/careers",
+            r"/careers/apply\?pid=",
+            r"apply\.careers\.microsoft\.com",
+        ],
+        "dom_fingerprints": [
+            "[data-test-id='apply-button']",
+            ".position-apply-button",
+            "input[type='file'][accept*='pdf']",
+            "[data-test-id*='candidate-profile']",
+        ],
+        "selectors": {
+            "apply_button": [
+                "[data-test-id='apply-button']",
+                "button.position-apply-button",
+                "button:has-text('Apply')",
+                "a:has-text('Apply')",
+            ],
+            "resume": [
+                "input[type='file'][accept*='pdf']",
+                "input[type='file'][name*='resume' i]",
+                "input[type='file']",
+            ],
+            "first_name": [
+                "input[data-test-id*='first-name' i]",
+                "input[name*='first_name' i]",
+                "input[name*='firstName' i]",
+                "input[aria-label*='First Name' i]",
+            ],
+            "last_name": [
+                "input[data-test-id*='last-name' i]",
+                "input[name*='last_name' i]",
+                "input[name*='lastName' i]",
+                "input[aria-label*='Last Name' i]",
+            ],
+            "full_name": [
+                "input[name='name']",
+                "input[aria-label*='Full Name' i]",
+            ],
+            "email": [
+                "input[type='email']",
+                "input[name*='email' i]",
+                "input[aria-label*='Email' i]",
+            ],
+            "phone": [
+                "input[type='tel']",
+                "input[name*='phone' i]",
+                "input[aria-label*='Phone' i]",
+            ],
+            "linkedin": [
+                "input[name*='linkedin' i]",
+                "input[aria-label*='LinkedIn' i]",
+                "input[placeholder*='linkedin' i]",
+            ],
+            "portfolio": [
+                "input[name*='portfolio' i]",
+                "input[name*='website' i]",
+                "input[aria-label*='Website' i]",
+            ],
+            "submit_button": [
+                "button[data-test-id='submit-application']",
+                "button:has-text('Submit Application')",
+                "button:has-text('Submit')",
+            ],
+        },
+    },
     ATSVendorPattern.LINKEDIN_EASY_APPLY: {
         "vendor_name": "LinkedIn Easy Apply",
         "url_identifiers": ["linkedin.com"],
@@ -738,9 +830,23 @@ def classify_ats_pattern(url: str) -> str:
         "oraclecloud.com" in clean_url
         or "fa.ocs.oraclecloud.com" in clean_url
         or "candidateexperience" in clean_url
+        or "/hcmui/" in clean_url
+        or (
+            "recruiting." in clean_url
+            and ("/sites/cx" in clean_url or "/candidateexperience/" in clean_url)
+            and not any(bad in clean_url for bad in ("successfactors", "ultipro", "paylocity", "ukg"))
+        )
         or ("akamai" in clean_url and ("job" in clean_url or "career" in clean_url))
     ):
         return ATSVendorPattern.ORACLE_CLOUD_HCM
+    if (
+        "eightfold.ai" in clean_url
+        or "apply.careers.microsoft.com" in clean_url
+        or "/careers/apply?pid=" in clean_url
+        or "careers.qualcomm.com/careers" in clean_url
+        or "careers.micron.com/careers" in clean_url
+    ):
+        return ATSVendorPattern.EIGHTFOLD_STANDARD
     if "greenhouse.io" in clean_url:
         return ATSVendorPattern.GREENHOUSE_STANDARD
     if "lever.co" in clean_url:

@@ -170,7 +170,7 @@ class ATSAssistedFiller:
         try:
             from src.ingestion.org_researcher import OrgResearcher
 
-            OrgResearcher().extract_and_bank_ats_url(active_url, company_name=company, save=True)
+            OrgResearcher().extract_and_bank_ats_url(active_url, company_name=company, save=True, respect_config=True)
         except Exception:
             pass
         self.logger.log(
@@ -183,7 +183,9 @@ class ATSAssistedFiller:
         # Dedicated multi-stage handlers that manage their own initial trigger / stages:
         if pattern == ATSVendorPattern.ORACLE_CLOUD_HCM:
             print("☁️ Routing directly to dedicated Oracle Cloud HCM multi-stage autofill handler...")
-            fields_filled, resume_attached = await self._fill_oracle_hcm(page, resume_pdf_path)
+            fields_filled, resume_attached = await self._fill_oracle_hcm(
+                page, resume_pdf_path, company_hint=company or ""
+            )
             status = "ready_for_review" if (fields_filled > 0 or resume_attached) else "needs_manual_navigation"
             self.logger.log(
                 event_type="COMPLETED",
@@ -402,7 +404,12 @@ class ATSAssistedFiller:
             )
         elif pattern == ATSVendorPattern.ORACLE_CLOUD_HCM:
             print("☁️ Identified Oracle Cloud HCM / Fusion Candidate Experience portal.")
-            fields_filled, resume_attached = await self._fill_oracle_hcm(page, resume_pdf_path)
+            fields_filled, resume_attached = await self._fill_oracle_hcm(
+                page, resume_pdf_path, company_hint=company or ""
+            )
+        elif pattern == ATSVendorPattern.EIGHTFOLD_STANDARD:
+            print("🎯 Identified Eightfold AI career portal.")
+            fields_filled, resume_attached = await self._fill_eightfold(page, resume_pdf_path)
         elif pattern == ATSVendorPattern.HIRIST_TECH_STANDARD:
             print("🚀 Identified Hirist Tech standard job application portal.")
             fields_filled, resume_attached = await self._fill_hirist(target, resume_pdf_path)
@@ -1013,8 +1020,10 @@ class ATSAssistedFiller:
 
         return filled, attached
 
-    async def _fill_oracle_hcm(self, page: Any, resume_pdf_path: str | None) -> tuple[int, bool]:
-        """Fills Oracle Cloud HCM / Fusion Candidate Experience application form."""
+    async def _fill_oracle_hcm(
+        self, page: Any, resume_pdf_path: str | None, company_hint: str = ""
+    ) -> tuple[int, bool]:
+        """Fills Oracle Cloud HCM / Fusion Candidate Experience multi-section application form."""
         filled = 0
         attached = False
         p = self.master_data.personal
@@ -1103,8 +1112,10 @@ class ATSAssistedFiller:
                         await consent_cb.click(force=True)
                     print("✅ Checked legal disclaimer consent checkbox.")
 
-                # Click Next button
-                next_btn = target.locator("button:has-text('Next'), button.next-button, button[type='submit']").first
+                # Click Next button (strictly :visible so hidden prior-step buttons never match)
+                next_btn = target.locator(
+                    "button:has-text('Next'):visible, button.next-button:visible, button[type='submit']:visible"
+                ).first
                 if await next_btn.count() > 0 and await next_btn.is_visible():
                     print("➡️ Submitting email gate with 'Next' button...")
                     pin_since_ts = time.time()
@@ -1125,19 +1136,38 @@ class ATSAssistedFiller:
                         await asyncio.sleep(3.0)
 
                     # Stage 2B: Autonomous Oracle Cloud HCM Email PIN Gate (via Gmail IMAP)
+                    split_pin_inputs = target.locator(
+                        "input[maxlength='1'][inputmode='numeric']:visible, input[aria-label*='digit' i]:visible, "
+                        "input[class*='pin' i][maxlength='1']:visible"
+                    )
                     pin_input = target.locator(
                         "input[name*='pin' i], input[id*='pin' i], input[aria-label*='verification' i], "
                         "input[aria-label*='code' i], input[placeholder*='code' i], input[placeholder*='PIN' i]"
                     ).first
-                    if await pin_input.count() > 0 and await pin_input.is_visible() and self.email_auth.is_configured():
-                        print("📧 Oracle HCM Email PIN gate detected — polling Gmail IMAP autonomously...")
-                        pin = await asyncio.to_thread(self.email_auth.fetch_oracle_hcm_pin, "", pin_since_ts, 45)
+                    has_split_pin = await split_pin_inputs.count() >= 6
+                    has_single_pin = await pin_input.count() > 0 and await pin_input.is_visible()
+                    if (has_split_pin or has_single_pin) and self.email_auth.is_configured():
+                        print(
+                            f"📧 Oracle HCM Email PIN gate detected ({company_hint or 'Oracle HCM'}) — polling Gmail IMAP autonomously..."
+                        )
+                        pin = await asyncio.to_thread(
+                            self.email_auth.fetch_oracle_hcm_pin, company_hint, pin_since_ts, 45
+                        )
                         if pin:
                             print("🔑 Retrieved Oracle HCM verification PIN from Gmail. Submitting...")
-                            await self._fill_text_input(pin_input, pin)
+                            if has_split_pin and await split_pin_inputs.count() >= len(pin):
+                                for idx, digit in enumerate(pin):
+                                    box = split_pin_inputs.nth(idx)
+                                    await box.click()
+                                    await box.fill(digit)
+                                    await box.dispatch_event("input")
+                                    await box.dispatch_event("change")
+                            else:
+                                await self._fill_text_input(pin_input, pin)
                             filled += 1
                             verify_btn = target.locator(
-                                "button:has-text('Verify'), button:has-text('Next'), button:has-text('Confirm'), button[type='submit']"
+                                "button:has-text('Verify'):visible, button:has-text('Confirm'):visible, "
+                                "button:has-text('Next'):visible, button[type='submit']:visible"
                             ).first
                             if await verify_btn.count() > 0 and await verify_btn.is_visible():
                                 try:
@@ -1249,6 +1279,126 @@ class ATSAssistedFiller:
                 )
                 if await self._fill_text_input(target.locator(linkedin_sel), profiles.linkedin):
                     filled += 1
+
+        # 3.8 Notice Period / Experience inputs if visible on Oracle HCM section
+        try:
+            avail_oh = self.master_data.get_effective_availability()
+            notice_in = target.locator(
+                "input[aria-label*='notice' i]:visible, input[name*='notice' i]:visible, input[placeholder*='notice' i]:visible"
+            ).first
+            if (
+                await notice_in.count() > 0
+                and await notice_in.is_visible()
+                and not (await notice_in.input_value() or "").strip()
+            ):
+                await self._fill_text_input(notice_in, avail_oh.notice_text)
+                filled += 1
+        except Exception:
+            pass
+
+        return filled, attached
+
+    async def _fill_eightfold(self, page: Any, resume_pdf_path: str | None) -> tuple[int, bool]:
+        """Fills Eightfold AI Career Portal application form (Microsoft, Qualcomm, Micron, NetApp, PayPal, Nvidia)."""
+        filled = 0
+        attached = False
+        p = self.master_data.personal
+        profiles = self.master_data.profiles
+        schema = get_vendor_schema(ATSVendorPattern.EIGHTFOLD_STANDARD).get("selectors", {})
+
+        # 1. Dismiss cookie consent banner if visible (strictly cookie-scoped selectors)
+        try:
+            ck = page.locator(
+                "button#onetrust-accept-btn-handler, button:has-text('Accept All'), "
+                "button:has-text('Accept Cookies'), [id*='cookie' i] button:has-text('Accept')"
+            ).first
+            if await ck.count() > 0 and await ck.is_visible():
+                await ck.click(timeout=2000)
+                await asyncio.sleep(0.4)
+        except Exception:
+            pass
+
+        # 2. If still on job overview page, click Apply button to open application drawer/form
+        try:
+            file_in = page.locator(", ".join(schema.get("resume", ["input[type='file']"]))).first
+            email_in = page.locator(", ".join(schema.get("email", ["input[type='email']"]))).first
+            form_open = (await file_in.count() > 0) or (await email_in.count() > 0 and await email_in.is_visible())
+            if not form_open:
+                apply_sel = ", ".join(
+                    schema.get("apply_button", ["[data-test-id='apply-button']", "button:has-text('Apply')"])
+                )
+                apply_btn = page.locator(apply_sel).first
+                if await apply_btn.count() > 0 and await apply_btn.is_visible():
+                    await apply_btn.click(timeout=3000)
+                    await asyncio.sleep(2.0)
+        except Exception:
+            pass
+
+        # 3. Upload Resume PDF first so Eightfold's native resume parser pre-populates profile fields
+        if resume_pdf_path and os.path.exists(resume_pdf_path):
+            try:
+                res_sel = ", ".join(schema.get("resume", ["input[type='file']"]))
+                res_el = page.locator(res_sel).first
+                if await res_el.count() > 0:
+                    await res_el.set_input_files(os.path.abspath(resume_pdf_path))
+                    attached = True
+                    filled += 1
+                    print(f"📎 Attached resume PDF to Eightfold portal: {os.path.basename(resume_pdf_path)}")
+                    await asyncio.sleep(2.0)
+            except Exception as e:
+                print(f"⚠️ Eightfold resume upload notice: {e}")
+
+        # 4. Fill standard candidate fields if still empty post-parse
+        field_pairs = [
+            ("first_name", p.first_name),
+            ("last_name", p.last_name),
+            ("full_name", p.full_name),
+            ("email", p.email),
+            ("phone", p.phone),
+            ("linkedin", profiles.linkedin),
+            ("portfolio", profiles.portfolio),
+        ]
+        for key, val in field_pairs:
+            if not val:
+                continue
+            sels = schema.get(key) or []
+            if not sels:
+                continue
+            try:
+                el = page.locator(", ".join(sels)).first
+                if await el.count() > 0 and await el.is_visible():
+                    cur_v = (await el.input_value() or "").strip()
+                    if not cur_v and await self._fill_text_input(el, str(val)):
+                        filled += 1
+            except Exception:
+                pass
+
+        # 5. Dynamic Notice Period & Experience fields
+        try:
+            avail_ef = self.master_data.get_effective_availability()
+            notice_el = page.locator(
+                "input[name*='notice' i]:visible, input[aria-label*='notice' i]:visible, input[placeholder*='notice' i]:visible"
+            ).first
+            if (
+                await notice_el.count() > 0
+                and await notice_el.is_visible()
+                and not (await notice_el.input_value() or "").strip()
+            ):
+                await self._fill_text_input(notice_el, avail_ef.notice_text)
+                filled += 1
+
+            yoe_el = page.locator(
+                "input[name*='experience' i]:visible, input[aria-label*='years of experience' i]:visible"
+            ).first
+            if (
+                await yoe_el.count() > 0
+                and await yoe_el.is_visible()
+                and not (await yoe_el.input_value() or "").strip()
+            ):
+                await self._fill_text_input(yoe_el, str(self.master_data.get_total_experience_years_int()))
+                filled += 1
+        except Exception:
+            pass
 
         return filled, attached
 
@@ -1694,15 +1844,24 @@ class ATSAssistedFiller:
         return filled, attached
 
     async def _fill_lever(self, target: Any, resume_pdf_path: str | None) -> tuple[int, bool]:
-        """Exhaustively fills a Lever application form."""
+        """Exhaustively fills a Lever application form scoped inside form#application-form (hCaptcha-safe)."""
         filled = 0
         attached = False
         p = self.master_data.personal
         profiles = self.master_data.profiles
 
+        # Scope strictly inside Lever's application form so sibling hCaptcha iframes are never touched
+        form_scope = target
+        try:
+            cand_form = target.locator("form#application-form, form.application-form").first
+            if await cand_form.count() > 0:
+                form_scope = cand_form
+        except Exception:
+            pass
+
         # Name
         try:
-            nm = target.locator("input[name='name']").first
+            nm = form_scope.locator("input[name='name']").first
             if await nm.is_visible(timeout=1500) and not (await nm.input_value()):
                 await human_type(nm, p.full_name)
                 filled += 1
@@ -1711,7 +1870,7 @@ class ATSAssistedFiller:
 
         # Email & Phone
         try:
-            em = target.locator("input[name='email']").first
+            em = form_scope.locator("input[name='email']").first
             if await em.is_visible(timeout=1500) and not (await em.input_value()):
                 await human_type(em, p.email)
                 filled += 1
@@ -1719,7 +1878,7 @@ class ATSAssistedFiller:
             pass
 
         try:
-            ph = target.locator("input[name='phone']").first
+            ph = form_scope.locator("input[name='phone']").first
             if await ph.is_visible(timeout=1500) and not (await ph.input_value()):
                 await human_type(ph, p.phone)
                 filled += 1
@@ -1728,7 +1887,7 @@ class ATSAssistedFiller:
 
         # Current Company
         try:
-            org = target.locator("input[name='org']").first
+            org = form_scope.locator("input[name='org']").first
             if await org.is_visible(timeout=1500) and not (await org.input_value()):
                 await human_type(org, self.master_data.current_employment.company)
                 filled += 1
@@ -1744,7 +1903,7 @@ class ATSAssistedFiller:
             if not val:
                 continue
             try:
-                u_in = target.locator(f"input[name='urls[{url_name}]']").first
+                u_in = form_scope.locator(f"input[name='urls[{url_name}]']").first
                 if await u_in.is_visible(timeout=800) and not (await u_in.input_value()):
                     await human_type(u_in, val)
                     filled += 1
@@ -1754,7 +1913,7 @@ class ATSAssistedFiller:
         # Demographic / Survey Radios
         try:
             for option_text in [self.master_data.voluntary_eeoc.gender, "Asian", "No"]:
-                radio_opt = target.locator(
+                radio_opt = form_scope.locator(
                     f"input[type='radio'][value='{option_text}'], label:has-text('{option_text}') input[type='radio']"
                 ).first
                 if await radio_opt.count() > 0 and await radio_opt.is_visible():
@@ -1766,7 +1925,7 @@ class ATSAssistedFiller:
         # Attach Resume
         if resume_pdf_path and os.path.exists(resume_pdf_path):
             try:
-                res_file = target.locator("input[type='file'][name='resume'], input[type='file']").first
+                res_file = form_scope.locator("input[type='file'][name='resume'], input[type='file']").first
                 if await res_file.count() > 0:
                     print(f"📎 Attaching tailored resume: {resume_pdf_path}")
                     await res_file.set_input_files(resume_pdf_path)
@@ -2085,17 +2244,24 @@ class ATSAssistedFiller:
                     "input[name='noticePeriod'], select[name='noticePeriod'], [id*='noticePeriod'], input[placeholder*='notice' i]"
                 ).first
                 if await notice.count() > 0 and await notice.is_visible():
+                    avail_hirist = self.master_data.get_effective_availability()
                     tag = await notice.evaluate("el => el.tagName.toLowerCase()")
                     if tag == "select":
-                        try:
-                            await notice.select_option(label="60 Days")
-                        except Exception:
-                            await notice.select_option(value="60")
+                        import contextlib
+
+                        selected_notice = False
+                        for pref in avail_hirist.dropdown_preferences:
+                            with contextlib.suppress(Exception):
+                                await notice.select_option(label=pref)
+                                selected_notice = True
+                                break
+                        if not selected_notice:
+                            await notice.select_option(value=avail_hirist.notice_days_numeric)
                     else:
                         val = await notice.input_value()
                         if not val:
                             await self._fill_text_input(
-                                notice, "60 Days", field_name="noticePeriod", vendor="HIRIST_TECH"
+                                notice, avail_hirist.notice_text, field_name="noticePeriod", vendor="HIRIST_TECH"
                             )
                     filled += 1
                     stage_filled += 1
@@ -3117,6 +3283,7 @@ class ATSAssistedFiller:
             print(f"⚠️ Radio resolution notice: {e}")
 
         # 2. Answer Dropdowns / Comboboxes (two passes to catch dynamically mounted conditional questions)
+        avail_wd = self.master_data.get_effective_availability()
         try:
             for _pass_idx in range(2):
                 pass_answered = 0
@@ -3180,9 +3347,27 @@ class ATSAssistedFiller:
                             lbl_text,
                             re.IGNORECASE,
                         ):
-                            target_val = "60 Days"
+                            target_val = avail_wd.notice_text
                         elif re.search(
-                            r"authori[sz]ed.*to.*work|authorization.*to.*work|authori[sz]ed.*for.*employment|submit.*verification|right.*to.*work|eligible.*to.*work|possess.*a.*valid.*(work|residency).*permit|hold.*the.*professional.*certifications|willing.*and.*able.*to.*travel|verify.*that.*my.*application.*submission.*is.*truthful|truthful.*and.*accurate|agree.*to.*have.*my.*personal.*data.*processed|consent.*to.*receive.*communication|consent.*for.*ai-assisted|consent.*to.*ai.*matching|expected.*to.*work.*in.*india|aware.*that.*i.*am.*expected|18.*years|able.*to.*perform.*these.*essential.*functions|examined.*the.*description.*of.*the.*essential.*functions|understand.*and.*acknowledge.*the.*above|application.*authorization.*statement|consent.*to.*the.*use|consent.*to.*my.*personal.*data|accept.*that.*we.*use.*your.*information|consent.*for.*your.*data.*to.*be.*further.*processed|eligible.*for.*full.*time.*employment|home.*office.*environment|do.*you.*need.*to.*provide.*a.*notice.*period|join.*talent.*community|legally.*eligible|pan.*card|passport.*holder|indian.*citizen|citizen.*of.*india",
+                            r"do.*you.*need.*to.*provide.*a.*notice.*period",
+                            lbl_text,
+                            re.IGNORECASE,
+                        ):
+                            target_val = "No" if avail_wd.is_immediate else "Yes"
+                        elif re.search(
+                            r"serving.*notice",
+                            lbl_text,
+                            re.IGNORECASE,
+                        ):
+                            target_val = "Yes" if avail_wd.is_serving_notice else "No"
+                        elif re.search(
+                            r"hold.*other.*offer|offer.*in.*hand",
+                            lbl_text,
+                            re.IGNORECASE,
+                        ):
+                            target_val = "Yes" if avail_wd.holding_offer else "No"
+                        elif re.search(
+                            r"authori[sz]ed.*to.*work|authorization.*to.*work|authori[sz]ed.*for.*employment|submit.*verification|right.*to.*work|eligible.*to.*work|possess.*a.*valid.*(work|residency).*permit|hold.*the.*professional.*certifications|willing.*and.*able.*to.*travel|verify.*that.*my.*application.*submission.*is.*truthful|truthful.*and.*accurate|agree.*to.*have.*my.*personal.*data.*processed|consent.*to.*receive.*communication|consent.*for.*ai-assisted|consent.*to.*ai.*matching|expected.*to.*work.*in.*india|aware.*that.*i.*am.*expected|18.*years|able.*to.*perform.*these.*essential.*functions|examined.*the.*description.*of.*the.*essential.*functions|understand.*and.*acknowledge.*the.*above|application.*authorization.*statement|consent.*to.*the.*use|consent.*to.*my.*personal.*data|accept.*that.*we.*use.*your.*information|consent.*for.*your.*data.*to.*be.*further.*processed|eligible.*for.*full.*time.*employment|home.*office.*environment|join.*talent.*community|legally.*eligible|pan.*card|passport.*holder|indian.*citizen|citizen.*of.*india",
                             lbl_text,
                             re.IGNORECASE,
                         ):
@@ -3211,7 +3396,7 @@ class ATSAssistedFiller:
                         elif re.search(
                             r"when.*would.*you.*be.*available.*if.*an.*offer.*was.*accepted", lbl_text, re.IGNORECASE
                         ):
-                            target_val = "Within 2 months after offer acceptance"
+                            target_val = avail_wd.availability_phrase
                         elif re.search(r"describe.*your.*level.*of.*familiarity", lbl_text, re.IGNORECASE):
                             target_val = "Very familiar"
                         elif re.search(r"automated.*assessment.*tool", lbl_text, re.IGNORECASE):
@@ -3237,7 +3422,17 @@ class ATSAssistedFiller:
                             for rule in radio_rules + dropdown_rules:
                                 pat = rule.get("pattern", "")
                                 if pat and re.search(pat, lbl_text, re.IGNORECASE):
-                                    target_val = rule.get("answer")
+                                    dyn_key = rule.get("dynamic_key")
+                                    if dyn_key == "notice_text":
+                                        target_val = avail_wd.notice_text
+                                    elif dyn_key == "notice_days":
+                                        target_val = avail_wd.notice_days_numeric
+                                    elif dyn_key == "serving_notice_yes_no":
+                                        target_val = "Yes" if avail_wd.is_serving_notice else "No"
+                                    elif dyn_key == "holding_offer_yes_no":
+                                        target_val = "Yes" if avail_wd.holding_offer else "No"
+                                    else:
+                                        target_val = rule.get("answer")
                                     break
 
                         if target_val:
@@ -3295,7 +3490,10 @@ class ATSAssistedFiller:
                                 elif not selected_ok and re.search(
                                     r"how.*much.*notice|notice.*period", lbl_text, re.IGNORECASE
                                 ):
-                                    for not_alt in (
+                                    notice_alts: list[str] = []
+                                    for cand in (
+                                        *avail_wd.dropdown_preferences,
+                                        avail_wd.notice_days_numeric,
                                         "60",
                                         "2 Months",
                                         "30 - 60",
@@ -3305,6 +3503,9 @@ class ATSAssistedFiller:
                                         "30 Days",
                                         "Immediate",
                                     ):
+                                        if cand and cand not in notice_alts:
+                                            notice_alts.append(cand)
+                                    for not_alt in notice_alts:
                                         if await self._select_react_combobox(target, btn, not_alt):
                                             selected_ok = True
                                             break
@@ -3481,15 +3682,23 @@ class ATSAssistedFiller:
                         "el => (el.previousElementSibling ? el.previousElementSibling.innerText : '') || ''"
                     )
                     ans_txt = None
-                    if re.search(r"notice\s*period|how.*much.*notice.*must.*you.*provide", q_lbl, re.IGNORECASE) or (
+                    if re.search(
+                        r"last\s*working\s*day|\blwd\b|date\s*available|earliest.*start.*date", q_lbl, re.IGNORECASE
+                    ):
+                        ans_txt = avail_wd.format_lwd("ISO") if avail_wd.last_working_day_iso else avail_wd.notice_text
+                    elif re.search(r"notice\s*period|how.*much.*notice.*must.*you.*provide", q_lbl, re.IGNORECASE) or (
                         re.search(r"please\s*specify", q_lbl, re.IGNORECASE)
                         and re.search(r"notice\s*period", prev_context or "", re.IGNORECASE)
                     ):
                         ans_txt = (
-                            str(legal.notice_period_days)
+                            avail_wd.notice_days_numeric
                             if "number" in q_lbl.lower() or "days" in q_lbl.lower()
-                            else legal.notice_period_text
+                            else avail_wd.notice_text
                         )
+                    elif re.search(r"serving.*notice", q_lbl, re.IGNORECASE):
+                        ans_txt = "Yes" if avail_wd.is_serving_notice else "No"
+                    elif re.search(r"hold.*other.*offer|offer.*in.*hand", q_lbl, re.IGNORECASE):
+                        ans_txt = "Yes" if avail_wd.holding_offer else "No"
                     elif re.search(
                         r"indicate.*not.*applicable|require.*sponsorship.*for.*employment.*with|locations.*or.*countries.*for.*which.*you.*now.*or.*in.*the.*future.*require.*sponsorship",
                         q_lbl,
@@ -3537,7 +3746,9 @@ class ATSAssistedFiller:
                     elif re.search(r"country.*of.*citizenship", q_lbl, re.IGNORECASE):
                         ans_txt = self.master_data.personal.country or "India"
                     elif re.search(r"when.*are.*you.*able.*to.*work", q_lbl, re.IGNORECASE):
-                        ans_txt = legal.notice_period_text
+                        ans_txt = (
+                            avail_wd.format_lwd("DISPLAY") if avail_wd.last_working_day_iso else avail_wd.notice_text
+                        )
                     if ans_txt:
                         ok_g, _ = guard.validate_field_value(q_lbl, ans_txt, control_type="textarea")
                         if ok_g and await self._fill_text_input(inp_el, ans_txt):

@@ -23,12 +23,14 @@ import html as html_lib
 import imaplib
 import os
 import re
+import threading
 import time
 from email.header import decode_header
 from email.utils import parsedate_to_datetime
 from typing import Any
 
 from dotenv import load_dotenv
+from typing_extensions import Self
 
 # Coded boundary: gates that MUST always pause for human intervention
 HUMAN_INTERVENTION_ONLY_GATES: frozenset[str] = frozenset(
@@ -254,7 +256,7 @@ def extract_oracle_hcm_pin(plain_text: str, raw_html: str = "") -> str | None:
 
 
 class EmailAuthResolver:
-    """Read-only Gmail IMAP resolver for ATS email-verification codes & links."""
+    """Read-only Gmail IMAP resolver with persistent TLS session reuse for ATS email-verification codes & links."""
 
     def __init__(
         self,
@@ -275,59 +277,123 @@ class EmailAuthResolver:
         )
         self.gmail_app_password = raw_pwd.strip()
         self.imap_host = imap_host
+        self._conn: imaplib.IMAP4_SSL | None = None
+        self._selected_mailbox: str = ""
+        self._connect_count: int = 0
+        self._lock = threading.RLock()
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
+        self.close()
 
     def is_configured(self) -> bool:
         return bool(self.gmail_user and self.gmail_app_password)
+
+    def close(self) -> None:
+        """Cleanly logs out and tears down any open persistent IMAP session."""
+        with self._lock:
+            if self._conn is not None:
+                try:
+                    self._conn.logout()
+                except Exception:
+                    pass
+                finally:
+                    self._conn = None
+                    self._selected_mailbox = ""
+
+    def _ensure_connection(self, mailbox: str = '"[Gmail]/All Mail"') -> imaplib.IMAP4_SSL:
+        """
+        Reuses an existing TLS IMAP connection via NOOP keepalive when healthy,
+        transparently reconnecting if the socket dropped or no session is open yet.
+        """
+        with self._lock:
+            if self._conn is not None:
+                try:
+                    typ, _ = self._conn.noop()
+                    if typ == "OK":
+                        if self._selected_mailbox != mailbox:
+                            s_typ, _ = self._conn.select(mailbox, readonly=True)
+                            if s_typ != "OK":
+                                self._conn.select("INBOX", readonly=True)
+                            self._selected_mailbox = mailbox
+                        return self._conn
+                except Exception:
+                    self.close()
+
+            conn = imaplib.IMAP4_SSL(self.imap_host, timeout=15)
+            try:
+                conn.login(self.gmail_user, self.gmail_app_password)
+                typ, _ = conn.select(mailbox, readonly=True)
+                if typ != "OK":
+                    conn.select("INBOX", readonly=True)
+            except Exception:
+                try:
+                    conn.logout()
+                except Exception:
+                    try:
+                        conn.shutdown()
+                    except Exception:
+                        pass
+                raise
+            self._conn = conn
+            self._selected_mailbox = mailbox
+            self._connect_count += 1
+            return conn
 
     def _search_recent_messages(
         self,
         imap_query: str,
         limit: int = 8,
         mailbox: str = '"[Gmail]/All Mail"',
+        keep_open: bool = False,
     ) -> list[dict[str, Any]]:
         """Fetches recent matching messages read-only via BODY.PEEK[] (never marks read)."""
         if not self.is_configured():
             return []
 
         results: list[dict[str, Any]] = []
-        conn: imaplib.IMAP4_SSL | None = None
-        try:
-            conn = imaplib.IMAP4_SSL(self.imap_host, timeout=15)
-            conn.login(self.gmail_user, self.gmail_app_password)
-            typ, _ = conn.select(mailbox, readonly=True)
-            if typ != "OK":
-                conn.select("INBOX", readonly=True)
-            typ, data = conn.search(None, imap_query)
-            if typ != "OK" or not data or not data[0]:
-                return []
-            ids = data[0].split()[-limit:]
-            for mid in reversed(ids):
-                f_typ, msg_data = conn.fetch(mid, "(BODY.PEEK[])")
-                if f_typ != "OK" or not msg_data or not msg_data[0]:
-                    continue
-                raw_bytes = msg_data[0][1]
-                if not isinstance(raw_bytes, (bytes, bytearray)):
-                    continue
-                msg = email.message_from_bytes(raw_bytes)
-                plain, raw_html = _extract_bodies(msg)
-                results.append(
-                    {
-                        "id": mid.decode("ascii", errors="ignore"),
-                        "from": _decode_mime_header(msg.get("From")),
-                        "subject": _decode_mime_header(msg.get("Subject")),
-                        "epoch": _message_epoch(msg),
-                        "plain": plain,
-                        "html": raw_html,
-                    }
-                )
-        except Exception as exc:
-            print(f"⚠️ EmailAuthResolver IMAP query notice ({imap_query}): {exc}")
-        finally:
-            if conn is not None:
-                try:
-                    conn.logout()
-                except Exception:
-                    pass
+        with self._lock:
+            try:
+                for attempt in range(2):
+                    results = []
+                    try:
+                        conn = self._ensure_connection(mailbox=mailbox)
+                        typ, data = conn.search(None, imap_query)
+                        if typ != "OK" or not data or not data[0]:
+                            return []
+                        ids = data[0].split()[-limit:]
+                        for mid in reversed(ids):
+                            f_typ, msg_data = conn.fetch(mid, "(BODY.PEEK[])")
+                            if f_typ != "OK" or not msg_data or not msg_data[0]:
+                                continue
+                            raw_bytes = msg_data[0][1]
+                            if not isinstance(raw_bytes, (bytes, bytearray)):
+                                continue
+                            msg = email.message_from_bytes(raw_bytes)
+                            plain, raw_html = _extract_bodies(msg)
+                            results.append(
+                                {
+                                    "id": mid.decode("ascii", errors="ignore"),
+                                    "from": _decode_mime_header(msg.get("From")),
+                                    "subject": _decode_mime_header(msg.get("Subject")),
+                                    "epoch": _message_epoch(msg),
+                                    "plain": plain,
+                                    "html": raw_html,
+                                }
+                            )
+                        break
+                    except (imaplib.IMAP4.abort, OSError):
+                        self.close()
+                        if attempt == 1:
+                            raise
+            except Exception as exc:
+                print(f"⚠️ EmailAuthResolver IMAP query notice ({imap_query}): {exc}")
+                self.close()
+            finally:
+                if not keep_open:
+                    self.close()
         return results
 
     def fetch_greenhouse_security_code(
@@ -337,26 +403,28 @@ class EmailAuthResolver:
         timeout_seconds: int = 45,
         poll_interval: float = 4.0,
     ) -> str | None:
-        """Polls Gmail for a Greenhouse application security code sent after ``since_ts``."""
+        """Polls Gmail (reusing 1 persistent IMAP connection) for a Greenhouse security code."""
         deadline = time.time() + max(1, timeout_seconds)
         clean_co = re.sub(r"[^a-z0-9]", "", (company_hint or "").lower())
-        # Allow 120s clock-skew grace on message Date header
         min_epoch = max(0.0, since_ts - 120.0) if since_ts > 0 else 0.0
 
-        while True:
-            msgs = self._search_recent_messages('(FROM "greenhouse-mail.io")', limit=8)
-            for m in msgs:
-                if min_epoch and m["epoch"] and m["epoch"] < min_epoch:
-                    continue
-                subj_norm = re.sub(r"[^a-z0-9]", "", m["subject"].lower())
-                if clean_co and clean_co[:6] not in subj_norm and "securitycode" not in subj_norm:
-                    continue
-                code = extract_greenhouse_security_code(m["plain"], m["html"])
-                if code:
-                    return code
-            if time.time() >= deadline:
-                return None
-            time.sleep(poll_interval)
+        try:
+            while True:
+                msgs = self._search_recent_messages('(FROM "greenhouse-mail.io")', limit=8, keep_open=True)
+                for m in msgs:
+                    if min_epoch and m["epoch"] and m["epoch"] < min_epoch:
+                        continue
+                    subj_norm = re.sub(r"[^a-z0-9]", "", m["subject"].lower())
+                    if clean_co and clean_co[:6] not in subj_norm and "securitycode" not in subj_norm:
+                        continue
+                    code = extract_greenhouse_security_code(m["plain"], m["html"])
+                    if code:
+                        return code
+                if time.time() >= deadline:
+                    return None
+                time.sleep(poll_interval)
+        finally:
+            self.close()
 
     def fetch_workday_auth_link(
         self,
@@ -366,30 +434,34 @@ class EmailAuthResolver:
         timeout_seconds: int = 45,
         poll_interval: float = 4.0,
     ) -> str | None:
-        """Polls Gmail for a Workday candidate activation or password-reset HTTPS link."""
+        """Polls Gmail (reusing 1 persistent IMAP connection) for a Workday activation or reset link."""
         deadline = time.time() + max(1, timeout_seconds)
         clean_tenant = re.sub(r"[^a-z0-9]", "", (tenant_hint or "").lower())
         min_epoch = max(0.0, since_ts - 120.0) if since_ts > 0 else 0.0
 
         query = '(OR (FROM "otp.workday.com") (FROM "myworkday.com"))'
-        while True:
-            msgs = self._search_recent_messages(query, limit=10)
-            for m in msgs:
-                if min_epoch and m["epoch"] and m["epoch"] < min_epoch:
-                    continue
-                meta_norm = re.sub(r"[^a-z0-9]", "", f"{m['from']} {m['subject']}".lower())
-                if clean_tenant and clean_tenant[:5] not in meta_norm:
-                    # Also allow match inside extracted URL itself
+        try:
+            while True:
+                msgs = self._search_recent_messages(query, limit=10, keep_open=True)
+                for m in msgs:
+                    if min_epoch and m["epoch"] and m["epoch"] < min_epoch:
+                        continue
+                    meta_norm = re.sub(r"[^a-z0-9]", "", f"{m['from']} {m['subject']}".lower())
+                    if clean_tenant and clean_tenant[:5] not in meta_norm:
+                        url = extract_workday_auth_link(
+                            m["plain"], m["html"], link_kind=link_kind, tenant_hint=tenant_hint
+                        )
+                        if url and clean_tenant[:5] in re.sub(r"[^a-z0-9]", "", url.lower()):
+                            return url
+                        continue
                     url = extract_workday_auth_link(m["plain"], m["html"], link_kind=link_kind, tenant_hint=tenant_hint)
-                    if url and clean_tenant[:5] in re.sub(r"[^a-z0-9]", "", url.lower()):
+                    if url:
                         return url
-                    continue
-                url = extract_workday_auth_link(m["plain"], m["html"], link_kind=link_kind, tenant_hint=tenant_hint)
-                if url:
-                    return url
-            if time.time() >= deadline:
-                return None
-            time.sleep(poll_interval)
+                if time.time() >= deadline:
+                    return None
+                time.sleep(poll_interval)
+        finally:
+            self.close()
 
     def fetch_oracle_hcm_pin(
         self,
@@ -398,28 +470,31 @@ class EmailAuthResolver:
         timeout_seconds: int = 45,
         poll_interval: float = 4.0,
     ) -> str | None:
-        """Polls Gmail for an Oracle Cloud HCM 6-digit email verification PIN."""
+        """Polls Gmail (reusing 1 persistent IMAP connection) for an Oracle Cloud HCM 6-digit PIN."""
         deadline = time.time() + max(1, timeout_seconds)
         clean_co = re.sub(r"[^a-z0-9]", "", (company_hint or "").lower())
         min_epoch = max(0.0, since_ts - 120.0) if since_ts > 0 else 0.0
 
         query = '(OR (SUBJECT "Confirm Your Identity") (SUBJECT "Verification Code") (SUBJECT "Verify Your Email") (FROM "oraclecloud"))'
-        while True:
-            msgs = self._search_recent_messages(query, limit=8)
-            for m in msgs:
-                if min_epoch and m["epoch"] and m["epoch"] < min_epoch:
-                    continue
-                meta_norm = re.sub(r"[^a-z0-9]", "", f"{m['from']} {m['subject']} {m['plain'][:200]}".lower())
-                if (
-                    clean_co
-                    and clean_co[:4] not in meta_norm
-                    and "oracle" not in meta_norm
-                    and "identity" not in meta_norm
-                ):
-                    continue
-                pin = extract_oracle_hcm_pin(m["plain"], m["html"])
-                if pin:
-                    return pin
-            if time.time() >= deadline:
-                return None
-            time.sleep(poll_interval)
+        try:
+            while True:
+                msgs = self._search_recent_messages(query, limit=8, keep_open=True)
+                for m in msgs:
+                    if min_epoch and m["epoch"] and m["epoch"] < min_epoch:
+                        continue
+                    meta_norm = re.sub(r"[^a-z0-9]", "", f"{m['from']} {m['subject']} {m['plain'][:200]}".lower())
+                    if (
+                        clean_co
+                        and clean_co[:4] not in meta_norm
+                        and "oracle" not in meta_norm
+                        and "identity" not in meta_norm
+                    ):
+                        continue
+                    pin = extract_oracle_hcm_pin(m["plain"], m["html"])
+                    if pin:
+                        return pin
+                if time.time() >= deadline:
+                    return None
+                time.sleep(poll_interval)
+        finally:
+            self.close()

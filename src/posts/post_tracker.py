@@ -546,7 +546,7 @@ class LinkedInPostTracker:
             }
 
             # 6. Classify and enrich
-            processed = self.classifier.process_raw_post(raw_post)
+            processed = self.classifier.process_raw_post(raw_post, enforce_tier_gate=True)
             if not processed:
                 return None
 

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Applier | Command Center & Approval Gate</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/styles.css?v=2.2">
+    <link rel="stylesheet" href="/static/styles.css?v=2.3">
 </head>
 <body>
     <div class="app-container">
@@ -28,8 +28,13 @@
                     </button>
                 </nav>
             </div>
-            <div id="budget-banner" class="budget-badge" title="Daily Safety Rate Governor (Prevents Bot Flagging)">
-                🛡️ Daily Safety Cap: <span id="budget-used">0</span> / <span id="budget-max">200</span>
+            <div class="header-right">
+                <button id="sniper-status-pill" class="sniper-pill" onclick="openAvailabilityModal()" title="Tier-1 Sniper Mode & Dynamic Notice-Period / Serving-Notice Controls">
+                    🎯 <span id="sniper-mode-label">TIER-1 BALANCED</span> · <span id="sniper-avail-label">60d Notice</span>
+                </button>
+                <div id="budget-banner" class="budget-badge" title="Daily Safety Rate Governor (Prevents Bot Flagging)">
+                    🛡️ Daily Safety Cap: <span id="budget-used">0</span> / <span id="budget-max">200</span>
+                </div>
             </div>
         </header>
 
@@ -50,7 +55,9 @@
                             <div class="job-header-row">
                                 <div class="badge-cluster">
                                     <span id="job-source-badge" class="section-badge">Job Description</span>
+                                    <span id="job-tier-badge" class="tier-pill hidden"></span>
                                     <span id="job-dream-badge" class="dream-pill hidden">⭐ Dream Org</span>
+                                    <span id="job-sla-badge" class="sla-pill hidden"></span>
                                 </div>
                                 <span id="job-location-pill" class="location-pill">📍 Location</span>
                             </div>
@@ -670,8 +677,54 @@
                 </div>
             </div>
         </div>
+
+        <!-- Tier-1 Sniper & Dynamic Availability Control Modal -->
+        <div id="availability-modal" class="modal-overlay hidden" onclick="handleAvailabilityOverlayClick(event)">
+            <div class="modal-content availability-modal-box glass-panel" onclick="event.stopPropagation()">
+                <div class="modal-header">
+                    <div class="modal-title-box">
+                        <div class="modal-badge badge-dream-header" id="avail-modal-mode-badge">🎯 TIER-1 SNIPER & AVAILABILITY</div>
+                        <h3>Notice Period & Serving-Notice Control</h3>
+                        <div class="referral-subtitle">Saves to gitignored <code>data/profile/availability_override.json</code> (zero git conflicts)</div>
+                    </div>
+                    <button id="avail-modal-close" class="modal-close" onclick="closeAvailabilityModal()" title="Close">✕</button>
+                </div>
+                <div class="modal-body availability-modal-body">
+                    <div class="avail-summary-banner" id="avail-live-summary">Loading live Sniper & Availability config...</div>
+                    <div class="avail-form-grid">
+                        <label class="avail-field">
+                            <span>Employment Availability Status</span>
+                            <select id="avail-status-select" class="avail-input">
+                                <option value="employed_not_serving">Employed (Not Serving Notice)</option>
+                                <option value="serving_notice">Serving Notice Period (Auto-Countdown LWD)</option>
+                                <option value="immediate">Immediate Joiner (0 Days)</option>
+                            </select>
+                        </label>
+                        <label class="avail-field">
+                            <span>Last Working Day (LWD — YYYY-MM-DD)</span>
+                            <input id="avail-lwd-input" type="date" class="avail-input" />
+                        </label>
+                        <label class="avail-field">
+                            <span>Base Notice Days (when not serving)</span>
+                            <input id="avail-base-days-input" type="number" min="0" max="120" value="60" class="avail-input" />
+                        </label>
+                        <label class="avail-checkbox-row">
+                            <input id="avail-holding-offer-chk" type="checkbox" />
+                            <span>Holding Offer in Hand (boosts Naukri headline & recruiter/referral pitches)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary-sm" onclick="resetAvailabilityOverride()">↺ Reset to config.yaml</button>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary-sm" onclick="closeAvailabilityModal()">Cancel</button>
+                        <button class="btn btn-success-sm" onclick="saveAvailabilityOverride()">💾 Save Availability</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
-    <script src="/static/app.js?v=2.7"></script>
+    <script src="/static/app.js?v=2.8"></script>
 </body>
 </html>

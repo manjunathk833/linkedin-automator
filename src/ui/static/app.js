@@ -100,6 +100,7 @@ function showToast(message, type = 'success') {
 
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
+    fetchSniperConfig();
     fetchJobs();
 
     document.getElementById('btn-approve').addEventListener('click', approveJob);
@@ -281,6 +282,31 @@ function renderJob(index) {
     if (sourceEl) {
         sourceEl.innerText = badgeInfo.label;
         sourceEl.className = `section-badge ${badgeInfo.cssClass}`;
+    }
+
+    // Company Tier badge
+    const tierEl = document.getElementById('job-tier-badge');
+    if (tierEl) {
+        const tierBadge = formatCompanyTierBadge(job.company_tier);
+        if (tierBadge) {
+            tierEl.innerText = tierBadge.label;
+            tierEl.className = `tier-pill ${tierBadge.cssClass}`;
+        } else {
+            tierEl.className = 'tier-pill hidden';
+        }
+    }
+
+    // Referral SLA badge (48h Elite / 72h Fortress countdown or auto-release)
+    const slaEl = document.getElementById('job-sla-badge');
+    if (slaEl) {
+        const slaBadge = formatReferralSlaBadge(job.referral_sla);
+        if (slaBadge) {
+            slaEl.innerText = slaBadge.label;
+            slaEl.className = `sla-pill ${slaBadge.cssClass}`;
+            slaEl.title = slaBadge.title || '';
+        } else {
+            slaEl.className = 'sla-pill hidden';
+        }
     }
 
     // Dream Org / Fortress Top-30 FY-Unlock priority badge
@@ -667,29 +693,37 @@ function renderApprovedGrid(jobs) {
         card.id = `approved-card-${job.job_id}`;
 
         const badgeInfo = formatSourceBadge(job.source, job.application_type);
+        const tierBadge = formatCompanyTierBadge(job.company_tier);
+        const tierHtml = tierBadge ? `<span class="tier-pill ${tierBadge.cssClass}">${escapeAttrHtml(tierBadge.label)}</span>` : '';
+        const slaBadge = formatReferralSlaBadge(job.referral_sla);
+        const slaHtml = slaBadge
+            ? `<span class="sla-pill ${slaBadge.cssClass}" title="${escapeAttrHtml(slaBadge.title || '')}">${escapeAttrHtml(slaBadge.label)}</span>`
+            : '';
         const dreamHtml = job.is_dream_org ? '<span class="dream-pill">⭐ Dream Org</span>' : '';
 
         const keywordsHtml = (job.matched_keywords || []).slice(0, 4)
-            .map(k => `<span class="keyword-tag">${k}</span>`).join('');
+            .map(k => `<span class="keyword-tag">${escapeAttrHtml(k)}</span>`).join('');
 
         const referralBtnHtml = job.is_dream_org
-            ? `<button class="btn-referral" onclick="openReferralModal('${job.job_id}')" title="Generate targeted LinkedIn referral note for Engineering Manager">🤝 Referral Note</button>`
+            ? `<button class="btn-referral" onclick="openReferralModal('${escapeAttrHtml(job.job_id)}')" title="Generate targeted LinkedIn referral note for Engineering Manager">🤝 Referral Note</button>`
             : '';
 
         card.innerHTML = `
             <div>
                 <div class="card-top">
                     <div class="company-title">
-                        <h3>${job.company}</h3>
-                        <p>${job.title}</p>
+                        <h3>${escapeAttrHtml(job.company)}</h3>
+                        <p>${escapeAttrHtml(job.title)}</p>
                     </div>
                     <div class="badge-cluster">
+                        ${tierHtml}
+                        ${slaHtml}
                         ${dreamHtml}
-                        <span class="source-pill ${badgeInfo.cssClass}">${badgeInfo.label}</span>
+                        <span class="source-pill ${badgeInfo.cssClass}">${escapeAttrHtml(badgeInfo.label)}</span>
                     </div>
                 </div>
                 <div class="card-meta">
-                    <span>📍 ${job.location || 'Remote'}</span>
+                    <span>📍 ${escapeAttrHtml(job.location || 'Remote')}</span>
                     <span>📑 ATS PDF Ready</span>
                 </div>
                 <div class="tags-row">
@@ -2292,6 +2326,166 @@ async function dismissPost(postId) {
         }
     } catch (e) {
         showToast(`Failed to dismiss: ${e.message}`, 'error');
+    }
+}
+
+// --- Sprint B: Tier-1 Sniper Mode, Availability Override & Referral SLA Badges ---
+let cachedSniperConfig = null;
+
+function escapeAttrHtml(val) {
+    return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatCompanyTierBadge(tier) {
+    const t = String(tier || '').toUpperCase();
+    if (t === 'TIER_0_DREAM') return { label: '🏆 TIER-0 DREAM', cssClass: 'tier-0' };
+    if (t === 'TIER_1A_FORTRESS') return { label: '🏰 TIER-1A FORTRESS', cssClass: 'tier-1a' };
+    if (t === 'TIER_1B_PRODUCT_GCC') return { label: '💎 TIER-1B PRODUCT', cssClass: 'tier-1b' };
+    if (t === 'AI_SIGNAL_EXCEPTION') return { label: '🤖 AI QA SIGNAL', cssClass: 'tier-ai' };
+    if (t === 'TIER_2_BACKFILL') return { label: '🟡 TIER-2 BACKFILL', cssClass: 'tier-backfill' };
+    return null;
+}
+
+function formatReferralSlaBadge(sla) {
+    if (!sla || !sla.state) return null;
+    if (sla.state === 'ALREADY_REFERRED') {
+        return { label: '✅ REFERRED', cssClass: 'sla-referred', title: 'Referral submitted — do not double cold-apply' };
+    }
+    if (sla.state === 'SLA_EXPIRED_AUTO_RELEASED' || sla.sla_expired) {
+        return {
+            label: '🔓 SLA EXPIRED · COLD APPLY READY',
+            cssClass: 'sla-released',
+            title: sla.reason || 'Referral SLA expired — auto-graduated to cold apply'
+        };
+    }
+    const rem = Math.max(0, Math.round(Number(sla.remaining_hours || 0)));
+    return {
+        label: `⏳ REFERRAL HOLD · ${rem}h LEFT`,
+        cssClass: 'sla-hold',
+        title: sla.reason || `Held for peer/alumni referral (${rem}h remaining in SLA window)`
+    };
+}
+
+async function fetchSniperConfig() {
+    try {
+        const resp = await fetch('/api/config/sniper');
+        if (!resp.ok) return;
+        const data = await resp.json();
+        cachedSniperConfig = data;
+        const modeEl = document.getElementById('sniper-mode-label');
+        const availEl = document.getElementById('sniper-avail-label');
+        const pillEl = document.getElementById('sniper-status-pill');
+        if (modeEl && data.targeting) {
+            modeEl.innerText = String(data.targeting.mode || 'tier1_balanced').toUpperCase().replace(/_/g, '-');
+        }
+        if (availEl && data.availability) {
+            const av = data.availability;
+            if (av.is_immediate) {
+                availEl.innerText = av.holding_offer ? '🔥 Immediate · Offer' : '🔥 Immediate';
+            } else if (av.is_serving_notice) {
+                availEl.innerText = `🔥 Serving ${av.remaining_days}d${av.holding_offer ? ' · Offer' : ''}`;
+            } else {
+                availEl.innerText = `${av.remaining_days}d Notice`;
+            }
+            if (pillEl) {
+                pillEl.classList.toggle('serving-active', Boolean(av.is_serving_notice || av.is_immediate));
+            }
+        }
+    } catch (e) {
+        // Non-blocking header pill fetch
+    }
+}
+
+async function openAvailabilityModal() {
+    const modal = document.getElementById('availability-modal');
+    if (!modal) return;
+    await fetchSniperConfig();
+    if (cachedSniperConfig) {
+        const avCfg = cachedSniperConfig.availability_config || {};
+        const av = cachedSniperConfig.availability || {};
+        const tgt = cachedSniperConfig.targeting || {};
+        const rt = cachedSniperConfig.routing || {};
+        const statusSel = document.getElementById('avail-status-select');
+        const lwdInp = document.getElementById('avail-lwd-input');
+        const baseInp = document.getElementById('avail-base-days-input');
+        const offerChk = document.getElementById('avail-holding-offer-chk');
+        const sumEl = document.getElementById('avail-live-summary');
+        if (statusSel) statusSel.value = avCfg.status || 'employed_not_serving';
+        if (lwdInp) lwdInp.value = avCfg.last_working_day || '';
+        if (baseInp) baseInp.value = avCfg.base_notice_days ?? 60;
+        if (offerChk) offerChk.checked = Boolean(avCfg.holding_offer);
+        if (sumEl) {
+            sumEl.innerText = `Mode: ${tgt.mode} | Floor: ${tgt.min_daily_staging_floor}/day | `
+                + `SLA: ${rt.referral_sla_hours || 48}h Elite / ${rt.fortress_sla_hours || 72}h Fortress | `
+                + `Active Notice: ${av.notice_text} (${av.bucket_label})`;
+        }
+    }
+    modal.classList.remove('hidden');
+}
+
+function closeAvailabilityModal() {
+    const modal = document.getElementById('availability-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function handleAvailabilityOverlayClick(event) {
+    if (event.target && event.target.id === 'availability-modal') {
+        closeAvailabilityModal();
+    }
+}
+
+async function saveAvailabilityOverride() {
+    const statusSel = document.getElementById('avail-status-select');
+    const lwdInp = document.getElementById('avail-lwd-input');
+    const baseInp = document.getElementById('avail-base-days-input');
+    const offerChk = document.getElementById('avail-holding-offer-chk');
+    try {
+        const resp = await fetch('/api/config/availability', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                status: statusSel ? statusSel.value : 'employed_not_serving',
+                last_working_day: lwdInp && lwdInp.value ? lwdInp.value : null,
+                base_notice_days: baseInp ? Number(baseInp.value || 60) : 60,
+                holding_offer: Boolean(offerChk && offerChk.checked),
+                reset: false
+            })
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+            showToast(`Error: ${data.detail || 'Invalid availability payload'}`, 'reject');
+            return;
+        }
+        await fetchSniperConfig();
+        closeAvailabilityModal();
+        showToast(`Availability updated: ${data.availability?.notice_text || 'Saved'}`, 'success');
+    } catch (e) {
+        showToast(`Failed to save availability: ${e.message}`, 'reject');
+    }
+}
+
+async function resetAvailabilityOverride() {
+    try {
+        const resp = await fetch('/api/config/availability', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reset: true })
+        });
+        if (resp.ok) {
+            await fetchSniperConfig();
+            closeAvailabilityModal();
+            showToast('Availability reset to config.yaml defaults', 'success');
+        } else {
+            const errData = await resp.json().catch(() => ({}));
+            showToast(`Reset failed: ${errData.detail || resp.status}`, 'reject');
+        }
+    } catch (e) {
+        showToast(`Reset failed: ${e.message}`, 'reject');
     }
 }
 

@@ -321,18 +321,54 @@ class UniversalBatchFormFiller:
         if edu and re.search(r"\b(gpa|cgpa|grade|percentage)\b", combined_key):
             return edu.gpa
 
-        # 5. Notice Period (Strictly 60 Days per locked ground truth)
+        # 5. Dynamic Notice Period, Serving Notice, LWD & Offer Status (Sprint A)
+        if re.search(
+            r"\b(are\s*you\s*currently\s*serving|serving\s*(?:your\s*)?notice|on\s*notice\s*period)\b",
+            combined_key,
+        ):
+            avail = self.master_data.get_effective_availability()
+            return "Yes" if avail.is_serving_notice else "No"
+
+        if re.search(
+            r"\b(hold(?:ing)?\s*(?:any\s*)?(?:other\s*)?offer|have\s*(?:any\s*)?offer\s*in\s*hand|competing\s*offer)\b",
+            combined_key,
+        ):
+            avail = self.master_data.get_effective_availability()
+            return "Yes" if avail.holding_offer else "No"
+
+        if re.search(
+            r"\b(last\s*working\s*day|lwd|earliest\s*start\s*date|date\s*available|available\s*to\s*start|start\s*date)\b",
+            combined_key,
+        ):
+            avail = self.master_data.get_effective_availability()
+            if avail.last_working_day_iso:
+                if "dd/mm/yyyy" in combined_key:
+                    return avail.format_lwd("DD/MM/YYYY")
+                if "mm/dd/yyyy" in combined_key:
+                    return avail.format_lwd("MM/DD/YYYY")
+                return avail.last_working_day_iso
+            if options:
+                for pref in avail.dropdown_preferences:
+                    pl = pref.lower()
+                    for opt in options:
+                        if pl in opt.lower():
+                            return opt
+            return avail.notice_text
+
         if re.search(
             r"\b(notice\s*period|days\s*to\s*join|how\s*soon\s*can\s*you\s*join|joining\s*time|availability)\b",
             combined_key,
         ):
+            avail = self.master_data.get_effective_availability()
             if options:
-                for opt in options:
-                    if "60" in opt or "2 month" in opt.lower() or "two month" in opt.lower():
-                        return opt
+                for pref in avail.dropdown_preferences:
+                    pl = pref.lower()
+                    for opt in options:
+                        if pl in opt.lower():
+                            return opt
             if ftype in ("number", "numeric") or "in days" in combined_key:
-                return str(legal.notice_period_days)
-            return legal.notice_period_text
+                return avail.notice_days_numeric
+            return avail.notice_text
 
         # 6. Compensation (Current = 17 LPA / 17,00,000 INR; Expected = 27 LPA / 27,00,000 INR)
         if re.search(

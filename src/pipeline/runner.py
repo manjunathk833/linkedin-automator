@@ -69,7 +69,9 @@ class JobSearchPipelineRunner:
                 ats_max_age = float(discovery_cfg.get("ats_max_age_days", 3.0))
                 listings = []
                 if target_source in ["all", "ats", "trio"] and not skip_static_ats:
-                    ats_listings = await coordinator.ingest_all_sources(filter_sdet=True, max_age_days=ats_max_age)
+                    ats_listings = await coordinator.ingest_all_sources(
+                        filter_sdet=True, max_age_days=ats_max_age, enforce_tier_gate=True
+                    )
                     listings.extend(ats_listings)
                 elif skip_static_ats:
                     print(
@@ -243,7 +245,7 @@ class JobSearchPipelineRunner:
         try:
             from src.ingestion.ci_sync import CISyncIngestor
 
-            sync_res = CISyncIngestor(use_ai=False).sync_latest_drops(fetch_remote=True)
+            sync_res = CISyncIngestor(use_ai=False).sync_latest_drops(fetch_remote=True, enforce_tier_gate=True)
             if sync_res.get("ingested_count", 0) > 0:
                 print(f"📥 Auto-onboarded {sync_res['ingested_count']} fresh CI drop(s) into pending_queue/!")
         except Exception:

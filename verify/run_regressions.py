@@ -127,6 +127,9 @@ TIER_1_CORE = [
     "119_test_experience_yoe_guardrail.py",
     "120_test_referral_outreach_grounding.py",
     "121_test_email_auth_resolver_and_stale_pruner.py",
+    "122_test_tier1_sniper_config_and_dynamic_notice.py",
+    "123_test_referral_auto_sla_and_outreach_hardening.py",
+    "124_test_sprint_c_ats_repairs_and_apply_turbo.py",
 ]
 
 
@@ -217,8 +220,10 @@ SERIALIZED_STATEFUL_GATES = {
     "62_test_user_driven_applied_and_approved_purge.py",
     "63_test_unified_job_search.py",
     "64_test_source_badge_accuracy.py",
+    "70_test_session_and_email_reporter.py",
     "80_test_submission_verifier_and_guardrails.py",
     "81_test_stealth_browser_cdp_reuse.py",
+    "84_test_sprint7_hirist_instahyre_and_naukri.py",
     "107_test_mark_applied_force_override.py",
 }
 

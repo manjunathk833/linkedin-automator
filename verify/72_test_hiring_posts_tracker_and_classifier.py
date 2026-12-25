@@ -200,12 +200,16 @@ def test_outreach_composer_limits_and_personas():
     assert "expanding your SDET team at Okta" in note_lead
     print(f"   ✅ Leader connection note generated ({len(note_lead)}/300 chars)")
 
-    # InMail pitch
+    # InMail pitch (strictly grounded — zero learning_roadmap tools like WireMock/Pact/TypeScript)
+    from src.tailor.referral_generator import validate_referral_outreach_text
+
     inmail = composer.generate_inmail_pitch(leader_post)
     assert len(inmail) <= 1000, f"InMail pitch exceeded 1000 chars: {len(inmail)}"
     assert "Playwright" in inmail
-    assert "WireMock" in inmail
-    print(f"   ✅ InMail pitch generated ({len(inmail)}/1000 chars)")
+    assert "REST Assured" in inmail
+    ok_inmail, violations = validate_referral_outreach_text(inmail)
+    assert ok_inmail, f"Post InMail failed grounding guardrail: {violations}"
+    print(f"   ✅ Grounded InMail pitch generated ({len(inmail)}/1000 chars)")
 
     # Email draft
     email = composer.generate_email_draft(leader_post, "siddharth@okta.com")

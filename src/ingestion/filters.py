@@ -769,3 +769,273 @@ def is_linkedin_posting_fresh_and_unsaturated(
         return False, "reposted_and_saturated_over_100_applicants"
 
     return True, "fresh"
+
+
+# =============================================================================
+# SPRINT A: 4-TIER COMPANY TAXONOMY & PRE-GEMINI COMPANY TIER GATE
+# =============================================================================
+
+# Hard-blocked IT services, Big4 consulting, staffing/bodyshops, and low-ROI aggregators.
+# Always blocked in Tier-1 / denylist modes even when AI keywords appear in the JD.
+DENY_SERVICES_STAFFING_REGEX = re.compile(
+    r"\b(?:"
+    r"tcs|tata\s*consultancy|infosys|wipro|hcl\s*(?:tech|technologies)?\b|cognizant|accenture|"
+    r"capgemini|dxc|ntt\s*data|kyndryl|deloitte|ey\b|ernst\s*&\s*young|kpmg|pwc|pricewaterhouse|"
+    r"tech\s*mahindra|ltimindtree|lti\b|mindtree|ust\b|cgi\b|virtusa|epam|endava|brillio|"
+    r"publicis\s*sapient|persistent\s*systems?|mphasis|hexaware|zensar|coforge|birlasoft|"
+    r"sonata\s*software|cyient|l&t\s*tech|concentrix|genpact|wns\b|exl\b|teleperformance|"
+    r"jobgether|turing\b|bairesdev|uplers|recro|flexiple|quess|acl\s*digital|whitecrow|randstad|"
+    r"teamlease|adecco|kelly\s*services|manpower|robert\s*half|apex\s*it|baker\s*tilly|"
+    r"synechron|nagarro|globallogic|thoughtworks|xoriant|cigniti|qualitest|quali\s*test|"
+    r"trigent|happiest\s*minds|valuelabs|value\s*labs|tata\s*elxsi|crossover|proxify|"
+    r"itjobnotify|hirequotient|talent500|capco|slalom|mastech|collabera|teksystems|"
+    r"tek\s*systems|kforce|insight\s*global|centric\s*consulting|yash\s*technologies|"
+    r"donyati|ravh-it|staffing\s+solutions|recruiting\s+agency"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Tier 0: MAANG, Frontier AI Labs, and Elite High-Comp Cloud / Security / Fintech Product Leaders
+TIER_0_DREAM_REGEX = re.compile(
+    r"\b(?:"
+    r"google|amazon|apple|microsoft|meta(?!\s*(?:data|morph|verse))|netflix|stripe|databricks|"
+    r"snowflake|confluent|rubrik|palo\s*alto\s*networks|crowdstrike|atlassian|uber|airbnb|"
+    r"linkedin|nvidia|openai|anthropic|glean|rippling|cloudflare|datadog|coinbase|"
+    r"de\s*shaw|d\.e\.\s*shaw|waymo|scale\s*ai"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Tier 1A: Top-35+ Fortress GCCs & Global Tier-1 Enterprise Software / Semiconductor / Security Leaders
+TIER_1A_FORTRESS_REGEX = re.compile(
+    r"\b(?:"
+    r"zscaler|okta|cohesity|servicenow|salesforce|adobe|intuit|paypal|visa|mastercard|"
+    r"goldman\s*sachs|jpmorgan|jp\s*morgan|morgan\s*stanley|walmart|target(?!\s*(?:market|recruiting))|"
+    r"cisco|arista|qualcomm|amd\b|broadcom|mathworks|netapp|pure\s*storage|everpure|"
+    r"nutanix|elastic|mongodb|gitlab|twilio|autodesk|sap(?!\s*ient)\b|oracle|synopsys|"
+    r"cadence|arm(?!\s*(?:y|or|ed))\b|akamai|splunk|ge\s*healthcare|philips|"
+    r"siemens\s*healthineers|juniper|docusign|workday|shopify|block(?!\s*chain)\b|"
+    r"square(?!\s*(?:space|yards))|robinhood|palantir|plaid|hashicorp|check\s*point|fortinet|"
+    r"sentinelone|dynatrace|new\s*relic|pagerduty|texas\s*instruments"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# Tier 1B: Bengaluru Product Unicorns, High-Signal AI/DevTools Orgs & Quality Product GCCs
+# Preserves 100% interview recall (OneTrust, Amadeus, Swiggy, CRED, Razorpay, Postman, etc.)
+# and includes Gate 83 required AI/GCC targets.
+TIER_1B_PRODUCT_GCC_REGEX = re.compile(
+    r"\b(?:"
+    r"swiggy|cred\b|razorpay|phonepe|flipkart|meesho|browserstack|postman|harness|tekion|"
+    r"sprinklr|thoughtspot|freshworks|zeta\b|groww|zepto|deel\b|grammarly|canva|spotify|"
+    r"doordash|instacart|figma|notion|vercel|supabase|linear|cursor|perplexity|mistral|"
+    r"cohere(?!\s+health)|hugging\s*face|huggingface|hubspot|zendesk|dropbox|"
+    r"box(?!\s*(?:ing|er))\b|slack|zoom\b|samsara|toast|brex|ramp|gusto|chime|affirm|"
+    r"klarna|revolut|wise\b|adyen|n26|zomato|dream11|myntra|nykaa|urban\s*company|"
+    r"docker|retool|airtable|zapier|hotstar|inmobi|pinterest|reddit|discord|roblox|unity|"
+    r"miro|intercom|amplitude|mixpanel|sentry|launchdarkly|temporal|cockroach|clickhouse|"
+    r"pinecone|weights\s*&\s*biases|modal|mercor|alignerr|langchain|arize\s*ai|posthog|"
+    r"ping\s*identity|amadeus|onetrust|rakuten|siemens|veeam|genesys|mcafee|"
+    r"zebra\s*technologies|elsevier|prudential|fidelity|black\s*duck|solventum|dexcom|"
+    r"amgen|illumina|alcon|nxp|micron|thomson\s*reuters|lseg|london\s*stock|citi\b|"
+    r"barclays|bny\s*mellon|wells\s*fargo|american\s*express|amex|hsbc|standard\s*chartered|"
+    r"mufg|bosch|hp\s*inc|hewlett\s*packard|hpe\b|danaher|thermo\s*fisher|honeywell|"
+    r"ge\s*vernova|volvo|mercedes|bmw|schneider|abb\b|ericsson|nokia|motorola|samsung|"
+    r"sony|lg\s*soft|dell\b|ibm\b|red\s*hat|suse|canonical|cloudera|teradata|informatica|"
+    r"veeva|citrix|vmware|chargebee|clevertap|moengage|gupshup|druva|icertis|amagi|"
+    r"innovaccer|darwinbox|highradius|hasura|lambdatest|penguin\s*solutions|sprinto|highlevel|"
+    r"experian|equifax|transunion|fiserv|chubb|allianz|swiss\s*re|natwest|ubs|"
+    r"deutsche\s*bank|societe\s*generale|bnp\s*paribas|state\s*street|northern\s*trust|"
+    r"nasdaq|factset|bloomberg|s&p\s*global|moody|morningstar|verisk|wolters\s*kluwer"
+    r")\b",
+    re.IGNORECASE,
+)
+
+# High-signal AI QA / LLM Evaluation keywords that qualify unlisted non-denied orgs
+HIGH_SIGNAL_AI_QA_REGEX = re.compile(
+    r"\b(?:"
+    r"llm\s*eval(?:uation)?|ai\s*qa|genai\s*qa|agentic\s*(?:ai|qa|test(?:ing)?)|"
+    r"ai\s*quality\s*engineer|ai\s*test\s*engineer|evaluation\s*engineer|"
+    r"ai\s*red\s*team|ml\s*quality|llm\s*testing|ai\s*evaluation|"
+    r"ai\s*automation\s*architect|genai\s*test(?:ing)?|rag\s*eval(?:uation)?"
+    r")\b",
+    re.IGNORECASE,
+)
+
+AI_EVAL_PLATFORM_SLUGS = {"mercor", "alignerr"}
+
+
+def is_denied_services_or_staffing(company_name: str, extra_denylist: list[str] | None = None) -> bool:
+    """Returns True if the company matches IT services, Big4 consulting, staffing, or job-board spam."""
+    name = (company_name or "").strip()
+    if not name:
+        return False
+    if DENY_SERVICES_STAFFING_REGEX.search(name):
+        return True
+    if extra_denylist:
+        nl = name.lower()
+        for tok in extra_denylist:
+            t = str(tok or "").strip().lower()
+            if t and re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", nl):
+                return True
+    return False
+
+
+def classify_company_tier(
+    company_name: str,
+    ats_provider: str = "",
+    slug: str = "",
+    extra_allowlist: list[str] | None = None,
+    extra_denylist: list[str] | None = None,
+) -> tuple[str, str]:
+    """
+    Classifies any organization into ``(tier, org_category)``:
+      - ``("DENY_AGGREGATOR", "aggregator")``
+      - ``("DENY_SERVICES_STAFFING", "services_staffing")``
+      - ``("TIER_0_DREAM", "dream_maang_ai")``
+      - ``("TIER_1A_FORTRESS", "fortress_gcc")``
+      - ``("TIER_1B_PRODUCT_GCC", "product_unicorn" | "ai_eval")``
+      - ``("TIER_2_MID", "mid_tier")``
+    """
+    prov = (ats_provider or "").strip().lower()
+    sl = (slug or "").strip().lower()
+    name = (company_name or "").strip()
+
+    if prov == "global_remote":
+        if sl in AI_EVAL_PLATFORM_SLUGS:
+            return "TIER_1B_PRODUCT_GCC", "ai_eval"
+        return "DENY_AGGREGATOR", "aggregator"
+
+    if is_denied_services_or_staffing(name, extra_denylist=extra_denylist):
+        return "DENY_SERVICES_STAFFING", "services_staffing"
+
+    if extra_allowlist:
+        nl = name.lower()
+        for tok in extra_allowlist:
+            t = str(tok or "").strip().lower()
+            if t and re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", nl):
+                return "TIER_1B_PRODUCT_GCC", "product_unicorn"
+
+    if TIER_0_DREAM_REGEX.search(name):
+        return "TIER_0_DREAM", "dream_maang_ai"
+    if TIER_1A_FORTRESS_REGEX.search(name):
+        return "TIER_1A_FORTRESS", "fortress_gcc"
+    if TIER_1B_PRODUCT_GCC_REGEX.search(name):
+        return "TIER_1B_PRODUCT_GCC", "product_unicorn"
+    return "TIER_2_MID", "mid_tier"
+
+
+def evaluate_company_tier_gate(
+    company_name: str,
+    title: str = "",
+    description: str = "",
+    ats_provider: str = "",
+    slug: str = "",
+    targeting_cfg: Any = None,
+) -> dict[str, Any]:
+    """
+    Unified Pre-Gemini Company Tier Gate across all 4 discovery tracks & Cloud CI.
+    Returns:
+      ``{"allowed": bool, "tier": str, "org_category": str, "reason": str, "is_ai_exception": bool}``
+    """
+    if targeting_cfg is None:
+        from src.config import load_app_config
+
+        targeting_cfg = load_app_config().targeting
+
+    mode = (getattr(targeting_cfg, "mode", "tier1_balanced") or "tier1_balanced").strip().lower()
+    extra_allow = list(getattr(targeting_cfg, "extra_company_allowlist", []) or [])
+    extra_deny = list(getattr(targeting_cfg, "extra_company_denylist", []) or [])
+    allow_ai_unknown = bool(getattr(targeting_cfg, "allow_high_signal_ai_qa_unknown_orgs", True))
+    enable_aggs = bool(getattr(targeting_cfg, "enable_global_remote_aggregators", False))
+    enable_ai_eval = bool(getattr(targeting_cfg, "enable_ai_eval_platforms", True))
+
+    tier, cat = classify_company_tier(
+        company_name=company_name,
+        ats_provider=ats_provider,
+        slug=slug,
+        extra_allowlist=extra_allow,
+        extra_denylist=extra_deny,
+    )
+
+    if mode == "broad":
+        return {"allowed": True, "tier": tier, "org_category": cat, "reason": "broad_mode", "is_ai_exception": False}
+
+    # Global remote aggregators & AI eval platforms
+    if tier == "DENY_AGGREGATOR":
+        if enable_aggs:
+            return {
+                "allowed": True,
+                "tier": tier,
+                "org_category": cat,
+                "reason": "aggregators_enabled",
+                "is_ai_exception": False,
+            }
+        return {
+            "allowed": False,
+            "tier": tier,
+            "org_category": cat,
+            "reason": "denied_aggregator",
+            "is_ai_exception": False,
+        }
+    if cat == "ai_eval" and not enable_ai_eval:
+        return {
+            "allowed": False,
+            "tier": tier,
+            "org_category": cat,
+            "reason": "ai_eval_disabled",
+            "is_ai_exception": False,
+        }
+
+    # Hard block IT services, Big4 consulting, staffing, and spam (even if JD mentions AI)
+    if tier == "DENY_SERVICES_STAFFING":
+        return {
+            "allowed": False,
+            "tier": tier,
+            "org_category": cat,
+            "reason": f"denied_services_or_staffing:{company_name}",
+            "is_ai_exception": False,
+        }
+
+    if mode == "denylist_ranked":
+        return {
+            "allowed": True,
+            "tier": tier,
+            "org_category": cat,
+            "reason": f"passed_denylist:{tier}",
+            "is_ai_exception": False,
+        }
+
+    allowed_tiers = (
+        targeting_cfg.effective_allowed_tiers()
+        if hasattr(targeting_cfg, "effective_allowed_tiers")
+        else {"TIER_0_DREAM", "TIER_1A_FORTRESS", "TIER_1B_PRODUCT_GCC"}
+    )
+    if tier in allowed_tiers:
+        return {
+            "allowed": True,
+            "tier": tier,
+            "org_category": cat,
+            "reason": f"tier_match:{tier}",
+            "is_ai_exception": False,
+        }
+
+    # High-signal AI QA / LLM Evaluation exception for non-denied unlisted product startups
+    if allow_ai_unknown:
+        probe_text = f"{title or ''} {(description or '')[:800]}"
+        if HIGH_SIGNAL_AI_QA_REGEX.search(probe_text):
+            return {
+                "allowed": True,
+                "tier": "AI_SIGNAL_EXCEPTION",
+                "org_category": "ai_startup",
+                "reason": "high_signal_ai_qa_exception",
+                "is_ai_exception": True,
+            }
+
+    return {
+        "allowed": False,
+        "tier": tier,
+        "org_category": cat,
+        "reason": f"below_tier_threshold:{tier}_in_{mode}",
+        "is_ai_exception": False,
+    }

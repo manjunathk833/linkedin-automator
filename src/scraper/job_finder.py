@@ -42,21 +42,16 @@ class LinkedInJobFinder:
         self.channel_yield[surface] = self.channel_yield.get(surface, 0) + int(count)
 
     def load_processed_jobs(self) -> dict[str, Any]:
-        """Loads master deduplication index from data/processed_jobs.json."""
-        os.makedirs(os.path.dirname(self.db_file), exist_ok=True)
-        if not os.path.exists(self.db_file):
-            return {"job_ids": {}, "composite_hashes": {}}
-        try:
-            with open(self.db_file, "r") as f:
-                return json.load(f)
-        except Exception:
-            return {"job_ids": {}, "composite_hashes": {}}
+        """Loads master deduplication index safely via shared atomic/lock helper."""
+        from src.ingestion.ats_discovery import load_processed_jobs_safe
+
+        return load_processed_jobs_safe(self.db_file)
 
     def save_processed_jobs(self, data: dict[str, Any]):
-        """Saves master deduplication index back to disk."""
-        os.makedirs(os.path.dirname(self.db_file), exist_ok=True)
-        with open(self.db_file, "w") as f:
-            json.dump(data, f, indent=2)
+        """Atomically writes master deduplication index via temp-file + os.replace() + flock."""
+        from src.ingestion.ats_discovery import save_processed_jobs_atomic
+
+        save_processed_jobs_atomic(self.db_file, data)
 
     def generate_composite_hash(self, company: str, title: str) -> str:
         """Generates a composite hash md5(company_title) for reposted duplicate detection."""
@@ -1033,7 +1028,40 @@ class LinkedInJobFinder:
                     )
                     return None
 
-            # 5c. Pre-Tailoring Experience Ceiling & Jurisdiction Gate (<1ms before calling Gemini)
+            # 5c. Pre-Tailoring Experience Ceiling, CompanyTierGate & Jurisdiction Gate (<1ms before calling Gemini)
+            company_tier: str | None = None
+            if getattr(self, "_enforce_tier_gate", False):
+                from src.ingestion.filters import evaluate_company_tier_gate
+
+                gate = evaluate_company_tier_gate(
+                    company_name=company,
+                    title=title,
+                    description=desc_text,
+                )
+                company_tier = gate["tier"]
+                if not gate["allowed"]:
+                    # Anti-starvation safeguard: retain non-denied TIER_2_MID candidates in memory if floor not met
+                    if gate["tier"] == "TIER_2_MID" and getattr(self, "_tier2_backfill_budget", 0) > len(
+                        getattr(self, "_tier2_backfill_pool", [])
+                    ):
+                        self._tier2_backfill_pool.append(
+                            {
+                                "job_id": job_id,
+                                "title": title,
+                                "company": company,
+                                "location": loc,
+                                "description": desc_text,
+                                "raw_meta_and_desc": raw_meta_and_desc,
+                                "url": f"https://www.linkedin.com/jobs/view/{job_id}/",
+                                "tier": "TIER_2_BACKFILL",
+                            }
+                        )
+                    print(
+                        f"⏭️  Skipping non-Tier-1 LinkedIn job pre-Gemini ({gate['reason']}): {title} @ {company} (ID: {job_id})"
+                    )
+                    self.mark_job_processed(job_id, company, title, status="FILTERED_OUT")
+                    return None
+
             is_elig, elig_reason = self._get_pre_filter().evaluate_pre_tailoring_eligibility(
                 title=title, location=loc, requirements=desc_text
             )
@@ -1099,6 +1127,7 @@ class LinkedInJobFinder:
                 "discovery_channel": resolved_channel,
                 "url": job_url,
                 "job_url": job_url,
+                "company_tier": company_tier,
                 "is_dream_org": is_dream,
                 "is_usd_eor_remote": is_usd_remote,
                 "application_type": application_type,
@@ -1137,24 +1166,47 @@ class LinkedInJobFinder:
         and Step 4 (Similar Jobs Sidebar) in a SINGLE persistent Chrome session in one fell swoop!
         """
         discovery_config = discovery_config or {}
+        from src.config import load_app_config
+
+        app_cfg = load_app_config()
         max_pages = discovery_config.get("max_pages_per_search", 3)
         max_rec_pages = discovery_config.get("max_recommended_pages", 5)
         rec_collections = discovery_config.get(
             "recommendation_collections", ["recommended", "top-applicant", "still-hiring"]
         )
         sort_by_default = discovery_config.get("sort_by", "relevance")
-        enable_rec = discovery_config.get("enable_recommended_feed", True)
+        # Targeting overrides take runtime precedence in Tier-1 modes while preserving legacy discovery.* keys
+        enable_rec = bool(
+            discovery_config.get("enable_recommended_feed", True) and app_cfg.effective_enable_recommended_feed()
+        )
         enable_posts = discovery_config.get("enable_recruiter_posts", True)
-        enable_similar = bool(discovery_config.get("enable_similar_jobs", True))
+        enable_similar = bool(
+            discovery_config.get("enable_similar_jobs", True) and app_cfg.effective_enable_similar_jobs()
+        )
         enable_sniper = bool(discovery_config.get("enable_sniper_fresh_drops", True))
         sniper_time_posted = discovery_config.get("sniper_time_posted", "past_24h")
         sniper_sort_by = discovery_config.get("sniper_sort_by", "date")
         enable_company_pages = bool(discovery_config.get("enable_target_company_pages", True))
-        company_slugs = discovery_config.get(
-            "target_company_slugs",
-            ["swiggy-in", "dunzo-in", "cred-club", "flipkart", "postman-platform", "browserstack"],
-        )
+        # Audit H1 fix: in Tier-1 modes, always prefer rotated targeting.priority_company_slugs over legacy
+        # discovery.target_company_slugs forwarded from config.yaml unless an explicit override list was passed.
+        if (
+            app_cfg.targeting.mode in ("tier1_balanced", "tier1_strict")
+            and app_cfg.targeting.priority_company_slugs
+            and not discovery_config.get("override_company_slugs")
+        ):
+            company_slugs = app_cfg.get_rotated_company_slugs()
+        else:
+            raw_slugs = list(
+                discovery_config.get("override_company_slugs")
+                or discovery_config.get("target_company_slugs")
+                or app_cfg.get_rotated_company_slugs()
+            )
+            cap = max(1, int(app_cfg.targeting.max_company_pages_per_run or 15))
+            company_slugs = raw_slugs[:cap] if len(raw_slugs) > cap else raw_slugs
         is_headless = bool(discovery_config.get("headless", False))
+        self._enforce_tier_gate = bool(discovery_config.get("enforce_tier_gate", app_cfg.targeting.mode != "broad"))
+        self._tier2_backfill_budget = int(app_cfg.targeting.min_daily_staging_floor or 0)
+        self._tier2_backfill_pool: list[dict[str, Any]] = []
 
         self.channel_yield = {}
         all_jobs = []
@@ -1362,14 +1414,69 @@ class LinkedInJobFinder:
                 all_jobs.extend(sim_jobs)
 
             # -------------------------------------------------------------
-            # ZERO-YIELD VERDICT ON AUTH-ONLY SURFACES
+            # STEP 4B: ANTI-STARVATION TIER-2 PRODUCT BACKFILL FLOOR
             # -------------------------------------------------------------
-            if max_pages == 0 and not enable_rec and not enable_company_pages and not enable_posts:
-                auth_surfaces = ("sniper_fresh_24h",)
-            else:
-                auth_surfaces = tuple(
-                    ["jobs_hub", "company_pages", "recruiter_posts"] + [f"collection:{c}" for c in rec_collections]
-                )
+            if (
+                getattr(self, "_enforce_tier_gate", False)
+                and getattr(self, "_tier2_backfill_budget", 0) > len(all_jobs)
+                and getattr(self, "_tier2_backfill_pool", None)
+            ):
+                needed = self._tier2_backfill_budget - len(all_jobs)
+                backfilled = 0
+                for cand in self._tier2_backfill_pool:
+                    if backfilled >= needed:
+                        break
+                    is_elig, _ = self._get_pre_filter().evaluate_pre_tailoring_eligibility(
+                        title=cand["title"], location=cand["location"], requirements=cand["description"]
+                    )
+                    if not is_elig:
+                        continue
+                    bf_job = {
+                        "job_id": cand["job_id"],
+                        "source": "linkedin",
+                        "discovery_track": "TRACK_2_LINKEDIN",
+                        "discovery_channel": "anti_starvation_backfill",
+                        "url": cand["url"],
+                        "job_url": cand["url"],
+                        "company_tier": "TIER_2_BACKFILL",
+                        "is_dream_org": False,
+                        "application_type": "LINKEDIN_EXTERNAL",
+                        "job_details": {
+                            "title": cand["title"],
+                            "company": cand["company"],
+                            "location": cand["location"],
+                            "job_url": cand["url"],
+                            "requirements": cand["description"][:3000],
+                        },
+                    }
+                    try:
+                        tailored_bf = self.tailorer.tailor_job_payload(bf_job)
+                        self.save_job_to_queue(tailored_bf)
+                        self.mark_job_processed(cand["job_id"], cand["company"], cand["title"], status="PENDING")
+                        all_jobs.append(tailored_bf)
+                        backfilled += 1
+                    except Exception as bf_err:
+                        print(f"⚠️ Anti-starvation backfill warning ({cand.get('company', '')}): {bf_err}")
+                if backfilled:
+                    print(
+                        f"🛡️ Anti-starvation floor ({self._tier2_backfill_budget}/run): "
+                        f"backfilled {backfilled} non-denied TIER_2_BACKFILL role(s)."
+                    )
+
+            # -------------------------------------------------------------
+            # ZERO-YIELD VERDICT ON ENABLED AUTH-ONLY SURFACES (H4 Mitigation)
+            # -------------------------------------------------------------
+            enabled_auth_surfaces: list[str] = []
+            if enable_rec:
+                enabled_auth_surfaces.append("jobs_hub")
+                enabled_auth_surfaces.extend([f"collection:{c}" for c in rec_collections])
+            if enable_company_pages and company_slugs:
+                enabled_auth_surfaces.append("company_pages")
+            if enable_posts:
+                enabled_auth_surfaces.append("recruiter_posts")
+            if not enabled_auth_surfaces:
+                enabled_auth_surfaces = ["sniper_fresh_24h", "search"] if max_pages > 0 else ["sniper_fresh_24h"]
+            auth_surfaces = tuple(enabled_auth_surfaces)
             self.last_yield_verdict = summarize_yield(self.channel_yield, auth_surfaces)
             if self.last_yield_verdict == "ZERO_YIELD_SUSPECT":
                 print(f"⚠️ ZERO-YIELD SUSPECT: All auth-only LinkedIn surfaces returned 0 cards ({self.channel_yield}).")

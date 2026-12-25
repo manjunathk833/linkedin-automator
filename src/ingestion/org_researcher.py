@@ -268,14 +268,22 @@ class OrgResearcher:
         company_name: str = "",
         is_dream_org: bool = False,
         save: bool = True,
+        respect_config: bool = False,
     ) -> TargetCompany | None:
         """
         Deterministically extracts ATS provider, slug, site, and datacenter from any discovered
         career URL (e.g. from LinkedIn External Pivot or Hiring Posts) and banks it into
         `target_companies.json` if not already tracked.
+        When `respect_config=True`, honors `targeting.auto_bank_discovered_ats` from `config.yaml`
+        so random visited ATS URLs do not pollute `target_companies.json` in Tier-1 modes.
         """
         if not url or not isinstance(url, str):
             return None
+        if respect_config and save:
+            from src.config import load_app_config
+
+            if not load_app_config().targeting.auto_bank_discovered_ats:
+                return None
         clean_url = url.strip()
 
         provider: str | None = None
