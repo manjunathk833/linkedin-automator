@@ -44,7 +44,10 @@ def log_llm_request(
 
 class TailoredBulletsResponse(BaseModel):
     tailored_bullets: list[str] = Field(
-        description="List of 3-4 STAR-formatted customized experience bullet points matching the job description."
+        description=(
+            "List of STAR-formatted customized experience bullet points matching the job description: "
+            "5-6 strong weighted bullets for flagship current role (Value Labs), 3 bullets for prior roles."
+        )
     )
 
 

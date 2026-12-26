@@ -94,6 +94,35 @@ def extract_pdfs_pdfkit(paths: list[str]) -> list[dict]:
     return json.loads(proc.stdout)
 
 
+def _load_flagship_proof_anchors() -> tuple[int, list[str]]:
+    """Dynamically derives expected ValueLabs density & key staff-level anchors from resume_profile.json."""
+    prof_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "resume_profile.json")
+    if not os.path.exists(prof_path):
+        return 1100, []
+    try:
+        with open(prof_path, encoding="utf-8") as fp:
+            exps = json.load(fp).get("experience_history") or []
+        if not exps:
+            return 1100, []
+        vl_text = " ".join(exps[0].get("achievements") or [])
+        vl_low = vl_text.lower()
+        anchors = [
+            tok
+            for tok in (
+                "bugbot v2",
+                "stlc agentic toolkit",
+                "kong ai gateway",
+                "472 offline pytest",
+                "mosaic automation framework",
+            )
+            if tok in vl_low
+        ]
+        min_chars = max(1100, int(len(vl_text) * 0.90)) if anchors else 1100
+        return min_chars, anchors
+    except Exception:
+        return 1100, []
+
+
 def audit_pdf_record(rec: dict) -> list[str]:
     issues: list[str] = []
     pages = rec.get("pages") or []
@@ -137,11 +166,16 @@ def audit_pdf_record(rec: dict) -> list[str]:
     if re.search(r"confidence\s+levels?\s*\(?>?\s*95%", full_low):
         issues.append("STALE_BUGBOT_V1")
 
-    # 6. Flagship ValueLabs section weight & zero Project 'Stack:' leakage into Experience
+    # 6. Flagship ValueLabs section weight, zero truncation of staff-level proofs & zero Project 'Stack:' leakage
     if "EXPERIENCE" in full and "SDET-1" in full:
         vl_block = full.split("EXPERIENCE", 1)[1].split("SDET-1", 1)[0]
-        if len(vl_block.strip()) < 1100:
-            issues.append(f"THIN_VALUELABS:{len(vl_block.strip())}_chars")
+        vl_low = vl_block.lower()
+        min_vl_chars, required_anchors = _load_flagship_proof_anchors()
+        if len(vl_block.strip()) < min_vl_chars:
+            issues.append(f"THIN_VALUELABS:{len(vl_block.strip())}_chars(min={min_vl_chars})")
+        for anchor in required_anchors:
+            if anchor not in vl_low:
+                issues.append(f"MISSING_VALUELABS_ANCHOR:{anchor}")
         if "Stack:" in vl_block:
             issues.append("PROJECT_LEAK_IN_EXPERIENCE")
 

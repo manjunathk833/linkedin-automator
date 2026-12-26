@@ -63,6 +63,9 @@ class ResumeTailorer:
             "GCP",
             "Docker",
             "Kubernetes",
+            "Argo Workflows",
+            "Kong",
+            "AWS EKS",
             "Kafka",
             "WireMock",
             "Pact",
@@ -81,6 +84,9 @@ class ResumeTailorer:
             "TestNG",
             "Pytest",
             "Microservices",
+            "Agentic AI",
+            "Claude",
+            "Ollama",
         ]
         roadmap_lower = getattr(self.fabrication_detector, "learning_roadmap", set())
         text_lower = text.lower()
@@ -88,8 +94,83 @@ class ResumeTailorer:
         return matched if matched else ["API Testing", "Automation", "Python", "Java"]
 
     @staticmethod
-    def _top_up_unique_bullets(ai_bullets: list[str], canonical_bullets: list[str], target_count: int = 5) -> list[str]:
-        """Tops up AI bullets with non-overlapping canonical proofs so flagship roles never collapse to 3 weak points."""
+    def _rank_canonical_bullets_for_jd(canonical_bullets: list[str], job_text: str, keywords: list[str]) -> list[str]:
+        """Deterministically reorders canonical bullets by JD relevance with 0% text loss."""
+        job_lower = (job_text or "").lower()
+        # High-signal domain/architecture phrases that align roles to specific ValueLabs/Dunzo/Tata proofs
+        signal_groups: tuple[tuple[tuple[str, ...], tuple[str, ...], int], ...] = (
+            (
+                ("agentic", "ai ", "llm", "genai", "claude", "copilot", "forward deployed", "evaluation", "eval"),
+                ("bugbot", "stlc agentic", "claude", "ollama", "agentic", "guardrails"),
+                4,
+            ),
+            (
+                ("kubernetes", "k8s", "eks", "argo", "cloud", "aws", "distributed", "platform", "infrastructure"),
+                ("kubernetes", "eks", "argo workflows", "docker", "kong"),
+                3,
+            ),
+            (
+                ("observability", "monitoring", "dynatrace", "kibana", "kafka", "logging", "sre", "reliability"),
+                ("kibana", "dynatrace", "kafka", "google metrics", "observability"),
+                3,
+            ),
+            (
+                ("selenium", "rest assured", "java", "bdd", "cucumber", "ui automation", "api automation"),
+                ("mosaic", "rest assured", "selenium", "cucumber", "ekam"),
+                3,
+            ),
+            (
+                ("lead", "staff", "principal", "mentor", "code review", "standards", "architect"),
+                ("code review", "mentorship", "architected", "re-architected"),
+                2,
+            ),
+        )
+
+        scored: list[tuple[int, int, str]] = []
+        for idx, bullet in enumerate(canonical_bullets):
+            b_lower = bullet.lower()
+            score = 0
+            for kw in keywords:
+                if kw.lower() in b_lower:
+                    score += 3
+            for jd_terms, bullet_terms, weight in signal_groups:
+                if any(t in job_lower for t in jd_terms) and any(bt in b_lower for bt in bullet_terms):
+                    score += weight
+            scored.append((score, -idx, bullet))
+
+        scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        return [b for _, _, b in scored]
+
+    @staticmethod
+    def _guard_ai_truncation(ai_bullets: list[str], canonical_bullets: list[str]) -> list[str]:
+        """Replaces any AI bullet that strips >20% of a matching canonical proof with the full verbatim canonical bullet."""
+        stopwords = {"with", "from", "that", "this", "across", "using", "into", "over", "each", "team", "test"}
+
+        def sig_tokens(text: str) -> set[str]:
+            return {t for t in re.findall(r"[a-z0-9]{3,}", text.lower()) if t not in stopwords}
+
+        def lead_key(text: str) -> str:
+            m = re.match(r"^([^:]{3,52}):", text.strip())
+            return re.sub(r"[^a-z0-9]+", "", m.group(1).lower()) if m else ""
+
+        canon_meta = [(c, lead_key(c), sig_tokens(c)) for c in canonical_bullets]
+        guarded: list[str] = []
+        for ab in ai_bullets:
+            ab_lead = lead_key(ab)
+            ab_sig = sig_tokens(ab)
+            replacement = ab
+            for c_text, c_lead, c_sig in canon_meta:
+                same_lead = bool(ab_lead and c_lead and ab_lead == c_lead)
+                overlap = (len(ab_sig & c_sig) / max(1, min(len(ab_sig), len(c_sig)))) if (ab_sig and c_sig) else 0.0
+                if (same_lead or overlap >= 0.55) and len(ab.strip()) < int(len(c_text.strip()) * 0.80):
+                    replacement = c_text
+                    break
+            guarded.append(replacement)
+        return guarded
+
+    @staticmethod
+    def _top_up_unique_bullets(ai_bullets: list[str], canonical_bullets: list[str], target_count: int = 6) -> list[str]:
+        """Tops up AI bullets with non-overlapping canonical proofs so flagship roles never collapse or drop key projects."""
         stopwords = {"with", "from", "that", "this", "across", "using", "into", "over", "each", "team", "test"}
 
         def sig_tokens(text: str) -> set[str]:
@@ -133,8 +214,11 @@ class ResumeTailorer:
         master resume profile, master knowledge bank, and matched job requirements.
         Passed through deterministic FabricationDetector verification gate.
         """
-        job_reqs = job_payload.get("job_details", {}).get("requirements", "")
-        keywords = self.extract_keywords(job_reqs)
+        job_details = job_payload.get("job_details", {}) or {}
+        job_title = str(job_details.get("title", "") or "")
+        job_reqs = str(job_details.get("requirements", "") or "")
+        full_job_text = f"{job_title}\n{job_reqs}".strip()
+        keywords = self.extract_keywords(full_job_text)
         job_payload["matched_keywords"] = keywords
 
         # Clone master profile data
@@ -155,7 +239,10 @@ class ResumeTailorer:
         any_ai_applied = False
         total_custom_bullets = 0
 
-        # Pre-compute eligible companies for AI tailoring (flagship >=5-bullet role or multi-variant vaults)
+        # Pre-compute eligible companies for AI tailoring STRICTLY when the company's vault has more
+        # achievement variants than its canonical resume bullets. When vault == canonical bullets (e.g.
+        # ValueLabs' 6 canonical master proofs), deterministic JD-weighted reordering preserves 100%
+        # of flagship architecture depth (BugBot v2, STLC v2.0, Mosaic) with zero LLM truncation.
         eligible_company_vaults: dict[str, list[dict]] = {}
         if self.use_ai and self.llm_provider:
             for exp in tailored_data.get("experience_history", []):
@@ -163,7 +250,7 @@ class ResumeTailorer:
                 comp_norm = "Value Labs" if "value" in comp_raw.lower() else comp_raw
                 comp_vault = vault_by_company.get(comp_norm, [])
                 canonical_bullets = exp.get("achievements", [])
-                if len(comp_vault) > len(canonical_bullets) or ("value" in comp_norm.lower() and len(comp_vault) >= 5):
+                if len(comp_vault) > len(canonical_bullets):
                     eligible_company_vaults[comp_norm] = comp_vault
 
         # Single-pass multi-company AI tailoring when 2+ company sections are eligible
@@ -172,7 +259,7 @@ class ResumeTailorer:
             try:
                 raw_batch = self.llm_provider.generate_multi_company_tailored_bullets(
                     company_vaults=eligible_company_vaults,
-                    job_description=job_reqs,
+                    job_description=full_job_text,
                     profile=self.master_profile,
                 )
                 if isinstance(raw_batch, dict) and any(isinstance(v, list) for v in raw_batch.values()):
@@ -188,7 +275,7 @@ class ResumeTailorer:
             canonical_bullets = exp.get("achievements", [])
             tailored_bullets = []
 
-            # 1. AI Tailoring: Only for eligible company vaults
+            # 1. AI Tailoring: Only for multi-variant company vaults
             if self.use_ai and self.llm_provider and comp_norm in eligible_company_vaults:
                 try:
                     ai_bullets = batch_ai_bullets.get(comp_norm)
@@ -198,23 +285,20 @@ class ResumeTailorer:
                         else:
                             ai_bullets = self.llm_provider.generate_company_tailored_bullets(
                                 company_name=comp_norm,
-                                job_description=job_reqs,
+                                job_description=full_job_text,
                                 profile=self.master_profile,
                                 company_vault=comp_vault,
                             )
                     # Validate against both Tool Fabrication AND Cross-Company Contamination
                     clean_ai = self.fabrication_detector.validate_company_bullets(comp_norm, ai_bullets)
                     if clean_ai and len(clean_ai) >= 2:
-                        # Flagship role retention floor: never let AI compress a 5-6 bullet flagship role
-                        # (e.g. ValueLabs) down to 3 weak points; top up with non-overlapping canonical proofs.
-                        min_flagship = 5 if len(canonical_bullets) >= 5 else 0
+                        clean_canon = self.fabrication_detector.validate_company_bullets(comp_norm, canonical_bullets)
+                        # Guard against AI stripping staff-level proof from canonical bullets (>20% length drop)
+                        clean_ai = self._guard_ai_truncation(clean_ai, clean_canon)
+                        # Flagship role retention floor: preserve ALL canonical bullets for >=5-bullet flagship roles
+                        min_flagship = len(clean_canon) if len(clean_canon) >= 5 else 0
                         if min_flagship and len(clean_ai) < min_flagship:
-                            clean_canon = self.fabrication_detector.validate_company_bullets(
-                                comp_norm, canonical_bullets
-                            )
-                            ordered_canon = [
-                                a for a in clean_canon if any(kw.lower() in a.lower() for kw in keywords)
-                            ] + [a for a in clean_canon if not any(kw.lower() in a.lower() for kw in keywords)]
+                            ordered_canon = self._rank_canonical_bullets_for_jd(clean_canon, full_job_text, keywords)
                             clean_ai = self._top_up_unique_bullets(clean_ai, ordered_canon, target_count=min_flagship)
                         tailored_bullets = clean_ai
                         any_ai_applied = True
@@ -222,12 +306,10 @@ class ResumeTailorer:
                 except Exception as e:
                     print(f"⚠️ AI tailoring skipped for {comp_raw} (using company heuristics): {e}")
 
-            # 2. Heuristic Reordering: If AI was skipped/rejected, reorder THIS COMPANY'S own achievements
+            # 2. Zero-Loss JD-Weighted Canonical Reordering: preserves 100% of this company's proofs verbatim
             if not tailored_bullets:
                 clean_canon = self.fabrication_detector.validate_company_bullets(comp_norm, canonical_bullets)
-                matching = [a for a in clean_canon if any(kw.lower() in a.lower() for kw in keywords)]
-                non_matching = [a for a in clean_canon if a not in matching]
-                tailored_bullets = matching + non_matching
+                tailored_bullets = self._rank_canonical_bullets_for_jd(clean_canon, full_job_text, keywords)
 
             exp["achievements"] = tailored_bullets
 
