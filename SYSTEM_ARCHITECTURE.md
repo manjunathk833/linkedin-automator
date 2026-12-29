@@ -10,7 +10,7 @@
 > * [**02_CONCEPTUAL_ARCHITECTURE.md**](docs/02_CONCEPTUAL_ARCHITECTURE.md): Zero-cost economics, dual-track ingestion, and anti-detection threat model.
 > * [**03_TECHNICAL_SPECIFICATION.md**](docs/03_TECHNICAL_SPECIFICATION.md): Exhaustive breakdown of Modules 1–10 and data schemas.
 > * [**04_USAGE_AND_OPERATIONS.md**](docs/04_USAGE_AND_OPERATIONS.md): CLI subcommands and troubleshooting playbooks.
-> * [**05_VERIFICATION_AND_TESTING.md**](docs/05_VERIFICATION_AND_TESTING.md): Catalog of all 83 Tier 1 Core + 18 Tier 2 Autofill verification test scripts.
+> * [**05_VERIFICATION_AND_TESTING.md**](docs/05_VERIFICATION_AND_TESTING.md): Catalog of all 84 Tier 1 Core + 18 Tier 2 Autofill verification test scripts.
 > * [**RESEARCH_1000_ORG_CI_PORTAL_SNIPER.md**](docs/RESEARCH_1000_ORG_CI_PORTAL_SNIPER.md): Explicit 1,147-Org CI/CD Career Portal & Global Remote Sniper (`<24h` 6x/day delta across 16 keyless ATS & Global Remote providers) & Local SQLite/Dashboard Auto-Ingest architecture.
 
 ---

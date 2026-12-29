@@ -3994,6 +3994,117 @@ class ATSAssistedFiller:
             except Exception:
                 return False
 
+    async def _ensure_workday_fresh_resume_attached(
+        self,
+        target: Any,
+        resume_pdf_path: str | None,
+        company: str = "",
+    ) -> tuple[bool, int]:
+        """Ensures Workday Step 2 ('My Experience') holds ONLY the verified fresh resume PDF.
+
+        When Workday's 'Use My Last Application' carries over an older PDF from a prior
+        submission (e.g., an outdated Nov PDF alongside/instead of today's PR #56 PDF),
+        this purges every stale or errored attachment before attaching the fresh target PDF.
+        Returns `(attached, filled_delta)`.
+        """
+        effective_pdf_path: str | None = None
+        if resume_pdf_path and os.path.exists(resume_pdf_path):
+            from src.autofill.ground_truth_guard import AutofillGroundTruthGuard
+
+            ok_pdf, pdf_reason = AutofillGroundTruthGuard().validate_resume_for_company(
+                resume_pdf_path, company=company or ""
+            )
+            effective_pdf_path = resume_pdf_path
+            if not ok_pdf:
+                print(f"🛡️ GroundTruthGuard blocked mismatched resume attachment: {pdf_reason}")
+                canonical_master = PROJECT_ROOT / "data" / "profile" / "Manjunath_HK_Resume.pdf"
+                effective_pdf_path = str(canonical_master) if canonical_master.exists() else None
+        expected_name = os.path.basename(effective_pdf_path).strip().lower() if effective_pdf_path else ""
+
+        has_upload_err = (
+            await target.locator(
+                "[data-automation-id*='error']:has-text('Upload a file'), [id*='error']:has-text('Upload a file')"
+            ).count()
+            > 0
+        )
+
+        async def _list_attached_names() -> list[str]:
+            names: list[str] = []
+            name_loc = target.locator("[data-automation-id='file-upload-item-name']")
+            cnt = await name_loc.count()
+            for i in range(cnt):
+                try:
+                    txt = (await name_loc.nth(i).inner_text()).strip()
+                    if txt:
+                        names.append(txt)
+                except Exception:
+                    pass
+            return names
+
+        attached_names = await _list_attached_names()
+        any_file_items = (
+            len(attached_names) > 0
+            or await target.locator(
+                "[data-automation-id='file-upload-item'], "
+                "button[aria-label*='Delete' i][aria-label*='.pdf' i], [data-automation-id='delete-file']"
+            ).count()
+            > 0
+        )
+
+        # Check if ONLY the exact expected fresh PDF is already attached (no stale carried-over PDFs)
+        exact_single_match = (
+            not has_upload_err
+            and bool(expected_name)
+            and len(attached_names) == 1
+            and attached_names[0].strip().lower() == expected_name
+        )
+        if exact_single_match:
+            return True, 0
+
+        # If we have a verified fresh PDF and Workday pre-attached a stale/wrong/errored file
+        # (e.g. via 'Use My Last Application'), purge all stale attachments first!
+        if effective_pdf_path and (has_upload_err or any_file_items):
+            stale_summary = ", ".join(attached_names) if attached_names else "<unlabeled-carryover>"
+            print(
+                f"🧹 Purging stale carried-over Workday resume attachment(s): [{stale_summary}] "
+                f"before uploading {os.path.basename(effective_pdf_path)}..."
+            )
+            del_selector = (
+                "[data-automation-id='delete-file'], "
+                "[data-automation-id='file-upload-item'] button[aria-label*='Delete' i], "
+                "[data-automation-id='file-upload-item'] button[aria-label*='削除' i], "
+                "button[aria-label*='Delete' i][aria-label*='.pdf' i], "
+                "[data-automation-id='file-upload-item'] button"
+            )
+            for _ in range(5):
+                del_btns = target.locator(del_selector)
+                if await del_btns.count() == 0:
+                    break
+                try:
+                    await del_btns.first.click(force=True, timeout=3000)
+                    await asyncio.sleep(0.6)
+                except Exception:
+                    break
+            attached_names = await _list_attached_names()
+            if bool(expected_name) and len(attached_names) == 1 and attached_names[0].strip().lower() == expected_name:
+                return True, 0
+
+        resume_input = target.locator(
+            "input[type='file'], [data-automation-id='file-upload-dropzone'] input[type='file']"
+        ).first
+        if effective_pdf_path and os.path.exists(effective_pdf_path) and await resume_input.count() > 0:
+            print(f"📎 Attaching verified fresh resume PDF: {os.path.basename(effective_pdf_path)}")
+            await resume_input.set_input_files(os.path.abspath(effective_pdf_path))
+            await asyncio.sleep(1.5)
+            post_names = await _list_attached_names()
+            if post_names and expected_name and not any(n.strip().lower() == expected_name for n in post_names):
+                print(f"⚠️ Workday post-upload filename readback mismatch: expected {expected_name}, got {post_names}")
+            return True, 1
+
+        if not effective_pdf_path and any_file_items and not has_upload_err:
+            return True, 0
+        return False, 0
+
     async def _populate_workday_experience_and_education(self, target: Any, job_id: str | None = None) -> int:
         """Populates Workday My Experience panels strictly from CandidateMasterData & Master Resume."""
         from src.autofill.ground_truth_guard import AutofillGroundTruthGuard
@@ -5056,57 +5167,12 @@ class ATSAssistedFiller:
             # --- State 7: Stage 2 'My Experience' ---
             elif curr_state == "experience":
                 print("📋 Populating Workday 'My Experience' (Resume PDF, Education & Websites)...")
-                has_upload_err = (
-                    await target.locator(
-                        "[data-automation-id*='error']:has-text('Upload a file'), [id*='error']:has-text('Upload a file')"
-                    ).count()
-                    > 0
+                res_attached, res_filled_delta = await self._ensure_workday_fresh_resume_attached(
+                    target, resume_pdf_path=resume_pdf_path, company=company or ""
                 )
-                if has_upload_err:
-                    del_file_btn = target.locator(
-                        "[data-automation-id='file-upload-item'] button, button[aria-label*='Delete ' i][aria-label*='.pdf' i]"
-                    ).first
-                    if await del_file_btn.count() > 0:
-                        try:
-                            await del_file_btn.click(force=True)
-                            await asyncio.sleep(0.5)
-                        except Exception:
-                            pass
-                already_uploaded = (
-                    not has_upload_err
-                    and await target.locator(
-                        "[data-automation-id='file-upload-item-name'], [data-automation-id='file-upload-item'], "
-                        "button[aria-label*='Delete' i][aria-label*='.pdf' i], [data-automation-id='delete-file']"
-                    ).count()
-                    > 0
-                )
-                resume_input = target.locator(
-                    "input[type='file'], [data-automation-id='file-upload-dropzone'] input[type='file']"
-                ).first
-                if (
-                    not already_uploaded
-                    and await resume_input.count() > 0
-                    and resume_pdf_path
-                    and os.path.exists(resume_pdf_path)
-                ):
-                    from src.autofill.ground_truth_guard import AutofillGroundTruthGuard
-
-                    ok_pdf, pdf_reason = AutofillGroundTruthGuard().validate_resume_for_company(
-                        resume_pdf_path, company=company or ""
-                    )
-                    effective_pdf_path = resume_pdf_path
-                    if not ok_pdf:
-                        print(f"🛡️ GroundTruthGuard blocked mismatched resume attachment: {pdf_reason}")
-                        canonical_master = PROJECT_ROOT / "data" / "profile" / "Manjunath_HK_Resume.pdf"
-                        effective_pdf_path = str(canonical_master) if canonical_master.exists() else None
-                    if effective_pdf_path and os.path.exists(effective_pdf_path):
-                        print(f"📎 Attaching verified resume PDF: {os.path.basename(effective_pdf_path)}")
-                        await resume_input.set_input_files(os.path.abspath(effective_pdf_path))
-                        attached = True
-                        filled += 1
-                        await asyncio.sleep(1.5)
-                elif already_uploaded:
+                if res_attached:
                     attached = True
+                filled += res_filled_delta
 
                 # Populate Work Experience, Education, and Language panels strictly from CandidateMasterData / Master Resume
                 filled += await self._populate_workday_experience_and_education(target, job_id=job_id)
