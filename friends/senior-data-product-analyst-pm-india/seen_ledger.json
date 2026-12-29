@@ -1598,5 +1598,141 @@
     "source": "greenhouse",
     "first_seen_at": "2026-12-29T09:08:54Z",
     "posted_at": "2025-08-20T09:30:52"
+  },
+  "workday_target_r0000479233": {
+    "company": "Target India",
+    "title": "Senior Data Analyst",
+    "section_id": "analytics",
+    "source": "workday",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-30T09:29:04.727946"
+  },
+  "lever_meesho_e184b67a-5aad-4a55-b27d-9d9c1ee4f83b": {
+    "company": "Meesho",
+    "title": "Product Manager II",
+    "section_id": "product_management",
+    "source": "lever",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-14T11:01:00.342000"
+  },
+  "lever_meesho_bb950ba6-dd50-4caf-9c52-00d5168a59a5": {
+    "company": "Meesho",
+    "title": "Product Manager II - Commerce (Kirana Club)",
+    "section_id": "product_management",
+    "source": "lever",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-18T13:57:31.965000"
+  },
+  "lever_meesho_e7f700a1-9d17-4cd5-ba42-1a6c3a8dbe3a": {
+    "company": "Meesho",
+    "title": "Product Manager II - Mall",
+    "section_id": "product_management",
+    "source": "lever",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-24T07:25:26.436000"
+  },
+  "lever_meesho_9205b29b-1f94-46b9-93b9-585cb0aebcd9": {
+    "company": "Meesho",
+    "title": "Product Manager II - Ranking",
+    "section_id": "product_management",
+    "source": "lever",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-16T05:45:52.741000"
+  },
+  "lever_meesho_97ce9e5a-a8bb-446d-a8db-9078603b106f": {
+    "company": "Meesho",
+    "title": "Senior Product Manager - Data & Analytics Platform",
+    "section_id": "product_management",
+    "source": "lever",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-09-23T04:47:21.744000"
+  },
+  "eightfold_microsoft_1970393557075027": {
+    "company": "Microsoft IDC",
+    "title": "Senior Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-20T06:41:38"
+  },
+  "eightfold_microsoft_1970393557040071": {
+    "company": "Microsoft IDC",
+    "title": "Senior Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-02T11:27:18"
+  },
+  "eightfold_microsoft_1970393557131477": {
+    "company": "Microsoft IDC",
+    "title": "Senior Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-10T06:25:41"
+  },
+  "eightfold_microsoft_1970393557135771": {
+    "company": "Microsoft IDC",
+    "title": "Sr Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-18T06:23:34"
+  },
+  "eightfold_microsoft_1970393557040068": {
+    "company": "Microsoft IDC",
+    "title": "Principal Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-05T16:44:32"
+  },
+  "eightfold_microsoft_1970393557076498": {
+    "company": "Microsoft IDC",
+    "title": "Principal Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-27T06:05:08"
+  },
+  "eightfold_microsoft_1970393557038797": {
+    "company": "Microsoft IDC",
+    "title": "Principal Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-18T10:14:20"
+  },
+  "eightfold_qualcomm-eightfold_446721309713": {
+    "company": "Qualcomm India (Careers)",
+    "title": "Senior Android SW Product Manager",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-10T00:00:00"
+  },
+  "eightfold_qualcomm-eightfold_446721996687": {
+    "company": "Qualcomm India (Careers)",
+    "title": "Staff Product Manager - Smartphones and AI",
+    "section_id": "product_management",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-12T00:00:00"
+  },
+  "workday_arcticwolf_r26_1207": {
+    "company": "Arctic Wolf",
+    "title": "Senior Product Manager - Managed Security Services",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-12-07T09:30:10.970097"
+  },
+  "workday_arcticwolf_r26_1168": {
+    "company": "Arctic Wolf",
+    "title": "Senior Product Manager - Managed Security Services",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2026-12-29T09:30:19Z",
+    "posted_at": "2026-11-29T09:30:16.224446"
   }
 }
