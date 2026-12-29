@@ -224,6 +224,8 @@ class ATSVendorPattern:
     COINBASE_CUSTOM_GREENHOUSE = "COINBASE_CUSTOM_GREENHOUSE"
     ORACLE_CLOUD_HCM = "ORACLE_CLOUD_HCM"
     EIGHTFOLD_STANDARD = "EIGHTFOLD_STANDARD"
+    PHENOM_CISCO = "PHENOM_CISCO"
+    SAP_SUCCESSFACTORS = "SAP_SUCCESSFACTORS"
     HIRIST_TECH_STANDARD = "HIRIST_TECH_STANDARD"
     GENERIC_ATS_FALLBACK = "GENERIC_ATS_FALLBACK"
 
@@ -796,6 +798,95 @@ VENDOR_SCHEMAS: dict[str, dict[str, Any]] = {
             ],
         },
     },
+    ATSVendorPattern.PHENOM_CISCO: {
+        "vendor_name": "Cisco Careers (Phenom 4-Step)",
+        "url_identifiers": ["careers.cisco.com", "jobSeqNo=CISCISGLOBAL"],
+        "url_patterns": [
+            r"careers\.cisco\.com/.*/apply\?jobSeqNo=",
+            r"careers\.cisco\.com",
+        ],
+        "dom_fingerprints": [
+            "select#country",
+            "select[id='cntryFields.region']",
+            "input[id='phoneWidget.phoneNumber']",
+            "input[id='previousWorkerConfirmation.No']",
+        ],
+        "selectors": {
+            "resume": [
+                "input[type='file']",
+            ],
+            "country": ["select#country"],
+            "region": ["select[id='cntryFields.region']"],
+            "first_name": ["input[id='cntryFields.firstName']"],
+            "last_name": ["input[id='cntryFields.lastName']"],
+            "city": ["input[id='cntryFields.city']"],
+            "email": ["input#email"],
+            "phone_country_code": ["select[id='phoneWidget.countryPhoneCode']"],
+            "phone_local_10digit": ["input[id='phoneWidget.phoneNumber']"],
+            "previous_worker_no": ["input[id='previousWorkerConfirmation.No']"],
+            "privacy_consent": ["input#consent"],
+            "email_opt_in": ["input#emailOptIn"],
+            "education_degree": ["select[id='educationData[0].degree']"],
+            "next_button": ["button:has-text('Next'):visible"],
+            "submit_button": ["button:has-text('Submit'):visible"],
+            "confirmation_url_token": "/applythankyou?status=success",
+        },
+        "step_rules": {
+            "phone_strip_country_prefix": True,
+            "default_region_label": "Karnataka",
+            "default_degree_label": "Bachelor of Engineering",
+            "step3_work_auth": "Yes",
+            "step3_sponsorship": "No",
+            "step3_relevant_experience": "4+ years",
+        },
+    },
+    ATSVendorPattern.SAP_SUCCESSFACTORS: {
+        "vendor_name": "SAP SuccessFactors (JUIC / PortalCareer)",
+        "url_identifiers": ["sapsf.com", "successfactors", "portalcareer"],
+        "url_patterns": [
+            r"career\d*\.sapsf\.com",
+            r"sapsf\.com/portalcareer",
+            r"career_ns=job_application",
+        ],
+        "dom_fingerprints": [
+            "#sfOverlayMgr",
+            ".sfCascadingPicklist",
+            "span[id$=':_attachIcon']",
+            "input[name='disclaimerAcknowledge']",
+        ],
+        "selectors": {
+            "expand_all": [
+                "button:has-text('Expand all sections')",
+                "a:has-text('Expand all sections')",
+            ],
+            "resume_trigger": [
+                "span[id$=':_attachIcon']",
+                "div.attachActions span[role='button']",
+            ],
+            "resume_file_input": [
+                "input[type='file'][name^='fileData']",
+                "input[type='file']",
+            ],
+            "overlay_options": [
+                "#sfOverlayMgr a[role='menuitem']:visible",
+                "#sfOverlayMgr li:visible",
+            ],
+            "phone": ["input[name='cellPhone']"],
+            "address": ["input[name='address']"],
+            "city": ["input[name='city']"],
+            "state": ["input[name='state']"],
+            "zip": ["input[name='zip']"],
+            "salary_desired": ["input[name='cust_salaryDesired']"],
+            "typed_signature": ["input[name='disclaimerAcknowledge']"],
+            "apply_button": [
+                "button:has-text('Apply'):visible",
+                "input[value='Apply']:visible",
+            ],
+        },
+        "skip_optional_picklist_labels": [
+            "type of business",
+        ],
+    },
     ATSVendorPattern.LINKEDIN_EASY_APPLY: {
         "vendor_name": "LinkedIn Easy Apply",
         "url_identifiers": ["linkedin.com"],
@@ -847,6 +938,16 @@ def classify_ats_pattern(url: str) -> str:
         or "careers.micron.com/careers" in clean_url
     ):
         return ATSVendorPattern.EIGHTFOLD_STANDARD
+    if "careers.cisco.com" in clean_url or ("phenom" in clean_url and "jobseqno=" in clean_url):
+        return ATSVendorPattern.PHENOM_CISCO
+    if (
+        "sapsf.com" in clean_url
+        or "successfactors.com" in clean_url
+        or "successfactors.eu" in clean_url
+        or "/portalcareer" in clean_url
+        or "career_ns=job_application" in clean_url
+    ):
+        return ATSVendorPattern.SAP_SUCCESSFACTORS
     if "greenhouse.io" in clean_url:
         return ATSVendorPattern.GREENHOUSE_STANDARD
     if "lever.co" in clean_url:
@@ -866,3 +967,45 @@ def classify_ats_pattern(url: str) -> str:
 def get_vendor_schema(pattern: str) -> dict[str, Any]:
     """Retrieves selector mapping and metadata for a given vendor pattern."""
     return VENDOR_SCHEMAS.get(pattern, {})
+
+
+def match_sapsf_picklist_option(options: list[str], preferred_keywords: list[str]) -> str | None:
+    """Exact-first, word-boundary-safe matcher for SAP SuccessFactors `#sfOverlayMgr` picklists.
+
+    Prevents short tokens like ``"No"`` or ``"Yes"`` from substring-matching unrelated
+    options (e.g. ``"No"`` matching ``"BiotechNOlogy and Pharmaceutical"``).
+    """
+    import re
+
+    placeholders = {"no selection", "- select -", "select", "select one", "please select", "loading...", ""}
+    cleaned = [o.strip() for o in options if o and o.strip().lower() not in placeholders]
+    if not cleaned or not preferred_keywords:
+        return None
+
+    # Pass 1: Strict case-insensitive exact equality
+    for kw in preferred_keywords:
+        kw_low = kw.strip().lower()
+        for opt in cleaned:
+            if opt.lower() == kw_low:
+                return opt
+
+    # Pass 2: Whole-word boundary match (never matches 'no' inside 'Biotechnology')
+    for kw in preferred_keywords:
+        kw_clean = kw.strip()
+        if not kw_clean:
+            continue
+        pat = re.compile(rf"(?<!\w){re.escape(kw_clean)}(?!\w)", re.IGNORECASE)
+        for opt in cleaned:
+            if pat.search(opt):
+                return opt
+
+    # Pass 3: Substring fallback strictly for descriptive keywords (>= 4 chars)
+    for kw in preferred_keywords:
+        kw_low = kw.strip().lower()
+        if len(kw_low) < 4:
+            continue
+        for opt in cleaned:
+            if kw_low in opt.lower():
+                return opt
+
+    return None

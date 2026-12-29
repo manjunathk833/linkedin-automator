@@ -31,6 +31,7 @@ from src.autofill.vendor_schemas import (
     classify_ats_pattern,
     get_vendor_schema,
     load_candidate_master_data,
+    match_sapsf_picklist_option,
 )
 from src.browser.cdp_stealth import launch_stealth_browser
 from src.browser.kinematics import human_type
@@ -410,6 +411,12 @@ class ATSAssistedFiller:
         elif pattern == ATSVendorPattern.EIGHTFOLD_STANDARD:
             print("🎯 Identified Eightfold AI career portal.")
             fields_filled, resume_attached = await self._fill_eightfold(page, resume_pdf_path)
+        elif pattern == ATSVendorPattern.PHENOM_CISCO:
+            print("🌐 Identified Cisco Careers (Phenom 4-Step) portal.")
+            fields_filled, resume_attached = await self._fill_phenom_cisco(page, resume_pdf_path)
+        elif pattern == ATSVendorPattern.SAP_SUCCESSFACTORS:
+            print("🏢 Identified SAP SuccessFactors (JUIC / PortalCareer) portal.")
+            fields_filled, resume_attached = await self._fill_sap_successfactors(page, resume_pdf_path)
         elif pattern == ATSVendorPattern.HIRIST_TECH_STANDARD:
             print("🚀 Identified Hirist Tech standard job application portal.")
             fields_filled, resume_attached = await self._fill_hirist(target, resume_pdf_path)
@@ -1295,6 +1302,206 @@ class ATSAssistedFiller:
                 filled += 1
         except Exception:
             pass
+
+        return filled, attached
+
+    async def _select_sapsf_overlay_option(
+        self,
+        page: Any,
+        input_id: str,
+        preferred_keywords: list[str],
+        clear_only: bool = False,
+    ) -> str | None:
+        """Selects an option in a SAP SuccessFactors cascading picklist scoped strictly to `aria-controls`."""
+        inp = page.locator(f"[id='{input_id}']").first
+        if await inp.count() == 0:
+            return None
+        try:
+            await inp.scroll_into_view_if_needed()
+        except Exception:
+            pass
+
+        ctrl_id = (await inp.get_attribute("aria-controls") or "").strip()
+
+        def _menu_items():
+            if ctrl_id:
+                return page.locator(f"[id='{ctrl_id}'] a[role='menuitem'], [id='{ctrl_id}'] li")
+            return page.locator("#sfOverlayMgr a[role='menuitem']:visible, #sfOverlayMgr li:visible")
+
+        # Open overlay scoped strictly to this picklist (prefer its dedicated select button)
+        num_prefix = input_id.split(":")[0]
+        sel_btn = page.locator(f"[id='{num_prefix}:_selectButton']").first
+        if await sel_btn.count() > 0:
+            await sel_btn.click(force=True, timeout=5000)
+        else:
+            await inp.click(force=True, timeout=5000)
+        await asyncio.sleep(0.55)
+
+        items = _menu_items()
+        cnt = await items.count()
+        if cnt == 0 and ctrl_id:
+            # Click input directly if selectButton toggled closed instead of open
+            await inp.click(force=True, timeout=5000)
+            await asyncio.sleep(0.55)
+            cnt = await items.count()
+        texts = [(await items.nth(i).inner_text()).strip() for i in range(min(cnt, 80))]
+
+        if clear_only:
+            for i, t in enumerate(texts):
+                if t.lower() in ("no selection", "- select -", ""):
+                    await items.nth(i).click(force=True, timeout=5000)
+                    await asyncio.sleep(0.25)
+                    return ""
+            await inp.click(force=True, timeout=5000)
+            await inp.fill("")
+            return ""
+
+        matched = match_sapsf_picklist_option(texts, preferred_keywords)
+        if matched is not None:
+            idx = texts.index(matched)
+            await items.nth(idx).click(force=True, timeout=5000)
+            await asyncio.sleep(0.25)
+            return matched
+
+        # Fallback: type first descriptive keyword into autocomplete input and re-match inside this picklist's menu
+        if preferred_keywords:
+            await inp.click(force=True, timeout=5000)
+            await inp.fill("")
+            await inp.type(preferred_keywords[0], delay=35)
+            await asyncio.sleep(0.75)
+            items = _menu_items()
+            cnt2 = await items.count()
+            texts2 = [(await items.nth(i).inner_text()).strip() for i in range(min(cnt2, 50))]
+            matched2 = match_sapsf_picklist_option(texts2, preferred_keywords)
+            if matched2 is not None:
+                idx2 = texts2.index(matched2)
+                await items.nth(idx2).click(force=True, timeout=5000)
+                await asyncio.sleep(0.25)
+                return matched2
+
+        return None
+
+    async def _fill_phenom_cisco(self, page: Any, resume_pdf_path: str | None) -> tuple[int, bool]:
+        """Deterministic autofill for Cisco Careers (Phenom People 4-step application)."""
+        schema = get_vendor_schema(ATSVendorPattern.PHENOM_CISCO)
+        sels = schema.get("selectors", {})
+        rules = schema.get("step_rules", {})
+        p = self.master_data.personal
+        filled = 0
+        attached = False
+
+        if resume_pdf_path and os.path.exists(resume_pdf_path):
+            finp = page.locator(sels.get("resume", ["input[type='file']"])[0]).first
+            if await finp.count() > 0:
+                try:
+                    await finp.set_input_files(os.path.abspath(resume_pdf_path))
+                    attached = True
+                    filled += 1
+                    await asyncio.sleep(1.5)
+                except Exception:
+                    pass
+
+        # Step 1: Country, Region (Karnataka), 10-digit local phone, previous worker = No, consent
+        ctry = page.locator("select#country").first
+        if await ctry.count() > 0:
+            try:
+                await ctry.select_option(label=p.country or "India")
+                filled += 1
+                await asyncio.sleep(0.5)
+            except Exception:
+                pass
+        reg = page.locator("select[id='cntryFields.region']").first
+        if await reg.count() > 0:
+            try:
+                await reg.select_option(label=p.state or rules.get("default_region_label", "Karnataka"))
+                filled += 1
+            except Exception:
+                pass
+        phone_val = p.phone or ""
+        if rules.get("phone_strip_country_prefix", True) and phone_val.startswith("+91"):
+            phone_val = phone_val[3:].strip()
+        ph = page.locator("input[id='phoneWidget.phoneNumber']").first
+        if phone_val and await ph.count() > 0:
+            try:
+                await ph.fill(phone_val)
+                filled += 1
+            except Exception:
+                pass
+        prev_no = page.locator("input[id='previousWorkerConfirmation.No']").first
+        if await prev_no.count() > 0:
+            try:
+                await prev_no.check(force=True)
+                filled += 1
+            except Exception:
+                pass
+        consent = page.locator("input#consent").first
+        if await consent.count() > 0 and not await consent.is_checked():
+            try:
+                await consent.check(force=True)
+                filled += 1
+            except Exception:
+                pass
+
+        # Step 2: Degree
+        deg = page.locator("select[id='educationData[0].degree']").first
+        if await deg.count() > 0 and not (await deg.input_value()).strip():
+            try:
+                await deg.select_option(label=rules.get("default_degree_label", "Bachelor of Engineering"))
+                filled += 1
+            except Exception:
+                pass
+
+        return filled, attached
+
+    async def _fill_sap_successfactors(self, page: Any, resume_pdf_path: str | None) -> tuple[int, bool]:
+        """Deterministic autofill for SAP SuccessFactors (JUIC / PortalCareer) forms."""
+        p = self.master_data.personal
+        l_and_c = self.master_data.legal_and_compliance
+        filled = 0
+        attached = False
+
+        exp_btn = page.locator("button:has-text('Expand all sections'), a:has-text('Expand all sections')").first
+        if await exp_btn.count() > 0:
+            try:
+                await exp_btn.click(timeout=5000)
+                await asyncio.sleep(1.0)
+            except Exception:
+                pass
+
+        if resume_pdf_path and os.path.exists(resume_pdf_path):
+            icon = page.locator("span[id$=':_attachIcon']").first
+            if await icon.count() > 0:
+                try:
+                    await icon.click(timeout=5000)
+                    await asyncio.sleep(1.0)
+                except Exception:
+                    pass
+            finp = page.locator("input[type='file'][name^='fileData'], input[type='file']").first
+            if await finp.count() > 0:
+                try:
+                    await finp.set_input_files(os.path.abspath(resume_pdf_path))
+                    attached = True
+                    filled += 1
+                    await asyncio.sleep(3.5)
+                except Exception:
+                    pass
+
+        for sel, val in [
+            ("[name='cellPhone']", p.phone),
+            ("[name='address']", p.address_line1 or p.city),
+            ("[name='city']", p.city),
+            ("[name='state']", p.state),
+            ("[name='zip']", p.postal_code),
+            ("[name='cust_salaryDesired']", l_and_c.expected_ctc),
+            ("[name='disclaimerAcknowledge']", p.full_name),
+        ]:
+            loc = page.locator(sel).first
+            if val and await loc.count() > 0:
+                try:
+                    await loc.fill(str(val))
+                    filled += 1
+                except Exception:
+                    pass
 
         return filled, attached
 

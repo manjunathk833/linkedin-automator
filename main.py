@@ -1095,6 +1095,73 @@ def main():
         help="Immediately onboard discovered fresh drops into local SQLite and data/pending_queue/",
     )
 
+    # 16b. friend-sniper (Isolated Multi-Friend 1,137-Org CI Career Portal Sniper — Zero PII)
+    parser_friend = subparsers.add_parser(
+        "friend-sniper",
+        help="Isolated Multi-Friend 1,137-Org CI Career Portal Sniper (1 YAML per profile, zero PII)",
+    )
+    parser_friend.add_argument(
+        "--profile",
+        default="all",
+        help="Profile ID from config/friend_snipers/<id>.yaml (or 'all' with --list-profiles)",
+    )
+    parser_friend.add_argument(
+        "--profiles-dir",
+        default="config/friend_snipers",
+        help="Directory containing 1-file-per-profile friend sniper YAMLs",
+    )
+    parser_friend.add_argument(
+        "--list-profiles",
+        action="store_true",
+        default=False,
+        help="Print JSON array of enabled dry-run-verified profile IDs (for GitHub Actions matrix discovery)",
+    )
+    parser_friend.add_argument(
+        "--hours",
+        type=float,
+        default=None,
+        help="Optional freshness window override in hours (defaults to profile YAML setting)",
+    )
+    parser_friend.add_argument(
+        "--output-dir",
+        default="",
+        help="Output directory for latest.md, daily/YYYY-MM-DD.md, latest_report.html, CSV, JSON, seen_ledger.json",
+    )
+    parser_friend.add_argument(
+        "--max-orgs",
+        type=int,
+        default=None,
+        help="Optional cap on orgs polled (for fast local smoke tests; omit for full 1,137-org scan)",
+    )
+    parser_friend.add_argument(
+        "--build-index",
+        action="store_true",
+        default=False,
+        help="Build pure-role README.md directory index across published friends/ folders",
+    )
+    parser_friend.add_argument(
+        "--friends-root",
+        default="data/friend_ci_inbox",
+        help="Root directory of published per-profile folders when using --build-index",
+    )
+    parser_friend.add_argument(
+        "--index-out",
+        default="data/friend_ci_inbox/README.md",
+        help="Target README.md path when using --build-index",
+    )
+    parser_friend.add_argument(
+        "--send-email",
+        action="store_true",
+        default=False,
+        help="Send Gmail SMTP digest using encrypted env secrets FRIEND_SMTP_USER/APP_PASSWORD/EMAIL_RECIPIENTS_JSON",
+    )
+    parser_friend.add_argument(
+        "--force-email",
+        action="store_true",
+        default=False,
+        help="Send email even if 0 new drops appeared in this run (uses today's cumulative drops)",
+    )
+
     # 17. sync-ci (Cloud-to-Local CI Drop Auto-Ingestor)
     parser_syncci = subparsers.add_parser(
         "sync-ci",
@@ -1288,6 +1355,79 @@ def main():
         if getattr(args, "auto_ingest", False):
             ing = CISyncIngestor(use_ai=runner.use_ai).sync_latest_drops(fetch_remote=False, enforce_tier_gate=True)
             print(f"📥 Auto-Ingested {ing['ingested_count']} fresh drop(s) into local pending_queue/ & SQLite!")
+    elif cmd == "friend-sniper":
+        from src.ingestion.friend_sniper import (
+            FriendEmailDigestSender,
+            FriendPortalSniperEngine,
+            build_friend_index_readme,
+            discover_friend_profiles,
+        )
+
+        if getattr(args, "build_index", False):
+            build_friend_index_readme(
+                friends_root=getattr(args, "friends_root", "data/friend_ci_inbox"),
+                index_out=getattr(args, "index_out", "data/friend_ci_inbox/README.md"),
+            )
+            print(f"✅ Built friend sniper index: {getattr(args, 'index_out', 'data/friend_ci_inbox/README.md')}")
+        else:
+            profiles_dir = getattr(args, "profiles_dir", "config/friend_snipers")
+            requested = str(getattr(args, "profile", "all") or "all").strip()
+            all_profiles = discover_friend_profiles(profiles_dir)
+            if getattr(args, "list_profiles", False):
+                if requested and requested.lower() != "all":
+                    selected_ids = [p.profile_id for p in all_profiles if p.profile_id == requested]
+                    if not selected_ids:
+                        raise SystemExit(f"Friend profile '{requested}' not found or disabled in {profiles_dir}")
+                else:
+                    selected_ids = [p.profile_id for p in all_profiles]
+                print(json.dumps(selected_ids))
+            else:
+                target_profiles = (
+                    all_profiles
+                    if requested.lower() == "all"
+                    else [p for p in all_profiles if p.profile_id == requested]
+                )
+                if not target_profiles:
+                    raise SystemExit(f"No enabled dry-run-verified friend profile matched '{requested}'.")
+                for prof in target_profiles:
+                    out_dir_arg = str(getattr(args, "output_dir", "") or "").strip()
+                    out_dir = out_dir_arg if (out_dir_arg and len(target_profiles) == 1) else None
+                    engine = FriendPortalSniperEngine(
+                        profile=prof,
+                        output_dir=out_dir,
+                        max_age_hours=getattr(args, "hours", None),
+                    )
+                    bundle = asyncio.run(engine.execute_scan(max_orgs=getattr(args, "max_orgs", None)))
+                    print("\n" + "=" * 72)
+                    print(f"  🎯 FRIEND SNIPER REPORT — {prof.profile_id}")
+                    print("=" * 72)
+                    print(f"  • Boards Polled         : {bundle['total_orgs_polled']} ({bundle['company_scope']})")
+                    print(f"  • Total Open Matches    : {bundle['total_open_matches']}")
+                    print(f"  • New Drops (<={int(bundle['max_age_hours'])}h)     : {bundle['fresh_drops_count']}")
+                    print(f"  • Today Cumulative      : {bundle['daily_cumulative_count']}")
+                    print(f"  • Recent Window (<=7d)  : {bundle['recent_window_count']}")
+                    print(f"  • Shareable Markdown    : {engine.latest_md_path}")
+                    print(f"  • Shareable HTML        : {engine.latest_html_path}")
+                    print(f"  • Shareable CSV         : {engine.drops_csv_path}")
+                    if getattr(args, "send_email", False) or getattr(args, "force_email", False):
+                        try:
+                            from dotenv import load_dotenv
+
+                            load_dotenv(override=False)
+                        except Exception:
+                            pass
+                        mail_res = FriendEmailDigestSender().send_digest(
+                            profile=prof,
+                            bundle=bundle,
+                            csv_path=engine.drops_csv_path,
+                            force_send=getattr(args, "force_email", False),
+                        )
+                        print(
+                            f"  • Email Digest          : sent={mail_res['sent']} "
+                            f"(reason={mail_res['reason']}, recipients={mail_res['recipients_count']}, "
+                            f"drops={mail_res['drops_included']})"
+                        )
+                    print("=" * 72 + "\n")
     elif cmd == "sync-ci":
         from src.ingestion.ci_sync import CISyncIngestor
 

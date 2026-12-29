@@ -1,0 +1,86 @@
+# Friend CI Sniper Profile #1 — Pure Job Search Only (Zero PII)
+# Grounded strictly in the 2026-12-29 live read-only 1,137-board API dry run (47.54s, 818 active boards, 47,903 live jobs).
+
+profile_id: "senior-data-product-analyst-pm-india"
+display_name: "Senior / Lead Data Analyst, Product Analyst & Product Management (India)"
+role_summary: "6+ YOE Senior/Lead Data Analyst, Product Analyst, Senior Business Analyst & Product Manager roles across India"
+enabled: true
+
+# Mandatory Dry-Run-First Provenance (Enforced by FriendProfileConfig & Verification Gate 127)
+dry_run_verified_at: "2026-12-29"
+dry_run_summary:
+  boards_tested: 1137
+  boards_returning_jobs: 818
+  raw_jobs_scanned: 47903
+  calibrated_open_matches: 238
+  analytics_track_matches: 36
+  pm_track_matches: 202
+  false_positives_pruned:
+    - "foreign_remote_leaks (Remote Sweden/Finland, Estonia/Cyprus, Islamabad, bare US Remote, Rippling NYC/SF title overrides)"
+    - "non_pm_roles (Product Marketing, Product Designer, Production Manager, Product Operations)"
+    - "wrong_seniority (Intern, Associate, PM I, Analyst I, Exp 0-3 to 2-5 yrs, VP, Director, CPO)"
+    - "unrelated_analyst_domains (Compliance, Procurement, Sales MIS, RevOps, Tax, Transfer Agency, PMO, Clinical, ERP/SAP/Workday/Salesforce CRM)"
+
+# Scope & Location (inherits _defaults.yaml; All India strict)
+company_scope: "exclude_denylist"
+include_global_remote_feeds: false
+max_age_hours: 24.0
+recent_window_days: 7.0
+location_mode: "india_strict"
+enable_email_digest: true           # Recipient list stored strictly in encrypted GitHub Secret FRIEND_EMAIL_RECIPIENTS_JSON (zero PII in Git)
+send_email_when_empty: false        # Never send empty 0-job emails
+
+# Server-side search queries passed to Workday, Eightfold, Oracle HCM, Amazon, Google, Apple, AMD, TalentBrew
+workday_search_terms:
+  - "Data Analyst India"
+  - "Product Analyst India"
+  - "Senior Product Manager India"
+  - "Product Manager India"
+
+search_terms:
+  - "Data Analyst"
+  - "Product Analyst"
+  - "Senior Product Manager"
+  - "Product Manager"
+
+# Track-split sections keep rarer Data/Product Analytics roles prominently above high-volume PM drops
+sections:
+  - id: "analytics"
+    title: "📊 Data Analyst, Product Analyst & Senior Business Analytics"
+    include_title_patterns:
+      - '\b(?:senior|sr\.?|lead|staff|principal|manager|head\s+of)?\s*(?:product\s+(?:data\s+)?analyst|growth\s+(?:data\s+)?analyst|experimentation\s+analyst|product\s+analytics\s*(?:lead|manager)?)\b'
+      - '\bproduct\s+analyst\s*[-–,]?\s*(?:ii|2|iii|3|iv|4|senior|sr\.?|lead|staff|principal)\b'
+      - '\b(?:senior|sr\.?|lead|staff|principal|manager|head\s+of)?\s*(?:data\s+analyst|business\s+intelligence\s+analyst|bi\s+analyst|insights\s+analyst|decision\s+scientist|data\s*&\s*analytics\s*(?:lead|manager)|analytics\s+(?:lead|manager))\b'
+      - '\bdata\s+analyst\s*[-–,]?\s*(?:ii|2|iii|3|iv|4|senior|sr\.?|lead|staff|principal)\b'
+      - '\b(?:senior|sr\.?|lead|staff|principal)\s*[-–]?\s*business\s+analyst\b'
+      - '\bbusiness\s+analyst\s*[-–,]?\s*(?:iii|3|iv|4|senior|sr\.?|lead)\b'
+
+  - id: "product_management"
+    title: "🧭 Product Management (Senior / Lead / PM II+ / PM)"
+    include_title_patterns:
+      - '\b(?:senior|sr\.?|lead|staff|principal|group|technical|data|ai|ml|growth|platform|analytics)?\s*product\s+manager(?:\s*[-–,]?\s*(?:ii|2|iii|3|iv|4|senior|sr\.?|lead|staff|principal))?\b'
+      - '\b(?:senior\s+)?manager[\s,-]+product\s+management\b'
+      - '\bproduct\s+management\s*[-–]\s*.*?(?:product|growth|ai|data|payments|lending|risk|travel|insurance|money)\b'
+      - '\b(?:head\s+of\s+product|product\s+lead)\b'
+
+# Strict false-positive & wrong-seniority exclusions grounded in live 1,137-board dry run
+exclude_title_patterns:
+  - '\b(?:intern|internship|co-op|coop|trainee|apprentice|fresher|campus|graduate|entry[\s-]level)\b'
+  - '\b(?:junior|jr\.?|associate|apm)\b'
+  - '\b(?:data|product|business)\s+analyst\s*[-–]?\s*(?:i|1)\b'
+  - '\bproduct\s+manager\s*[-–]?\s*(?:i|1)\b'
+  - '\b(?:product\s+marketing|pmm|product\s+designer|product\s+design|production\s+manager|product\s+support|product\s+counsel|product\s+specialist|product\s+operations|product\s+security)\b'
+  - '\b(?:vp|vice\s+president|svp|evp|chief\s+product|cpo|director)\b'
+  - '\b(?:financial\s+analyst|fp&a|credit\s+analyst|investment\s+analyst|equity\s+analyst|tax\s+analyst)\b'
+  - '\b(?:soc\s+analyst|security\s+analyst|cyber\s*security\s+analyst|threat\s+analyst|fraud\s+analyst)\b'
+  - '\b(?:qa\s+analyst|quality\s+analyst|test\s+analyst|hr\s+analyst|people\s+analyst|compensation\s+analyst|payroll\s+analyst)\b'
+  - '\b(?:legal\s+analyst|compliance|risk\s+analyst|aml\s+analyst|kyc\s+analyst|transfer\s+agency|pmo)\b'
+  - '\b(?:supply\s+chain|procurement|logistics\s+analyst|clinical\s+data|sales\s+mis|sales\s+operations|revenue\s+operations|revops|marketing\s+analyst|seo\s+analyst)\b'
+  - '\b(?:sap|workday|salesforce|erp|servicenow|oracle|dynamics)\b.*?\banalyst\b'
+  - '\banalyst\b.*?\b(?:sap|workday|salesforce|erp|servicenow|oracle\s+fusion|dynamics)\b'
+  - '\b(?:technical\s+program\s+manager|project\s+manager|sas\s+data\s+analyst)\b'
+
+# Reject junior explicit YOE caps in titles (e.g., "Experience: 2-5 yrs" / "3-5Years")
+exclude_experience_patterns:
+  - '(?:exp(?:erience)?\s*[:\-]?\s*[0-3]\s*[-to]+\s*[2-5]\s*(?:yrs?|years?))'
+  - '\b[0-3]\s*[-]\s*[3-5]\s*(?:yrs?|years?)\b'
