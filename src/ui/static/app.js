@@ -101,6 +101,7 @@ function showToast(message, type = 'success') {
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
     fetchSniperConfig();
+    fetchSystemHealth();
     fetchJobs();
 
     document.getElementById('btn-approve').addEventListener('click', approveJob);
@@ -2488,4 +2489,208 @@ async function resetAvailabilityOverride() {
         showToast(`Reset failed: ${e.message}`, 'reject');
     }
 }
+
+// --- Unified 5-System Health Monitor & Interview DND Controls ---
+let cachedSystemHealth = null;
+
+function escapeHealthHtml(raw) {
+    return String(raw ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function renderSystemHealthPill(data) {
+    const pill = document.getElementById('system-health-pill');
+    const label = document.getElementById('system-health-label');
+    if (!pill || !label || !data) return;
+
+    pill.classList.remove('health-loading', 'health-healthy', 'health-warn', 'health-alert', 'health-dnd');
+    const dndOn = Boolean(data.interview_dnd?.enabled);
+    const overall = String(data.overall_status || 'WARN').toUpperCase();
+    const hCnt = data.healthy_count ?? 0;
+    const total = data.total_subsystems ?? 5;
+
+    if (dndOn) {
+        pill.classList.add('health-dnd');
+        label.innerText = `🎙️ DND · ${hCnt}/${total}`;
+    } else if (overall === 'ALERT') {
+        pill.classList.add('health-alert');
+        label.innerText = `System ALERT · ${hCnt}/${total}`;
+    } else if (overall === 'HEALTHY') {
+        pill.classList.add('health-healthy');
+        label.innerText = `System ${hCnt}/${total}`;
+    } else {
+        pill.classList.add('health-warn');
+        label.innerText = `System ${hCnt}/${total}`;
+    }
+}
+
+function renderSystemHealthModal(data) {
+    if (!data) return;
+    const subtitle = document.getElementById('health-modal-subtitle');
+    const dndBar = document.getElementById('health-dnd-bar');
+    const dndTitle = document.getElementById('health-dnd-title');
+    const dndDesc = document.getElementById('health-dnd-desc');
+    const dndBtn = document.getElementById('btn-toggle-interview-dnd');
+    const subList = document.getElementById('health-subsystems-list');
+    const latestBanner = document.getElementById('health-latest-run-banner');
+    const parkedList = document.getElementById('health-parked-list');
+
+    const res = data.resources || {};
+    if (subtitle) {
+        const ramTxt = res.available_ram_mb != null ? `${Math.round(res.available_ram_mb)} MB free` : 'n/a';
+        subtitle.innerText = `Updated ${data.generated_at_utc || ''} · Chrome ${res.dedicated_chrome_rss_mb ?? 0} MB (${res.cdp_tab_count ?? 0} tab) · macOS RAM ${ramTxt}`;
+    }
+
+    const dnd = data.interview_dnd || {};
+    const dndOn = Boolean(dnd.enabled);
+    if (dndBar) dndBar.classList.toggle('dnd-active', dndOn);
+    if (dndTitle) {
+        dndTitle.innerText = dndOn ? '🎙️ Interview Focus Shield: ON (Autopilot Paused)' : '🎙️ Interview Focus Shield: OFF';
+    }
+    if (dndDesc) {
+        dndDesc.innerText = dndOn
+            ? `Paused (${dnd.reason || 'Interview / Prep focus mode'}). Scheduled runs will log SKIPPED without opening Chrome.`
+            : 'Autopilot runs 2x/day (08:45 & 18:45 IST) and auto-skips if Zoom is active or RAM < 1.5 GB.';
+    }
+    if (dndBtn) {
+        dndBtn.innerText = dndOn ? '▶️ Resume Autopilot' : '🎙️ Pause (Interview DND)';
+        dndBtn.className = dndOn ? 'btn btn-success-sm' : 'btn btn-warning-sm';
+    }
+
+    if (subList) {
+        const items = data.subsystems || [];
+        subList.innerHTML = items.map(s => {
+            const st = String(s.status || 'WARN').toUpperCase();
+            const cls = st === 'HEALTHY' ? 'chip-healthy' : (st === 'ALERT' ? 'chip-alert' : 'chip-warn');
+            return `
+                <div class="health-subsystem-row">
+                    <div class="health-subsystem-main">
+                        <span class="health-status-chip ${cls}">${escapeHealthHtml(st)}</span>
+                        <strong>${escapeHealthHtml(s.name)}</strong>
+                    </div>
+                    <div class="health-subsystem-detail">${escapeHealthHtml(s.detail)}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    const ap = data.autopilot || {};
+    const td = ap.today || {};
+    const yd = ap.yesterday || {};
+    const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+    };
+    setTxt('health-kpi-applied', `${td.verified_db_applied ?? td.applied ?? 0} / ${yd.verified_db_applied ?? yd.applied ?? 0}`);
+    setTxt('health-kpi-pruned', `${td.pruned ?? 0} / ${yd.pruned ?? 0}`);
+    setTxt('health-kpi-refheld', `${td.referral_held ?? 0} / ${yd.referral_held ?? 0}`);
+    setTxt('health-kpi-captcha', `${td.captcha_parked ?? 0} / ${yd.captcha_parked ?? 0}`);
+
+    if (latestBanner) {
+        const lr = ap.latest_run;
+        if (lr) {
+            latestBanner.innerText = `Latest Run: ${lr.run_id} [${lr.status}] · ${lr.age_hours ?? 0}h ago · `
+                + `Applied ${lr.applied_count}, Pruned ${lr.pruned_count}, Held ${lr.referral_held_count}, Parked ${lr.captcha_parked_count}`
+                + (lr.notes ? ` · ${lr.notes}` : '');
+        } else {
+            latestBanner.innerText = ap.verdict_reason || 'No autopilot runs recorded yet (enable daily-job-autopilot automation to start).';
+        }
+    }
+
+    if (parkedList) {
+        const parked = ap.parked_items || [];
+        if (!parked.length) {
+            parkedList.innerHTML = '<div class="health-parked-empty">✅ All clear — zero parked CAPTCHA tabs.</div>';
+        } else {
+            parkedList.innerHTML = parked.map(item => {
+                const rawUrl = String(item.url || '');
+                const safeHref = /^https?:\/\//i.test(rawUrl) ? escapeHealthHtml(rawUrl) : '#';
+                return `
+                    <div class="health-parked-item">
+                        <div>
+                            <strong>${escapeHealthHtml(item.company || 'Unknown')}</strong> — ${escapeHealthHtml(item.title || item.job_id || '')}
+                            <span class="health-parked-reason">(${escapeHealthHtml(item.reason || 'CAPTCHA')})</span>
+                        </div>
+                        ${safeHref !== '#' ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary-sm">Open ↗</a>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+}
+
+async function fetchSystemHealth(showFeedback = false) {
+    try {
+        const resp = await fetch('/api/system/health');
+        if (!resp.ok) return null;
+        const data = await resp.json();
+        cachedSystemHealth = data;
+        renderSystemHealthPill(data);
+        const modal = document.getElementById('system-health-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+            renderSystemHealthModal(data);
+        }
+        if (showFeedback) {
+            showToast(`System telemetry refreshed (${data.healthy_count}/${data.total_subsystems} healthy)`, 'success');
+        }
+        return data;
+    } catch (e) {
+        if (showFeedback) {
+            showToast(`Failed to refresh telemetry: ${e.message}`, 'reject');
+        }
+        return null;
+    }
+}
+
+async function openSystemHealthModal() {
+    const modal = document.getElementById('system-health-modal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    const data = await fetchSystemHealth(false);
+    if (data) renderSystemHealthModal(data);
+}
+
+function closeSystemHealthModal() {
+    const modal = document.getElementById('system-health-modal');
+    if (modal) modal.classList.add('hidden');
+}
+
+function handleSystemHealthOverlayClick(event) {
+    if (event.target && event.target.id === 'system-health-modal') {
+        closeSystemHealthModal();
+    }
+}
+
+async function toggleInterviewDndFromModal() {
+    const currentlyOn = Boolean(cachedSystemHealth?.interview_dnd?.enabled);
+    const nextEnabled = !currentlyOn;
+    try {
+        const resp = await fetch('/api/system/interview-dnd', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                enabled: nextEnabled,
+                reason: nextEnabled ? 'Interview / Prep focus mode (Command Center toggle)' : ''
+            })
+        });
+        if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            showToast(`DND update failed: ${errData.detail || resp.status}`, 'reject');
+            return;
+        }
+        const refreshed = await fetchSystemHealth(false);
+        if (refreshed) renderSystemHealthModal(refreshed);
+        showToast(
+            nextEnabled ? '🎙️ Interview DND enabled — autopilot paused cleanly' : '▶️ Interview DND disabled — autopilot active',
+            'success'
+        );
+    } catch (e) {
+        showToast(`DND toggle failed: ${e.message}`, 'reject');
+    }
+}
+
 

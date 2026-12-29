@@ -490,6 +490,8 @@ async def _run_form_batch_async(
     resume_tabs: bool = False,
     org_filter: str = "",
     cdp_url: str = "http://127.0.0.1:9222",
+    autopilot: bool = False,
+    close_idle_chrome: bool = False,
 ) -> None:
     """Connects to persistent Chrome over CDP and runs 2-phase batch form inspection, custom action fill, bulk apply, or open-tab resume."""
     if resume_tabs or action == "resume":
@@ -505,12 +507,19 @@ async def _run_form_batch_async(
 
         engine = BulkApplyFastTrackEngine(cdp_url=cdp_url)
         target_ids = [x.strip() for x in job_id.split(",") if x.strip()] if job_id else None
+        # Safety invariant: unattended --autopilot ALWAYS enforces Referral-First holds,
+        # caps batch volume at <=10 jobs, logs SQLite autopilot_runs telemetry, and reaps idle Chrome.
+        effective_ignore_tiers = False if autopilot else ignore_tiers
         res = await engine.execute_batch(
             batch_size=batch_size,
-            ignore_tiers=ignore_tiers,
+            ignore_tiers=effective_ignore_tiers,
             dry_run=False,
             job_ids=target_ids,
             org_filter=org_filter,
+            record_autopilot_run=bool(autopilot),
+            trigger_source="antigravity_automation" if autopilot else "manual",
+            close_idle_chrome=bool(close_idle_chrome or autopilot),
+            max_jobs_cap=10 if autopilot else None,
         )
         print(json.dumps(res, indent=2))
         return
@@ -1055,6 +1064,18 @@ def main():
         dest="ignore_tiers",
         help="Hold Fortress/Dream/Tier-2/Workday-Eightfold jobs for referral outreach (default behavior)",
     )
+    parser_batch.add_argument(
+        "--autopilot",
+        action="store_true",
+        default=False,
+        help="Bounded unattended autopilot mode (records SQLite autopilot_runs, enforces referral holds, caps at <=10 jobs, reaps idle Chrome)",
+    )
+    parser_batch.add_argument(
+        "--close-idle-chrome",
+        action="store_true",
+        default=False,
+        help="Gracefully terminate dedicated .browser_data Chrome after batch if zero CAPTCHA tabs remain parked",
+    )
 
     # 15. referral-scout (Dynamic LinkedIn low-key referral contact scout)
     parser_scout = subparsers.add_parser(
@@ -1245,6 +1266,110 @@ def main():
         help="Restrict ATS polling exclusively to Top-30 Fortress GCC organizations",
     )
 
+    # 21. health (Unified 5-System Health Scorecard & Autopilot Monitor)
+    parser_health = subparsers.add_parser(
+        "health",
+        help="Display unified 5-system health scorecard (Owner CI, Friend CI, launchd, Autopilot, Chrome RAM & DND)",
+    )
+    parser_health.add_argument(
+        "--json",
+        action="store_true",
+        default=False,
+        dest="as_json",
+        help="Emit raw JSON payload instead of formatted table",
+    )
+
+    # 22. autopilot-preflight (Fast <200ms pre-flight gate for scheduled Antigravity runs)
+    parser_ap_pre = subparsers.add_parser(
+        "autopilot-preflight",
+        help="Check Interview DND, active Zoom call, launchd lock, available RAM, and queue counts before autopilot drain",
+    )
+    parser_ap_pre.add_argument(
+        "--no-record",
+        action="store_true",
+        default=False,
+        help="Do not write a SKIPPED heartbeat row to SQLite autopilot_runs when preflight skips",
+    )
+    parser_ap_pre.add_argument(
+        "--min-ram-mb",
+        type=float,
+        default=1500.0,
+        help="Minimum available macOS RAM in MB required to launch Chrome autopilot (default: 1500.0)",
+    )
+
+    # 23. autopilot-triage-dump (Prompt-injection-sanitized staging summary for unattended LLM triage)
+    parser_ap_dump = subparsers.add_parser(
+        "autopilot-triage-dump",
+        help="Output prompt-injection-sanitized JSON summary of data/pending_queue/ for unattended triage",
+    )
+    parser_ap_dump.add_argument(
+        "--max-chars",
+        type=int,
+        default=350,
+        help="Maximum sanitized snippet length per job description (default: 350)",
+    )
+
+    # 24. autopilot-decide (Deterministic zero-curl approve/reject for staging jobs)
+    parser_ap_dec = subparsers.add_parser(
+        "autopilot-decide",
+        help="Deterministically approve (compiles tailored ATS PDF) or reject staging jobs in data/pending_queue/",
+    )
+    parser_ap_dec.add_argument(
+        "--approve",
+        default="",
+        help="Comma-separated pending job IDs to approve into data/approved_queue/",
+    )
+    parser_ap_dec.add_argument(
+        "--reject",
+        default="",
+        help="Comma-separated pending job IDs to reject and archive into data/processed_jobs.json",
+    )
+    parser_ap_dec.add_argument(
+        "--resume-choice",
+        choices=["tailored", "standard"],
+        default="tailored",
+        help="Resume version for approved jobs (default: tailored)",
+    )
+
+    # 25. autopilot-watchdog (Dead-Man's-Switch check & optional alert notification)
+    parser_ap_wd = subparsers.add_parser(
+        "autopilot-watchdog",
+        help="Check SQLite autopilot_runs freshness & heartbeats; optionally send macOS + Gmail alerts on stalls/failures",
+    )
+    parser_ap_wd.add_argument(
+        "--notify",
+        action="store_true",
+        default=False,
+        help="Send macOS Notification Center + EmailReporter alert when a stall/failure is detected",
+    )
+    parser_ap_wd.add_argument(
+        "--stale-hours",
+        type=float,
+        default=26.0,
+        help="Alert if no autopilot run occurred in this many hours while queues have work (default: 26.0)",
+    )
+    parser_ap_wd.add_argument(
+        "--stall-minutes",
+        type=float,
+        default=25.0,
+        help="Alert if a RUNNING autopilot job has not updated its heartbeat in this many minutes (default: 25.0)",
+    )
+
+    # 26. autopilot-dnd (Toggle persistent Interview Do-Not-Disturb mode)
+    parser_ap_dnd = subparsers.add_parser(
+        "autopilot-dnd",
+        help="Toggle or inspect Interview Do-Not-Disturb mode (pauses unattended autopilot Chrome launches)",
+    )
+    dnd_grp = parser_ap_dnd.add_mutually_exclusive_group()
+    dnd_grp.add_argument("--on", action="store_true", default=False, help="Enable Interview DND pause")
+    dnd_grp.add_argument("--off", action="store_true", default=False, help="Disable Interview DND pause")
+    dnd_grp.add_argument("--status", action="store_true", default=False, help="Show current Interview DND state")
+    parser_ap_dnd.add_argument(
+        "--reason",
+        default="Interview / Prep focus mode",
+        help="Optional reason saved alongside Interview DND state",
+    )
+
     args = parser.parse_args()
     config = load_config(args.config)
     runner = JobSearchPipelineRunner(config)
@@ -1301,6 +1426,8 @@ def main():
                 ignore_tiers=getattr(args, "ignore_tiers", False),
                 resume_tabs=getattr(args, "resume_tabs", False),
                 org_filter=getattr(args, "org", ""),
+                autopilot=getattr(args, "autopilot", False),
+                close_idle_chrome=getattr(args, "close_idle_chrome", False),
             )
         )
     elif cmd == "referral-scout":
@@ -1511,6 +1638,160 @@ def main():
         )
         saved = coord.save_listings_to_queue(listings, tailor=True, include_all_open=all_open)
         print(f"🎯 ATS Ingest Complete: {len(saved)} open QA/SDET job(s) staged into data/pending_queue/!")
+    elif cmd == "health":
+        from src.notifier.system_health import collect_system_health
+
+        report = collect_system_health()
+        if getattr(args, "as_json", False):
+            print(json.dumps(report, indent=2))
+        else:
+            icons = {"HEALTHY": "🟢", "WARN": "🟡", "ALERT": "🔴"}
+            ov = report["overall_status"]
+            print("\n" + "=" * 78)
+            print(
+                f"  {icons.get(ov, '⚪')} UNIFIED 5-SYSTEM HEALTH MONITOR "
+                f"({report['healthy_count']}/{report['total_subsystems']} Healthy · Overall: {ov})"
+            )
+            print("=" * 78)
+            for sub in report["subsystems"]:
+                ic = icons.get(sub["status"], "⚪")
+                print(f"  {ic} [{sub['status']:7s}] {sub['name']:36s} | {sub['detail']}")
+            ap = report["autopilot"]
+            td = ap.get("today") or {}
+            yd = ap.get("yesterday") or {}
+            print("-" * 78)
+            print(
+                f"  📦 Queues     : Staging={report['queues']['pending']} | Ready to Apply={report['queues']['approved']}"
+            )
+            print(
+                f"  🤖 Today      : Runs={td.get('runs', 0)} | Applied={td.get('applied', 0)} "
+                f"(DB Verified={td.get('verified_db_applied', 0)}) | Pruned={td.get('pruned', 0)} | "
+                f"Referral-Held={td.get('referral_held', 0)} | CAPTCHA-Parked={td.get('captcha_parked', 0)}"
+            )
+            print(
+                f"  📅 Yesterday  : Runs={yd.get('runs', 0)} | Applied={yd.get('applied', 0)} "
+                f"(DB Verified={yd.get('verified_db_applied', 0)}) | Pruned={yd.get('pruned', 0)} | "
+                f"Referral-Held={yd.get('referral_held', 0)} | CAPTCHA-Parked={yd.get('captcha_parked', 0)}"
+            )
+            parked = ap.get("parked_items") or []
+            if parked:
+                print(f"  ⚠️ Parked CAPTCHA/HITL Items ({len(parked)}):")
+                for p_item in parked[:8]:
+                    print(
+                        f"     • {p_item.get('company', 'Unknown')} — {p_item.get('title', '')} "
+                        f"({p_item.get('reason', 'CAPTCHA')}) -> {p_item.get('url', '')}"
+                    )
+            print("=" * 78 + "\n")
+    elif cmd == "autopilot-preflight":
+        from src.notifier.system_health import run_autopilot_preflight
+
+        res = run_autopilot_preflight(
+            record_skip=not getattr(args, "no_record", False),
+            min_ram_mb=float(getattr(args, "min_ram_mb", 1500.0)),
+        )
+        print(json.dumps(res, indent=2))
+    elif cmd == "autopilot-triage-dump":
+        from src.notifier.system_health import build_sanitized_staging_summary
+
+        items = build_sanitized_staging_summary(max_chars=int(getattr(args, "max_chars", 350)))
+        print(json.dumps({"pending_count": len(items), "jobs": items}, indent=2))
+    elif cmd == "autopilot-decide":
+        import datetime as _dt
+        import re as _re
+        import tempfile as _tf
+        from pathlib import Path as _Path
+
+        from src.ui.app import approve_job as _approve_job_fn
+
+        safe_id_re = _re.compile(r"^[A-Za-z0-9_.-]+$")
+        approve_ids = [x.strip() for x in str(getattr(args, "approve", "") or "").split(",") if x.strip()]
+        reject_ids = [x.strip() for x in str(getattr(args, "reject", "") or "").split(",") if x.strip()]
+        resume_choice = getattr(args, "resume_choice", "tailored")
+
+        async def _execute_decisions() -> dict[str, Any]:
+            approved_ok: list[str] = []
+            rejected_ok: list[str] = []
+            errors: list[dict[str, str]] = []
+            pending_root = _Path("data/pending_queue")
+
+            for jid in approve_ids:
+                if not safe_id_re.match(jid):
+                    errors.append({"job_id": jid, "action": "approve", "error": "invalid_job_id"})
+                    continue
+                pf = pending_root / f"{jid}.json"
+                if not pf.exists():
+                    errors.append({"job_id": jid, "action": "approve", "error": "not_in_pending_queue"})
+                    continue
+                try:
+                    await _approve_job_fn(jid, {"resume_choice": resume_choice})
+                    approved_ok.append(jid)
+                except Exception as err:
+                    errors.append({"job_id": jid, "action": "approve", "error": str(err)})
+
+            if reject_ids:
+                proc_path = _Path("data/processed_jobs.json")
+                proc_data: dict[str, Any] = {}
+                if proc_path.exists():
+                    try:
+                        loaded = json.loads(proc_path.read_text(encoding="utf-8"))
+                        if isinstance(loaded, dict):
+                            proc_data = loaded
+                    except Exception:
+                        proc_data = {}
+                now_iso = _dt.datetime.utcnow().isoformat(timespec="seconds") + "Z"
+                for jid in reject_ids:
+                    if not safe_id_re.match(jid):
+                        errors.append({"job_id": jid, "action": "reject", "error": "invalid_job_id"})
+                        continue
+                    pf = pending_root / f"{jid}.json"
+                    if pf.exists():
+                        pf.unlink()
+                    proc_data[jid] = {
+                        "status": "REJECTED",
+                        "reason": "autopilot_triage_pruned",
+                        "updated_at": now_iso,
+                    }
+                    rejected_ok.append(jid)
+                proc_path.parent.mkdir(parents=True, exist_ok=True)
+                fd, tmp_p = _tf.mkstemp(prefix=".proc_", suffix=".tmp", dir=str(proc_path.parent))
+                try:
+                    with os.fdopen(fd, "w", encoding="utf-8") as fp:
+                        json.dump(proc_data, fp, indent=2)
+                        fp.flush()
+                        os.fsync(fp.fileno())
+                    os.replace(tmp_p, proc_path)
+                except Exception:
+                    if os.path.exists(tmp_p):
+                        os.unlink(tmp_p)
+                    raise
+
+            return {
+                "status": "success",
+                "approved": approved_ok,
+                "rejected": rejected_ok,
+                "errors": errors,
+            }
+
+        print(json.dumps(asyncio.run(_execute_decisions()), indent=2))
+    elif cmd == "autopilot-watchdog":
+        from src.notifier.system_health import run_autopilot_watchdog
+
+        wd = run_autopilot_watchdog(
+            notify=bool(getattr(args, "notify", False)),
+            stale_after_hours=float(getattr(args, "stale_hours", 26.0)),
+            stall_minutes=float(getattr(args, "stall_minutes", 25.0)),
+        )
+        print(json.dumps(wd, indent=2))
+    elif cmd == "autopilot-dnd":
+        from src.notifier.system_health import get_interview_dnd_state, set_interview_dnd_state
+
+        if getattr(args, "on", False):
+            st = set_interview_dnd_state(True, reason=getattr(args, "reason", "Interview / Prep focus mode"))
+        elif getattr(args, "off", False):
+            st = set_interview_dnd_state(False)
+        else:
+            st = get_interview_dnd_state()
+        print(json.dumps(st, indent=2))
     else:
         parser.print_help()
 

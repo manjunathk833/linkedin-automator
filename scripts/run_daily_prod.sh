@@ -83,6 +83,24 @@ CMD_PREFIX=""
 if command -v caffeinate >/dev/null 2>&1; then
     CMD_PREFIX="caffeinate -dimsu"
 fi
+if command -v taskpolicy >/dev/null 2>&1; then
+    CMD_PREFIX="${CMD_PREFIX} taskpolicy -b"
+fi
+if command -v nice >/dev/null 2>&1; then
+    CMD_PREFIX="${CMD_PREFIX} nice -n 15"
+fi
+
+# Advisory lockfile shared across dev & prod worktrees prevents launchd discovery & Antigravity Autopilot from colliding on CDP 9222
+SHARED_LOCK_DIR="${REPO_DIR}/data/logs"
+mkdir -p "${SHARED_LOCK_DIR}" 2>/dev/null || SHARED_LOCK_DIR="${LOG_DIR}"
+LOCK_FILE="${SHARED_LOCK_DIR}/.pipeline_active.lock"
+exec 9>"${LOCK_FILE}"
+if command -v flock >/dev/null 2>&1; then
+    if ! flock -n 9; then
+        echo "⏳ Another discovery/autopilot run holds ${LOCK_FILE}; skipping overlapping launchd tick cleanly." >> "${RUN_LOG}"
+        exit 0
+    fi
+fi
 
 TODAY_STR="$(date +%Y-%m-%d)"
 MORNING_SENTINEL="${LOG_DIR}/.morning_run_${TODAY_STR}"
@@ -134,6 +152,10 @@ else
 fi
 
 echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Daily Pipeline Execution Finished" >> "${RUN_LOG}"
+
+# 4b. Dead-Man's-Switch Watchdog: alert if Antigravity Autopilot is stale (>26h) or stalled while queues have work
+"${VENV_PYTHON}" main.py autopilot-watchdog --notify >> "${RUN_LOG}" 2>> "${ERR_LOG}" || true
+
 echo "================================================================" >> "${RUN_LOG}"
 
 # 5. Log maintenance: Truncate logs if exceeding 10,000 lines
