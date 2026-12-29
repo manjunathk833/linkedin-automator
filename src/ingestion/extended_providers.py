@@ -450,9 +450,10 @@ class AmazonJobsCollector:
         company_name: str = "Amazon",
         slug: str = "amazon-india",
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         combined: dict[str, JobListing] = {}
-        queries = self.DEFAULT_QUERIES if filter_sdet else ("Software",)
+        queries = tuple(search_terms) if search_terms else (self.DEFAULT_QUERIES if filter_sdet else ("Software",))
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
         try:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True, headers=headers) as client:
@@ -556,11 +557,12 @@ class EightfoldCollector:
         domain: str = "microsoft.com",
         career_url: str | None = None,
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         base_portal = (career_url or f"https://apply.careers.{domain}").rstrip("/")
         pcsx_url = f"{base_portal}/api/pcsx/search"
         v2_url = f"{base_portal}/api/apply/v2/jobs"
-        queries = self.DEFAULT_QUERIES if filter_sdet else ("Software",)
+        queries = tuple(search_terms) if search_terms else (self.DEFAULT_QUERIES if filter_sdet else ("Software",))
         combined: dict[str, JobListing] = {}
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
         use_v2_fallback = False
@@ -684,17 +686,23 @@ class AppleJobsCollector:
         company_name: str = "Apple",
         slug: str = "apple-india",
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+        queries = tuple(search_terms) if search_terms else ("SDET",)
+        combined: dict[str, JobListing] = {}
         try:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True, headers=headers) as client:
-                res = await client.get(
-                    self.SEARCH_URL,
-                    params={"search": "SDET", "sort": "newest", "location": "india-INDC"},
-                )
-                if res.status_code != 200:
-                    return []
-                return self.parse_response(company_name, slug, res.text, filter_sdet=filter_sdet)
+                for q in queries:
+                    res = await client.get(
+                        self.SEARCH_URL,
+                        params={"search": q, "sort": "newest", "location": "india-INDC"},
+                    )
+                    if res.status_code != 200:
+                        continue
+                    for item in self.parse_response(company_name, slug, res.text, filter_sdet=filter_sdet):
+                        combined[item.id] = item
+            return list(combined.values())
         except Exception as e:
             print(f"⚠️ Apple Jobs fetch warning for {company_name}: {e}")
             return []
@@ -761,11 +769,18 @@ class GoogleCareersCollector:
         company_name: str = "Google",
         slug: str = "google-india",
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
         combined: dict[str, JobListing] = {}
         queries = (
-            ("Software Engineer in Test", "Test Engineer", "QA Automation") if filter_sdet else ("Software Engineer",)
+            tuple(search_terms)
+            if search_terms
+            else (
+                ("Software Engineer in Test", "Test Engineer", "QA Automation")
+                if filter_sdet
+                else ("Software Engineer",)
+            )
         )
         try:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True, headers=headers) as client:
@@ -943,9 +958,10 @@ class AMDJibeCollector:
         company_name: str = "AMD India",
         slug: str = "amd-india",
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         combined: dict[str, JobListing] = {}
-        queries = self.DEFAULT_QUERIES if filter_sdet else ("Software",)
+        queries = tuple(search_terms) if search_terms else (self.DEFAULT_QUERIES if filter_sdet else ("Software",))
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
         try:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True, headers=headers) as client:
@@ -1101,12 +1117,13 @@ class OracleCloudHCMCollector:
         base_url: str,
         site_number: str = "CX",
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         if not base_url:
             return []
         clean_base = base_url.rstrip("/")
         combined: dict[str, JobListing] = {}
-        queries = self.DEFAULT_QUERIES if filter_sdet else ("Software",)
+        queries = tuple(search_terms) if search_terms else (self.DEFAULT_QUERIES if filter_sdet else ("Software",))
         headers = {
             "Accept": "application/json",
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
@@ -1355,12 +1372,13 @@ class TalentBrewCollector:
         slug: str,
         base_url: str,
         filter_sdet: bool = True,
+        search_terms: list[str] | tuple[str, ...] | None = None,
     ) -> list[JobListing]:
         if not base_url:
             return []
         clean_base = base_url.rstrip("/")
         combined: dict[str, JobListing] = {}
-        queries = self.DEFAULT_QUERIES if filter_sdet else ("Engineering",)
+        queries = tuple(search_terms) if search_terms else (self.DEFAULT_QUERIES if filter_sdet else ("Engineering",))
         headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
         try:
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True, headers=headers) as client:

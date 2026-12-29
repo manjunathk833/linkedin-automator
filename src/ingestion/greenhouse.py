@@ -70,9 +70,9 @@ class GreenhouseCollector:
 
             raw_jobs = data.get("jobs", [])
             for job in raw_jobs:
-                title = job.get("title", "")
+                title = str(job.get("title") or "")
                 loc_obj = job.get("location") or {}
-                location_name = loc_obj.get("name", "") if isinstance(loc_obj, dict) else str(loc_obj)
+                location_name = str(loc_obj.get("name") or "") if isinstance(loc_obj, dict) else str(loc_obj)
                 meta_list = job.get("metadata") or []
 
                 # Filtering for SDET / QA profile

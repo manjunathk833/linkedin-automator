@@ -1,0 +1,12 @@
+# Shared defaults for Multi-Friend Configurable CI Career Portal Snipers.
+# Zero PII allowed anywhere in config/friend_snipers/*.yaml.
+# Every profile YAML MUST pass a live read-only API dry run before creation (`dry_run_verified_at`).
+
+company_scope: "exclude_denylist"   # All 1,137 active non-denylist ATS orgs (Tier 0/1/2)
+include_global_remote_feeds: false
+max_age_hours: 24.0
+recent_window_days: 7.0             # Secondary collapsible table in daily shareable doc
+location_mode: "india_strict"       # Requires explicit India/APAC tokens; blocks bare US Remote & foreign-country remote
+custom_locations: []
+max_concurrency: 60
+workday_max_pages: 1

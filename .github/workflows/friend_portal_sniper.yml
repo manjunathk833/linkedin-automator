@@ -1,0 +1,188 @@
+name: Friend Career Portal Sniper (1,137+ Orgs — Shareable Daily Docs)
+
+# Completely isolated from daily_portal_sniper.yml, ci.yml, and ci-job-drops.
+# Pure job search only (zero PII). Auto-discovers 1-YAML-per-profile configs in config/friend_snipers/*.yaml.
+
+on:
+  schedule:
+    # Runs 3x daily at off-peak minute :47 (offset from owner :23 sniper):
+    # 08:17, 14:17, and 19:47 IST
+    - cron: "47 2,8,14 * * *"
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Profile ID from config/friend_snipers/<id>.yaml (or 'all' for every enabled profile)"
+        required: false
+        default: "all"
+      hours:
+        description: "Freshness window in hours (default: 24)"
+        required: false
+        default: "24"
+
+permissions:
+  contents: write
+
+jobs:
+  discover-profiles:
+    name: Discover Verified Friend Profiles
+    runs-on: ubuntu-latest
+    outputs:
+      profiles: ${{ steps.discover.outputs.profiles }}
+      has_profiles: ${{ steps.discover.outputs.has_profiles }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Discover Dry-Run-Verified Profiles
+        id: discover
+        run: |
+          REQ_PROFILE="${{ github.event.inputs.profile || 'all' }}"
+          PROFILES_JSON=$(python main.py friend-sniper --list-profiles --profile "$REQ_PROFILE")
+          echo "Discovered profiles: $PROFILES_JSON"
+          echo "profiles=$PROFILES_JSON" >> "$GITHUB_OUTPUT"
+          if [ "$PROFILES_JSON" = "[]" ]; then
+            echo "has_profiles=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_profiles=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  friend-sniper:
+    name: Friend Sniper (${{ matrix.profile }})
+    needs: [discover-profiles]
+    if: needs.discover-profiles.outputs.has_profiles == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJson(needs.discover-profiles.outputs.profiles) }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Restore Isolated Seen Ledger & Today's Daily Snapshot from ci-friend-drops
+        run: |
+          PROFILE="${{ matrix.profile }}"
+          OUT_DIR="data/friend_ci_inbox/$PROFILE"
+          mkdir -p "$OUT_DIR/daily"
+          TODAY_IST=$(python -c "from datetime import datetime, timedelta; print((datetime.utcnow() + timedelta(hours=5, minutes=30)).strftime('%Y-%m-%d'))")
+          if git ls-remote --exit-code --heads origin ci-friend-drops >/dev/null 2>&1; then
+            git fetch origin ci-friend-drops
+            git show "origin/ci-friend-drops:friends/$PROFILE/seen_ledger.json" > "$OUT_DIR/seen_ledger.json" 2>/dev/null || rm -f "$OUT_DIR/seen_ledger.json"
+            git show "origin/ci-friend-drops:friends/$PROFILE/daily/$TODAY_IST.json" > "$OUT_DIR/daily/$TODAY_IST.json" 2>/dev/null || rm -f "$OUT_DIR/daily/$TODAY_IST.json"
+          fi
+
+      - name: Run 1,137+ Org Sniper & Generate Daily Shareable Docs
+        run: |
+          PROFILE="${{ matrix.profile }}"
+          HOURS="${{ github.event.inputs.hours || '24' }}"
+          OUT_DIR="data/friend_ci_inbox/$PROFILE"
+          python main.py friend-sniper --profile "$PROFILE" --hours "$HOURS" --output-dir "$OUT_DIR"
+
+      - name: Publish Shareable Report to GitHub Step Summary
+        run: |
+          PROFILE="${{ matrix.profile }}"
+          if [ -f "data/friend_ci_inbox/$PROFILE/latest.md" ]; then
+            cat "data/friend_ci_inbox/$PROFILE/latest.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Shareable Docs Artifact (MD + HTML + CSV + JSON + Ledger)
+        uses: actions/upload-artifact@v4
+        with:
+          name: friend-drops-${{ matrix.profile }}
+          path: data/friend_ci_inbox/${{ matrix.profile }}/**
+          retention-days: 14
+
+  publish-friend-drops:
+    name: Publish Shareable Docs Atomically to ci-friend-drops
+    needs: [discover-profiles, friend-sniper]
+    if: always() && needs.discover-profiles.outputs.has_profiles == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download All Per-Profile Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: friend-drops-*
+          path: _downloaded_friend_drops
+
+      - name: Stage Existing + New Shareable Docs & Build Pure-Role Index
+        run: |
+          mkdir -p _publish_stage/friends
+          # Preserve existing daily archives & other profiles already on ci-friend-drops
+          if git ls-remote --exit-code --heads origin ci-friend-drops >/dev/null 2>&1; then
+            git fetch origin ci-friend-drops
+            git archive origin/ci-friend-drops friends 2>/dev/null | tar -x -C _publish_stage || true
+          fi
+          # Overlay newly generated artifacts per profile
+          for dir in _downloaded_friend_drops/friend-drops-*; do
+            [ -d "$dir" ] || continue
+            PROFILE="${dir##*friend-drops-}"
+            mkdir -p "_publish_stage/friends/$PROFILE"
+            cp -R "$dir"/. "_publish_stage/friends/$PROFILE/"
+          done
+          python main.py friend-sniper \
+            --build-index \
+            --friends-root _publish_stage/friends \
+            --index-out _publish_stage/README.md \
+            --profiles-dir config/friend_snipers
+
+      - name: Commit & Push Atomically to Isolated ci-friend-drops Branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin ci-friend-drops >/dev/null 2>&1; then
+            git checkout -B ci-friend-drops origin/ci-friend-drops
+          else
+            git checkout --orphan ci-friend-drops
+            git rm -rf --cached . >/dev/null 2>&1 || true
+            find . -maxdepth 1 ! -name '.' ! -name '.git' ! -name '_publish_stage' -exec rm -rf {} +
+          fi
+          rm -rf friends README.md
+          cp -R _publish_stage/friends ./friends
+          cp _publish_stage/README.md ./README.md
+          rm -rf _publish_stage _downloaded_friend_drops
+          git add -f README.md friends/
+          git commit -m "chore(friend-sniper): update daily shareable job drops [skip ci]" || true
+          git push origin ci-friend-drops
