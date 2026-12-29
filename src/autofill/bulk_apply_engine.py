@@ -495,10 +495,14 @@ class BulkApplyFastTrackEngine:
         cdp_url: str = "http://127.0.0.1:9222",
         dashboard_url: str = "http://127.0.0.1:8000",
         approved_dir: str = "data/approved_queue",
+        db: Any | None = None,
     ) -> None:
+        from src.storage.database import ApplicationDatabase
+
         self.cdp_url = cdp_url
         self.dashboard_url = dashboard_url.rstrip("/")
         self.approved_dir = approved_dir
+        self.db = db if db is not None else ApplicationDatabase()
         self.logger = AutofillLogger.get_logger()
         self.master_data = load_candidate_master_data()
         self.filler = UniversalBatchFormFiller(master_data=self.master_data)
@@ -2130,6 +2134,7 @@ class BulkApplyFastTrackEngine:
         trigger_source: str = "manual",
         close_idle_chrome: bool = False,
         max_jobs_cap: int | None = None,
+        triage_pruned_count: int = 0,
     ) -> dict[str, Any]:
         """
         Stages `batch_size` jobs in cohort/org order (strictly capped at `max_open_tabs=5` per wave)
@@ -2175,9 +2180,15 @@ class BulkApplyFastTrackEngine:
                     self.db.finish_autopilot_run(
                         run_id=autopilot_run_id,
                         status="COMPLETED",
+                        pruned_count=max(0, int(triage_pruned_count)),
                         referral_held_count=len(referral_held),
                         referral_held_items=referral_held,
-                        notes="No direct-apply jobs eligible (all held for referrals or queue empty)",
+                        notes=(
+                            f"Pruned {int(triage_pruned_count)} staging role(s); no direct-apply jobs eligible "
+                            "(all held for referrals or queue empty)"
+                            if int(triage_pruned_count) > 0
+                            else "No direct-apply jobs eligible (all held for referrals or queue empty)"
+                        ),
                     )
                 except Exception:
                     pass
@@ -2193,6 +2204,7 @@ class BulkApplyFastTrackEngine:
                 "max_open_tabs": max_open_tabs,
                 "elapsed_sec": 0.0,
                 "applied_count": 0,
+                "pruned_count": max(0, int(triage_pruned_count)),
                 "unavailable_purged_count": 0,
                 "staged_open_tabs_count": 0,
                 "referral_held_count": len(referral_held),
@@ -2307,20 +2319,21 @@ class BulkApplyFastTrackEngine:
 
         if autopilot_run_id:
             try:
+                total_pruned = max(0, int(triage_pruned_count)) + pruned_cnt
                 final_status = (
-                    "COMPLETED" if err_cnt == 0 else ("PARTIAL" if (applied_cnt > 0 or pruned_cnt > 0) else "FAILED")
+                    "COMPLETED" if err_cnt == 0 else ("PARTIAL" if (applied_cnt > 0 or total_pruned > 0) else "FAILED")
                 )
                 self.db.finish_autopilot_run(
                     run_id=autopilot_run_id,
                     status=final_status,
                     applied_count=applied_cnt,
-                    pruned_count=pruned_cnt,
+                    pruned_count=total_pruned,
                     referral_held_count=len(referral_held),
                     captcha_parked_count=len(captcha_parked),
                     error_count=err_cnt,
                     parked_items=captcha_parked,
                     referral_held_items=referral_held,
-                    notes=f"Completed in {elapsed}s ({applied_cnt} applied, {pruned_cnt} pruned, {len(captcha_parked)} parked)",
+                    notes=f"Completed in {elapsed}s ({applied_cnt} applied, {total_pruned} pruned, {len(captcha_parked)} parked)",
                 )
                 if captcha_parked or applied_cnt > 0:
                     from src.notifier.system_health import send_macos_notification

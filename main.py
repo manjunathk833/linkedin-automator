@@ -492,6 +492,7 @@ async def _run_form_batch_async(
     cdp_url: str = "http://127.0.0.1:9222",
     autopilot: bool = False,
     close_idle_chrome: bool = False,
+    pruned_count: int = 0,
 ) -> None:
     """Connects to persistent Chrome over CDP and runs 2-phase batch form inspection, custom action fill, bulk apply, or open-tab resume."""
     if resume_tabs or action == "resume":
@@ -520,6 +521,7 @@ async def _run_form_batch_async(
             trigger_source="antigravity_automation" if autopilot else "manual",
             close_idle_chrome=bool(close_idle_chrome or autopilot),
             max_jobs_cap=10 if autopilot else None,
+            triage_pruned_count=max(0, int(pruned_count)),
         )
         print(json.dumps(res, indent=2))
         return
@@ -1076,6 +1078,12 @@ def main():
         default=False,
         help="Gracefully terminate dedicated .browser_data Chrome after batch if zero CAPTCHA tabs remain parked",
     )
+    parser_batch.add_argument(
+        "--pruned-count",
+        type=int,
+        default=0,
+        help="Optional count of staging jobs pruned during autopilot triage to record in SQLite autopilot_runs",
+    )
 
     # 15. referral-scout (Dynamic LinkedIn low-key referral contact scout)
     parser_scout = subparsers.add_parser(
@@ -1428,6 +1436,7 @@ def main():
                 org_filter=getattr(args, "org", ""),
                 autopilot=getattr(args, "autopilot", False),
                 close_idle_chrome=getattr(args, "close_idle_chrome", False),
+                pruned_count=getattr(args, "pruned_count", 0),
             )
         )
     elif cmd == "referral-scout":

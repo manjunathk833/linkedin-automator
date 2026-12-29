@@ -335,12 +335,37 @@ def test_email_reporter_scorecard_and_send_alert():
 
 
 def test_bulk_apply_backward_compatibility_and_macos_qos_hardening():
+    import asyncio
+
     from src.autofill.bulk_apply_engine import BulkApplyFastTrackEngine
+    from src.storage.database import ApplicationDatabase
 
     sig = inspect.signature(BulkApplyFastTrackEngine.execute_batch)
-    for kw in ("record_autopilot_run", "trigger_source", "close_idle_chrome", "max_jobs_cap"):
+    for kw in ("record_autopilot_run", "trigger_source", "close_idle_chrome", "max_jobs_cap", "triage_pruned_count"):
         assert kw in sig.parameters, f"Missing optional kwarg {kw} on execute_batch"
         assert sig.parameters[kw].default is not inspect.Parameter.empty
+
+    # End-to-end proof: execute_batch(record_autopilot_run=True) actually persists a non-null autopilot_runs row
+    with tempfile.TemporaryDirectory() as tmpdir:
+        t = Path(tmpdir)
+        empty_approved = t / "approved"
+        empty_approved.mkdir()
+        iso_db = ApplicationDatabase(db_path=str(t / "batch_ap.db"))
+        engine = BulkApplyFastTrackEngine(approved_dir=str(empty_approved), db=iso_db)
+        res = asyncio.run(
+            engine.execute_batch(
+                batch_size=5,
+                record_autopilot_run=True,
+                trigger_source="antigravity_automation",
+                close_idle_chrome=False,
+                triage_pruned_count=2,
+            )
+        )
+        assert res["autopilot_run_id"] is not None, "execute_batch(record_autopilot_run=True) must persist run_id!"
+        summary = iso_db.get_autopilot_daily_summary()
+        assert summary["verdict"] == "HEALTHY", f"Expected HEALTHY after persisted run, got {summary['verdict']}"
+        assert summary["today"]["runs"] == 1
+        assert summary["today"]["pruned"] == 2
 
     # Verify macOS launchd plist background QoS + run_daily_prod.sh lock & watchdog wiring
     plist_text = (PROJECT_ROOT / "scripts" / "com.linkedin.automator.daily.plist").read_text(encoding="utf-8")
