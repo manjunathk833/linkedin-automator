@@ -4,6 +4,9 @@ name: Friend Career Portal Sniper (1,137+ Orgs — Shareable Daily Docs)
 # Pure job search only (zero PII). Auto-discovers 1-YAML-per-profile configs in config/friend_snipers/*.yaml.
 
 on:
+  push:
+    branches:
+      - "feat/friend-ci-portal-sniper"
   schedule:
     # Runs 3x daily at off-peak minute :47 (offset from owner :23 sniper):
     # 08:17, 14:17, and 19:47 IST
