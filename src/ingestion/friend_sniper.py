@@ -19,8 +19,11 @@ import asyncio
 import csv
 import html
 import json
+import os
 import re
+import smtplib
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Any, Literal
 
@@ -180,6 +183,10 @@ class FriendProfileConfig(BaseModel):
     # Performance tuning
     max_concurrency: int = Field(default=60, ge=1, le=120)
     workday_max_pages: int = Field(default=1, ge=1, le=5)
+
+    # Zero-PII email digest switches (actual sender/recipients live strictly in env / GitHub Secrets)
+    enable_email_digest: bool = False
+    send_email_when_empty: bool = False
 
     # Server-side search queries for Workday/Eightfold/Oracle/Amazon/Google/Apple/AMD/TalentBrew
     workday_search_terms: list[str] = Field(default_factory=list)
@@ -1132,3 +1139,231 @@ def build_friend_index_readme(
     out_file.parent.mkdir(parents=True, exist_ok=True)
     out_file.write_text(content, encoding="utf-8")
     return content
+
+
+class FriendEmailDigestSender:
+    """
+    Zero-PII SMTP SSL email digest dispatcher for Friend CI Sniper profiles.
+    Reads sender, App Password, and per-profile recipient list strictly from environment
+    variables / encrypted GitHub Secrets — never from tracked YAML or Git files, and never
+    prints email addresses or passwords to stdout (safe for public GitHub Actions logs).
+    """
+
+    def __init__(
+        self,
+        smtp_user: str | None = None,
+        smtp_app_password: str | None = None,
+        recipients_json: str | None = None,
+        repo_slug: str = "manjunathk833/linkedin-automator",
+        branch: str = "ci-friend-drops",
+    ):
+        raw_user = smtp_user if smtp_user is not None else os.environ.get("FRIEND_SMTP_USER", "")
+        raw_pw = smtp_app_password if smtp_app_password is not None else os.environ.get("FRIEND_SMTP_APP_PASSWORD", "")
+        raw_rec = recipients_json if recipients_json is not None else os.environ.get("FRIEND_EMAIL_RECIPIENTS_JSON", "")
+        self.smtp_user = str(raw_user or "").strip().strip('"').strip("'")
+        self.smtp_password = "".join(str(raw_pw or "").strip().strip('"').strip("'").split())
+        self.recipients_map = self._parse_recipients_map(str(raw_rec or ""))
+        self.repo_slug = repo_slug
+        self.branch = branch
+
+    @staticmethod
+    def _parse_recipients_map(raw_json: str) -> dict[str, list[str]]:
+        cleaned = raw_json.strip()
+        if (cleaned.startswith("'") and cleaned.endswith("'")) or (cleaned.startswith('"') and cleaned.endswith('"')):
+            cleaned = cleaned[1:-1].strip()
+        if not cleaned:
+            return {}
+        try:
+            parsed = json.loads(cleaned)
+        except Exception:
+            return {}
+        if not isinstance(parsed, dict):
+            return {}
+        out: dict[str, list[str]] = {}
+        for k, v in parsed.items():
+            pid = str(k or "").strip()
+            if not pid:
+                continue
+            if isinstance(v, str) and "@" in v:
+                out[pid] = [v.strip()]
+            elif isinstance(v, list):
+                emails = [str(e).strip() for e in v if isinstance(e, str) and "@" in e]
+                if emails:
+                    out[pid] = emails
+        return out
+
+    def get_recipients(self, profile_id: str) -> list[str]:
+        return list(self.recipients_map.get(profile_id, []))
+
+    def is_configured(self, profile_id: str) -> bool:
+        return bool(self.smtp_user and self.smtp_password and self.get_recipients(profile_id))
+
+    @staticmethod
+    def _format_age(age_h: float | None) -> str:
+        if age_h is None:
+            return "New"
+        if age_h < 24.0:
+            return f"{age_h:.1f}h"
+        return f"{age_h / 24.0:.1f}d"
+
+    def build_email_html(
+        self,
+        profile: FriendProfileConfig,
+        bundle: dict[str, Any],
+        drops_to_send: list[dict[str, Any]],
+    ) -> str:
+        """Builds a Gmail-compatible inline-CSS HTML digest with clickable direct ATS links."""
+        esc = html.escape
+        base_url = f"https://github.com/{self.repo_slug}/blob/{self.branch}/friends/{profile.profile_id}"
+        latest_url = f"{base_url}/latest.md"
+        daily_url = f"{base_url}/daily/{bundle.get('report_date_ist', '')}.md"
+
+        def render_table(rows: list[dict[str, Any]]) -> str:
+            if not rows:
+                return (
+                    "<p style='color:#64748b;font-style:italic;margin:6px 0 14px;'>"
+                    "No new openings in this track during this scan.</p>"
+                )
+            trs: list[str] = []
+            for idx, r in enumerate(rows[:30], 1):
+                url = esc(str(r.get("url") or "#"), quote=True)
+                age_str = self._format_age(r.get("age_hours"))
+                trs.append(
+                    "<tr style='border-bottom:1px solid #e2e8f0;'>"
+                    f"<td style='padding:8px 10px;color:#475569;'>{idx}</td>"
+                    f"<td style='padding:8px 10px;font-weight:700;color:#0f172a;'>{esc(str(r.get('company') or ''))}</td>"
+                    f"<td style='padding:8px 10px;color:#1e293b;'>{esc(str(r.get('title') or ''))}</td>"
+                    f"<td style='padding:8px 10px;color:#475569;'>{esc(str(r.get('location') or ''))}</td>"
+                    f"<td style='padding:8px 10px;color:#0369a1;white-space:nowrap;'>{esc(age_str)}</td>"
+                    "<td style='padding:8px 10px;white-space:nowrap;'>"
+                    f"<a href='{url}' style='background:#2563eb;color:#ffffff;text-decoration:none;"
+                    "padding:5px 11px;border-radius:6px;font-weight:600;font-size:12px;display:inline-block;'>"
+                    "Apply &#8599;</a></td></tr>"
+                )
+            return (
+                "<table width='100%' cellpadding='0' cellspacing='0' "
+                "style='border-collapse:collapse;font-size:13px;font-family:Arial,Helvetica,sans-serif;margin-bottom:18px;'>"
+                "<thead><tr style='background:#f1f5f9;text-align:left;'>"
+                "<th style='padding:8px 10px;color:#475569;'>#</th>"
+                "<th style='padding:8px 10px;color:#475569;'>Company</th>"
+                "<th style='padding:8px 10px;color:#475569;'>Role</th>"
+                "<th style='padding:8px 10px;color:#475569;'>Location</th>"
+                "<th style='padding:8px 10px;color:#475569;'>Posted</th>"
+                "<th style='padding:8px 10px;color:#475569;'>Link</th>"
+                "</tr></thead><tbody>" + "".join(trs) + "</tbody></table>"
+            )
+
+        section_blocks: list[str] = []
+        for sec in profile.effective_sections():
+            sec_rows = [r for r in drops_to_send if r.get("section_id") == sec.id]
+            section_blocks.append(
+                f"<h2 style='margin:18px 0 10px;font-size:16px;color:#0f172a;'>"
+                f"{esc(sec.title)} ({len(sec_rows)})</h2>{render_table(sec_rows)}"
+            )
+
+        return (
+            "<!doctype html><html><body style='margin:0;padding:16px;background:#f8fafc;"
+            "font-family:Arial,Helvetica,sans-serif;color:#0f172a;'>"
+            "<div style='max-width:780px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;"
+            "border-radius:12px;overflow:hidden;'>"
+            "<div style='background:#0f172a;color:#ffffff;padding:20px 24px;'>"
+            "<div style='font-size:12px;color:#38bdf8;font-weight:700;letter-spacing:0.05em;'>"
+            "DIRECT CAREER PORTAL SNIPER &middot; FRESH DROPS</div>"
+            f"<h1 style='margin:6px 0 6px;font-size:20px;color:#ffffff;'>{esc(profile.display_name)}</h1>"
+            "<div style='font-size:13px;color:#cbd5e1;'>"
+            f"Date: <strong>{esc(str(bundle.get('report_date_ist', '')))}</strong> &nbsp;|&nbsp; "
+            f"Boards Scanned: <strong>{int(bundle.get('total_orgs_polled', 0))}</strong> &nbsp;|&nbsp; "
+            f"New Drops: <strong>{len(drops_to_send)}</strong> &nbsp;|&nbsp; "
+            f"Total Open: <strong>{int(bundle.get('total_open_matches', 0))}</strong>"
+            "</div>"
+            "<div style='margin-top:14px;'>"
+            f"<a href='{esc(latest_url, quote=True)}' style='background:#0284c7;color:#ffffff;text-decoration:none;"
+            "padding:8px 14px;border-radius:7px;font-weight:600;font-size:13px;display:inline-block;margin-right:8px;'>"
+            "Open Live Doc &#8599;</a>"
+            f"<a href='{esc(daily_url, quote=True)}' style='background:#334155;color:#ffffff;text-decoration:none;"
+            "padding:8px 14px;border-radius:7px;font-weight:600;font-size:13px;display:inline-block;'>"
+            "Today's Snapshot &#8599;</a>"
+            "</div></div>"
+            "<div style='padding:14px 24px 22px;'>"
+            + "".join(section_blocks)
+            + "<p style='margin-top:18px;font-size:12px;color:#64748b;'>"
+            "Automated direct career portal scan across 1,137+ company ATS boards. CSV attached for tracking.</p>"
+            "</div></div></body></html>"
+        )
+
+    def build_message(
+        self,
+        profile: FriendProfileConfig,
+        bundle: dict[str, Any],
+        drops_to_send: list[dict[str, Any]],
+        recipients: list[str],
+        csv_path: Path | str | None = None,
+    ) -> EmailMessage:
+        report_date = str(bundle.get("report_date_ist") or "")
+        base_url = f"https://github.com/{self.repo_slug}/blob/{self.branch}/friends/{profile.profile_id}"
+        latest_url = f"{base_url}/latest.md"
+        daily_url = f"{base_url}/daily/{report_date}.md"
+
+        msg = EmailMessage()
+        msg["Subject"] = f"🎯 {len(drops_to_send)} New Job Drops — {profile.display_name} ({report_date})"
+        msg["From"] = self.smtp_user
+        msg["To"] = ", ".join(recipients)
+        msg.set_content(
+            f"{profile.display_name} ({report_date})\n"
+            f"New Drops: {len(drops_to_send)} | Boards Scanned: {bundle.get('total_orgs_polled', 0)}\n"
+            f"Full Live Doc: {latest_url}\n"
+            f"Today's Snapshot: {daily_url}\n"
+        )
+        msg.add_alternative(self.build_email_html(profile, bundle, drops_to_send), subtype="html")
+        if csv_path:
+            cpath = Path(csv_path)
+            if cpath.exists():
+                msg.add_attachment(
+                    cpath.read_bytes(),
+                    maintype="text",
+                    subtype="csv",
+                    filename=f"job_drops_{report_date or 'latest'}.csv",
+                )
+        return msg
+
+    def send_digest(
+        self,
+        profile: FriendProfileConfig,
+        bundle: dict[str, Any],
+        csv_path: Path | str | None = None,
+        force_send: bool = False,
+    ) -> dict[str, Any]:
+        """Sends Gmail SMTP SSL digest when enabled, configured, and fresh drops exist."""
+        if not profile.enable_email_digest and not force_send:
+            return {"sent": False, "reason": "disabled_in_profile", "recipients_count": 0, "drops_included": 0}
+        recipients = self.get_recipients(profile.profile_id)
+        if not recipients:
+            return {"sent": False, "reason": "no_recipients_configured", "recipients_count": 0, "drops_included": 0}
+        if not self.smtp_user or not self.smtp_password:
+            return {
+                "sent": False,
+                "reason": "smtp_credentials_missing",
+                "recipients_count": len(recipients),
+                "drops_included": 0,
+            }
+
+        fresh_drops = list(bundle.get("drops") or [])
+        drops_to_send = fresh_drops if fresh_drops else (list(bundle.get("daily_drops") or []) if force_send else [])
+        if not drops_to_send and not (profile.send_email_when_empty or force_send):
+            return {
+                "sent": False,
+                "reason": "no_fresh_drops",
+                "recipients_count": len(recipients),
+                "drops_included": 0,
+            }
+
+        msg = self.build_message(profile, bundle, drops_to_send, recipients, csv_path=csv_path)
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
+            server.login(self.smtp_user, self.smtp_password)
+            server.send_message(msg)
+        return {
+            "sent": True,
+            "reason": "ok",
+            "recipients_count": len(recipients),
+            "drops_included": len(drops_to_send),
+        }

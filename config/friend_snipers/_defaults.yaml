@@ -10,3 +10,5 @@ location_mode: "india_strict"       # Requires explicit India/APAC tokens; block
 custom_locations: []
 max_concurrency: 60
 workday_max_pages: 1
+enable_email_digest: false
+send_email_when_empty: false

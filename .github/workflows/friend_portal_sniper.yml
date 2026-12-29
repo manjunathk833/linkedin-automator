@@ -101,11 +101,15 @@ jobs:
           fi
 
       - name: Run 1,137+ Org Sniper & Generate Daily Shareable Docs
+        env:
+          FRIEND_SMTP_USER: ${{ secrets.FRIEND_SMTP_USER }}
+          FRIEND_SMTP_APP_PASSWORD: ${{ secrets.FRIEND_SMTP_APP_PASSWORD }}
+          FRIEND_EMAIL_RECIPIENTS_JSON: ${{ secrets.FRIEND_EMAIL_RECIPIENTS_JSON }}
         run: |
           PROFILE="${{ matrix.profile }}"
           HOURS="${{ github.event.inputs.hours || '24' }}"
           OUT_DIR="data/friend_ci_inbox/$PROFILE"
-          python main.py friend-sniper --profile "$PROFILE" --hours "$HOURS" --output-dir "$OUT_DIR"
+          python main.py friend-sniper --profile "$PROFILE" --hours "$HOURS" --output-dir "$OUT_DIR" --send-email
 
       - name: Publish Shareable Report to GitHub Step Summary
         run: |
@@ -170,6 +174,9 @@ jobs:
             --friends-root _publish_stage/friends \
             --index-out _publish_stage/README.md \
             --profiles-dir config/friend_snipers
+          if [ -f _publish_stage/README.md ]; then
+            cat _publish_stage/README.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Commit & Push Atomically to Isolated ci-friend-drops Branch
         run: |

@@ -17,6 +17,7 @@ Verifies:
 from __future__ import annotations
 
 import inspect
+import json
 import os
 import sys
 import tempfile
@@ -37,6 +38,7 @@ from src.ingestion.extended_providers import (
     TalentBrewCollector,
 )
 from src.ingestion.friend_sniper import (
+    FriendEmailDigestSender,
     FriendLocationMatcher,
     FriendPortalSniperEngine,
     FriendTitleMatcher,
@@ -49,7 +51,7 @@ from src.storage.models import JobListing
 
 
 def test_profile_discovery_and_guardrails():
-    print("🧪 [1/5] Testing 1-YAML-per-profile discovery, Dry-Run-First Lock & Zero-PII Guard...")
+    print("🧪 [1/6] Testing 1-YAML-per-profile discovery, Dry-Run-First Lock & Zero-PII Guard...")
     profiles = discover_friend_profiles()
     ids = [p.profile_id for p in profiles]
     assert "senior-data-product-analyst-pm-india" in ids, f"Expected Profile #1, got {ids}"
@@ -114,7 +116,7 @@ def test_profile_discovery_and_guardrails():
 
 
 def test_company_pool_and_india_strict_location():
-    print("🧪 [2/5] Testing 1,137-org non-denylist company pool & india_strict location filter...")
+    print("🧪 [2/6] Testing 1,137-org non-denylist company pool & india_strict location filter...")
     prof1 = next(p for p in discover_friend_profiles() if p.profile_id == "senior-data-product-analyst-pm-india")
     with tempfile.TemporaryDirectory() as tmp:
         engine = FriendPortalSniperEngine(profile=prof1, output_dir=tmp)
@@ -148,7 +150,7 @@ def test_company_pool_and_india_strict_location():
 
 
 def test_profile1_title_matching_and_section_routing():
-    print("🧪 [3/5] Testing Profile #1 section routing & 6+ YOE false-positive exclusions...")
+    print("🧪 [3/6] Testing Profile #1 section routing & 6+ YOE false-positive exclusions...")
     prof1 = next(p for p in discover_friend_profiles() if p.profile_id == "senior-data-product-analyst-pm-india")
     matcher = FriendTitleMatcher(prof1)
 
@@ -226,7 +228,7 @@ def test_profile1_title_matching_and_section_routing():
 
 
 def test_shareable_docs_cumulative_daily_and_ledger_isolation():
-    print("🧪 [4/5] Testing shareable docs (MD, cumulative daily MD, HTML, CSV), ledger & README index...")
+    print("🧪 [4/6] Testing shareable docs (MD, cumulative daily MD, HTML, CSV), ledger & README index...")
     prof1 = next(p for p in discover_friend_profiles() if p.profile_id == "senior-data-product-analyst-pm-india")
     matcher = FriendTitleMatcher(prof1)
     now = datetime(2026, 12, 29, 9, 0, 0, tzinfo=timezone.utc)
@@ -297,7 +299,7 @@ def test_shareable_docs_cumulative_daily_and_ledger_isolation():
 
 
 def test_collector_backward_compatibility():
-    print("🧪 [5/5] Testing optional default-None search_terms hooks across 7 search collectors...")
+    print("🧪 [5/6] Testing optional default-None search_terms hooks across 7 search collectors...")
     for cls in (
         AmazonJobsCollector,
         EightfoldCollector,
@@ -315,12 +317,91 @@ def test_collector_backward_compatibility():
     print("  ✅ All 7 extended collectors expose optional default-None search_terms cleanly.")
 
 
+def test_email_digest_sender_zero_pii_and_mock_smtp():
+    print("🧪 [6/6] Testing FriendEmailDigestSender (zero-PII secrets, anti-spam skip, HTML + CSV, mocked SMTP)...")
+    from unittest.mock import MagicMock, patch
+
+    prof1 = next(p for p in discover_friend_profiles() if p.profile_id == "senior-data-product-analyst-pm-india")
+    assert prof1.enable_email_digest is True
+    assert prof1.send_email_when_empty is False
+
+    sender = FriendEmailDigestSender(
+        smtp_user="sender@example.com",
+        smtp_app_password="abcd efgh ijkl mnop",
+        recipients_json=json.dumps({prof1.profile_id: ["dest@example.com"]}),
+    )
+    assert sender.smtp_password == "abcdefghijklmnop"
+    assert sender.get_recipients(prof1.profile_id) == ["dest@example.com"]
+    assert sender.get_recipients("unknown-profile") == []
+
+    # 1. Anti-spam guard: 0 fresh drops skips cleanly without connecting to SMTP
+    empty_bundle = {
+        "report_date_ist": "2026-12-29",
+        "total_orgs_polled": 1137,
+        "total_open_matches": 200,
+        "drops": [],
+        "daily_drops": [],
+    }
+    res_empty = sender.send_digest(prof1, empty_bundle)
+    assert res_empty["sent"] is False and res_empty["reason"] == "no_fresh_drops"
+
+    # 2. Live-shape bundle with both sections dispatches HTML + CSV over SMTP_SSL
+    sample_bundle = {
+        "report_date_ist": "2026-12-29",
+        "total_orgs_polled": 1137,
+        "total_open_matches": 200,
+        "drops": [
+            {
+                "section_id": "analytics",
+                "company": "Google India",
+                "title": "Insights Analyst Lead, Google Cloud",
+                "location": "Bengaluru, India",
+                "age_hours": 4.5,
+                "url": "https://careers.example.com/1",
+            },
+            {
+                "section_id": "product_management",
+                "company": "Amazon India",
+                "title": "Senior Product Manager, Technical",
+                "location": "Bengaluru, India",
+                "age_hours": 10.0,
+                "url": "https://careers.example.com/2",
+            },
+        ],
+        "daily_drops": [],
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_file = Path(tmp) / "latest_drops.csv"
+        csv_file.write_text("company,title\nGoogle India,Insights Analyst Lead\n", encoding="utf-8")
+
+        mock_smtp_inst = MagicMock()
+        mock_smtp_ctx = MagicMock()
+        mock_smtp_ctx.__enter__.return_value = mock_smtp_inst
+        with patch("src.ingestion.friend_sniper.smtplib.SMTP_SSL", return_value=mock_smtp_ctx) as mock_cls:
+            res_ok = sender.send_digest(prof1, sample_bundle, csv_path=csv_file)
+            assert res_ok == {"sent": True, "reason": "ok", "recipients_count": 1, "drops_included": 2}
+            mock_cls.assert_called_once_with("smtp.gmail.com", 465, timeout=20)
+            mock_smtp_inst.login.assert_called_once_with("sender@example.com", "abcdefghijklmnop")
+            mock_smtp_inst.send_message.assert_called_once()
+            sent_msg = mock_smtp_inst.send_message.call_args[0][0]
+            assert "2 New Job Drops" in sent_msg["Subject"]
+            assert sent_msg["To"] == "dest@example.com"
+            html_part = sent_msg.get_body(preferencelist=("html",)).get_content()
+            assert "Google India" in html_part and "Amazon India" in html_part
+            assert html_part.index("Google India") < html_part.index("Amazon India")
+            attachments = list(sent_msg.iter_attachments())
+            assert len(attachments) == 1 and attachments[0].get_filename() == "job_drops_2026-12-29.csv"
+
+    print("  ✅ FriendEmailDigestSender zero-PII secrets, anti-spam guard, HTML & CSV attachment passed.")
+
+
 def main():
     test_profile_discovery_and_guardrails()
     test_company_pool_and_india_strict_location()
     test_profile1_title_matching_and_section_routing()
     test_shareable_docs_cumulative_daily_and_ledger_isolation()
     test_collector_backward_compatibility()
+    test_email_digest_sender_zero_pii_and_mock_smtp()
     print("\n🎉 VERIFICATION GATE 127 PASSED 100%!")
 
 

@@ -27,6 +27,8 @@ include_global_remote_feeds: false
 max_age_hours: 24.0
 recent_window_days: 7.0
 location_mode: "india_strict"
+enable_email_digest: true           # Recipient list stored strictly in encrypted GitHub Secret FRIEND_EMAIL_RECIPIENTS_JSON (zero PII in Git)
+send_email_when_empty: false        # Never send empty 0-job emails
 
 # Server-side search queries passed to Workday, Eightfold, Oracle HCM, Amazon, Google, Apple, AMD, TalentBrew
 workday_search_terms:

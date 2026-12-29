@@ -1149,6 +1149,18 @@ def main():
         default="data/friend_ci_inbox/README.md",
         help="Target README.md path when using --build-index",
     )
+    parser_friend.add_argument(
+        "--send-email",
+        action="store_true",
+        default=False,
+        help="Send Gmail SMTP digest using encrypted env secrets FRIEND_SMTP_USER/APP_PASSWORD/EMAIL_RECIPIENTS_JSON",
+    )
+    parser_friend.add_argument(
+        "--force-email",
+        action="store_true",
+        default=False,
+        help="Send email even if 0 new drops appeared in this run (uses today's cumulative drops)",
+    )
 
     # 17. sync-ci (Cloud-to-Local CI Drop Auto-Ingestor)
     parser_syncci = subparsers.add_parser(
@@ -1345,6 +1357,7 @@ def main():
             print(f"📥 Auto-Ingested {ing['ingested_count']} fresh drop(s) into local pending_queue/ & SQLite!")
     elif cmd == "friend-sniper":
         from src.ingestion.friend_sniper import (
+            FriendEmailDigestSender,
             FriendPortalSniperEngine,
             build_friend_index_readme,
             discover_friend_profiles,
@@ -1396,6 +1409,24 @@ def main():
                     print(f"  • Shareable Markdown    : {engine.latest_md_path}")
                     print(f"  • Shareable HTML        : {engine.latest_html_path}")
                     print(f"  • Shareable CSV         : {engine.drops_csv_path}")
+                    if getattr(args, "send_email", False) or getattr(args, "force_email", False):
+                        try:
+                            from dotenv import load_dotenv
+
+                            load_dotenv(override=False)
+                        except Exception:
+                            pass
+                        mail_res = FriendEmailDigestSender().send_digest(
+                            profile=prof,
+                            bundle=bundle,
+                            csv_path=engine.drops_csv_path,
+                            force_send=getattr(args, "force_email", False),
+                        )
+                        print(
+                            f"  • Email Digest          : sent={mail_res['sent']} "
+                            f"(reason={mail_res['reason']}, recipients={mail_res['recipients_count']}, "
+                            f"drops={mail_res['drops_included']})"
+                        )
                     print("=" * 72 + "\n")
     elif cmd == "sync-ci":
         from src.ingestion.ci_sync import CISyncIngestor
