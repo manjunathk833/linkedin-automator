@@ -9,7 +9,7 @@ Per Workspace Rule #2 and Rule #8, every browser interaction, DOM selector, LLM 
 Execute the standardized test suite via `main.py`:
 
 ```bash
-# Run Tier 1 Core Regression Suite (84 self-contained tests in ~35s — Mandatory before every commit/PR):
+# Run Tier 1 Core Regression Suite (85 self-contained tests in ~30s — Mandatory before every commit/PR):
 ./venv/bin/python main.py test --tier core
 
 # Run Tier 2 Playwright Autofill Simulation Suite (18 vendor form simulation gates):
@@ -26,7 +26,7 @@ Execute the standardized test suite via `main.py`:
 
 ---
 
-## 2. Master Verification Gate Catalog (Gates 01 to 125)
+## 2. Master Verification Gate Catalog (Gates 01 to 126)
 
 ### Gates 01–62: Foundation, Ingestion, Grounding, Vendor Schemas & Queue Governance
 | Gate | Script Path | Subsystem Verified | Status |
@@ -38,7 +38,7 @@ Execute the standardized test suite via `main.py`:
 | **46–54** | `verify/46` to `54_test_pdf_inline_preview_headers.py` | Okta, Databricks, and Coinbase custom Greenhouse schemas, LinkedIn External ATS pivot, Gemini rate pacer & 60s cooldown circuit-breaker, cross-company boundary isolation, zero-contamination queue audit, and side-by-side PDF comparison | **PASSED** |
 | **55–62** | `verify/55` to `62_test_user_driven_applied_and_approved_purge.py` | Oracle Cloud HCM, Workday Standard & BEM DOM precision, `AutofillLogger` & Learning Vault (`autofill_learning_vault.json`), manual takeover cheat-sheet, SQLite indexing, and user-driven applied queue auto-purge | **PASSED** |
 
-### Gates 63–125: Career Transition Sprints, Social Posts, Self-Healing, CDP Reuse & Tier-1 Sniper Engine
+### Gates 63–126: Career Transition Sprints, Social Posts, Self-Healing, CDP Reuse & Tier-1 Sniper Engine
 | Gate | Script Path | Subsystem Verified | Status |
 | :---: | :--- | :--- | :---: |
 | **63** | `verify/63_test_unified_job_search.py` | Unified search coordinator pooling Direct ATS + LinkedIn channels with cross-source deduplication | **PASSED** |
@@ -80,3 +80,4 @@ Execute the standardized test suite via `main.py`:
 | **123** | `verify/123_test_referral_auto_sla_and_outreach_hardening.py` | Unified `is_high_roi_referral_org()`, fixed `routing_strategy["routing_tier"]` lookup, SQLite 48h/72h `evaluate_referral_sla_status()` auto-graduation & `ALREADY_REFERRED` lock, grounded `PostOutreachComposer` & `ReferralNoteGenerator` with serving-notice/holding-offer pitch hooks, and FastAPI `/api/config/sniper`, `/api/config/availability`, `/api/referral/sla-status` | **PASSED** |
 | **124** | `verify/124_test_sprint_c_ats_repairs_and_apply_turbo.py` | 19 live-verified Tier-1 ATS board repairs (`0` duplicate slugs) & `EightfoldCollector` PCSX/v2 fallback, persistent TLS IMAP connection reuse (`NOOP` keepalive + reconnect), `ATSVendorPattern.EIGHTFOLD_STANDARD` & expanded `ORACLE_CLOUD_HCM` classification, and offline Playwright verification for Greenhouse split security codes, Lever form-scoped hCaptcha HITL safety, Oracle Cloud HCM 6-digit PINs, and Eightfold autofill | **PASSED** |
 | **125** | `verify/125_test_zero_loss_tailoring_and_workday_stale_pdf_purge.py` | Zero-loss JD-weighted canonical bullet reordering (`6/6` verbatim ValueLabs proofs), `TailoredBulletsResponse` `5-6` flagship schema, `_guard_ai_truncation()` anti-compression floor, and Workday `Use My Last Application` stale/duplicate resume purge gate (`_ensure_workday_fresh_resume_attached`) | **PASSED** |
+| **126** | `verify/126_test_phenom_cisco_and_sap_successfactors_schemas.py` | Deterministic `ATSVendorPattern.PHENOM_CISCO` (`careers.cisco.com`) and `ATSVendorPattern.SAP_SUCCESSFACTORS` (`*.sapsf.com`/`portalcareer`) schema classification, exact-first word-boundary `match_sapsf_picklist_option()` anti-substring collision guard (`"No"` vs `"Biotechnology"`), and offline Playwright dual-mounted `#sfOverlayMgr` `aria-controls`-scoped dropdown isolation | **PASSED** |

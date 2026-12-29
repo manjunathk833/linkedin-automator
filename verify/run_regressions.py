@@ -131,6 +131,7 @@ TIER_1_CORE = [
     "123_test_referral_auto_sla_and_outreach_hardening.py",
     "124_test_sprint_c_ats_repairs_and_apply_turbo.py",
     "125_test_zero_loss_tailoring_and_workday_stale_pdf_purge.py",
+    "126_test_phenom_cisco_and_sap_successfactors_schemas.py",
 ]
 
 
