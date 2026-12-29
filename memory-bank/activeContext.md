@@ -2,6 +2,11 @@
 **Project:** AI-Powered LinkedIn & Keyless ATS Job Finder, Tailorer, and Assisted Applier
 **Constraint:** Zero running costs. No paid scraping APIs. 100% authentic candidate data.
 
+**Friend CI Sniper Operating Invariants (LOCKED — Pending User-Supplied Profiles & Live Dry Runs):**
+- **Mandatory Dry-Run-First Gate (Hard Lock):** Do **NOT** implement the Friend CI Sniper engine, workflow, or ANY individual friend profile YAML until the user supplies the target profile criteria and we execute **live read-only API dry runs (without production code)** across the `1,137`-org non-denylist ATS registry, audit observed yield & false-positive noise with the user, and implement strictly from those verified dry-run results. Every profile created later MUST follow this same dry-run-first gate (`dry_run_verified_at` provenance required).
+- **Pure Job Search Only (Zero PII, Zero Coupling):** Profiles contain strictly role-focused job search criteria (zero personal names, zero emails, zero phone numbers, zero resume/autofill/SQLite coupling). Must have **0% impact** on existing owner Tier-1 Sniper (`daily_portal_sniper.yml`, `ci-job-drops`, `config.yaml`, `PortalSniperEngine`, `CISyncIngestor`, `data/pending_queue/`, `data/app_database.db`, and existing Tier-1 Core gates).
+- **1 YAML per Profile & Daily Shareable Docs:** Use `1 YAML file per profile` (`config/friend_snipers/<profile_id>.yaml` + `_defaults.yaml`), mapped 1-to-1 to independent CI matrix jobs and isolated daily shareable docs on the dedicated `ci-friend-drops` branch (`friends/<profile_id>/latest.md`, `friends/<profile_id>/daily/YYYY-MM-DD.md`, standalone `.html`/`.csv` artifacts, and a pure-role `README.md` directory index).
+
 **Current Operational Status:**
 - **Milestone 101 (2026-12-29 — `PHENOM_CISCO` & `SAP_SUCCESSFACTORS` Vendor Schemas, Anti-Substring `aria-controls` Picklist Guard, PR #57 Sync to Prod & Dec 29 Queue Drain `+8` → `618` Total) — `85/85` Tier 1 Core GREEN, `0` Lint Errors:**
   - **1. PR #57 Merged & Prod Worktree Synchronized (`f68e6b4`):**
