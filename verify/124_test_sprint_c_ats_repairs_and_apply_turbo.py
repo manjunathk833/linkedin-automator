@@ -324,13 +324,16 @@ async def test_offline_playwright_apply_turbo_flows() -> None:
         assert await page.locator("#lever-email").input_value() == bulk.master_data.personal.email
         assert not await page.evaluate("() => Boolean(window.__leverSubmitted)"), "Lever submit MUST NOT auto-click!"
 
-        # 3. Oracle Cloud HCM email + split 6-digit PIN gate autonomous resolution
+        # 3. Oracle Cloud HCM email + off-viewport hidden checkbox + split 6-digit PIN gate autonomous resolution
         oracle_html = """
         <html><body>
           <div id="step-email">
             <input id="primary-email-0" type="email" />
-            <label class="legal-disclaimer-container"><input type="checkbox" id="legal-terms" /> I agree</label>
+            <input id="legal-disclaimer-checkbox" type="checkbox" class="input-row__hidden-control"
+                   style="position:fixed; left:-9999px; width:1px; height:1px; opacity:0;" />
+            <label for="legal-disclaimer-checkbox" id="legal-disclaimer-checkbox-label">I agree with the terms and conditions</label>
             <button type="button" id="btn-email-next" onclick="
+              if (!document.getElementById('legal-disclaimer-checkbox').checked) return;
               document.getElementById('step-email').style.display='none';
               document.getElementById('step-pin').style.display='block';
             ">Next</button>
