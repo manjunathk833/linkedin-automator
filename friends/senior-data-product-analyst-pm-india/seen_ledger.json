@@ -1742,5 +1742,53 @@
     "source": "greenhouse",
     "first_seen_at": "2026-12-29T21:39:12Z",
     "posted_at": "2026-12-29T09:31:18"
+  },
+  "workday_target_r0000430856": {
+    "company": "Target India",
+    "title": "Sr Data Analyst",
+    "section_id": "analytics",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T09:59:07Z",
+    "posted_at": "2026-12-30T09:58:27.441212"
+  },
+  "workday_target_r0000480930": {
+    "company": "Target India",
+    "title": "Sr Product manager",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T09:59:07Z",
+    "posted_at": "2026-12-10T09:58:32.518360"
+  },
+  "workday_target_r0000481753": {
+    "company": "Target India",
+    "title": "Product Manager - Organic Social",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T09:59:07Z",
+    "posted_at": "2026-11-30T09:58:35.865131"
+  },
+  "ashby_tekion_1f8f2f6f-b4f1-429c-844d-b92460c63ae5": {
+    "company": "Tekion",
+    "title": "Senior Manager, Data Analyst",
+    "section_id": "analytics",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T09:59:07Z",
+    "posted_at": "2026-12-30T09:26:36.410000"
+  },
+  "greenhouse_zoominfo_8632787002": {
+    "company": "ZoomInfo",
+    "title": "Senior Data Analyst",
+    "section_id": "analytics",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T09:59:07Z",
+    "posted_at": "2026-07-20T13:59:34"
+  },
+  "amazon_amazon-india_10639043": {
+    "company": "Amazon India",
+    "title": "Senior Product Manager, Amazon Now",
+    "section_id": "product_management",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T09:59:07Z",
+    "posted_at": "2026-12-30T00:00:00"
   }
 }
