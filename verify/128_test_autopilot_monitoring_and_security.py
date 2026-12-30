@@ -385,6 +385,9 @@ def test_bulk_apply_backward_compatibility_and_macos_qos_hardening():
 
     prod_sh = (PROJECT_ROOT / "scripts" / "run_daily_prod.sh").read_text(encoding="utf-8")
     assert ".pipeline_active.lock" in prod_sh
+    assert ".interview_dnd" in prod_sh
+    assert "CptHost" in prod_sh
+    assert "reap_idle_cdp_chrome_if_safe" in prod_sh
     assert "autopilot-watchdog --notify" in prod_sh
     assert "taskpolicy -b" in prod_sh
 
