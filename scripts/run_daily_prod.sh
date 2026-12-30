@@ -93,6 +93,17 @@ fi
 # Advisory lockfile shared across dev & prod worktrees prevents launchd discovery & Antigravity Autopilot from colliding on CDP 9222
 SHARED_LOCK_DIR="${REPO_DIR}/data/logs"
 mkdir -p "${SHARED_LOCK_DIR}" 2>/dev/null || SHARED_LOCK_DIR="${LOG_DIR}"
+
+# Master Focus Shield: honor 1-click Interview DND toggle & active Zoom meetings (CptHost) with zero Chrome popups
+if [[ -f "${SHARED_LOCK_DIR}/.interview_dnd" ]] || [[ -f "${LOG_DIR}/.interview_dnd" ]]; then
+    echo "🎙️ Interview DND active (.interview_dnd present); skipping launchd discovery tick cleanly (zero Chrome popups)." >> "${RUN_LOG}"
+    exit 0
+fi
+if command -v pgrep >/dev/null 2>&1 && pgrep -x CptHost >/dev/null 2>&1; then
+    echo "🎥 Active Zoom call detected (CptHost); skipping launchd discovery tick cleanly (zero Chrome popups)." >> "${RUN_LOG}"
+    exit 0
+fi
+
 LOCK_FILE="${SHARED_LOCK_DIR}/.pipeline_active.lock"
 exec 9>"${LOCK_FILE}"
 if command -v flock >/dev/null 2>&1; then
@@ -155,6 +166,17 @@ echo "[$(date -u +"%Y-%m-%dT%H:%M:%SZ")] Daily Pipeline Execution Finished" >> "
 
 # 4b. Dead-Man's-Switch Watchdog: alert if Antigravity Autopilot is stale (>26h) or stalled while queues have work
 "${VENV_PYTHON}" main.py autopilot-watchdog --notify >> "${RUN_LOG}" 2>> "${ERR_LOG}" || true
+
+# 4c. Reap dedicated idle .browser_data Chrome after discovery when zero approved/parked HITL jobs remain
+"${VENV_PYTHON}" -c '
+from pathlib import Path
+from src.notifier.system_health import reap_idle_cdp_chrome_if_safe
+approved_cnt = sum(1 for _ in Path("data/approved_queue").glob("*.json")) if Path("data/approved_queue").exists() else 0
+if approved_cnt == 0:
+    res = reap_idle_cdp_chrome_if_safe(parked_tabs_count=0)
+    if res.get("reaped"):
+        print(f"🧹 Reaped idle dedicated Chrome after launchd discovery ({res.get(\"freed_approx_rss_mb\", 0)} MB freed).")
+' >> "${RUN_LOG}" 2>> "${ERR_LOG}" || true
 
 echo "================================================================" >> "${RUN_LOG}"
 

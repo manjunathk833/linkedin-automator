@@ -85,13 +85,14 @@ BENGALURU_OR_INDIA_REMOTE_RE = re.compile(
 FOREIGN_CITY_OR_COUNTRY_RE = re.compile(
     r"\b("
     r"sweden|finland|estonia|cyprus|islamabad|lahore|pakistan|poland|germany|france|spain|"
-    r"italy|netherlands|ireland|uk|united\s+kingdom|london|canada|toronto|vancouver|brazil|"
+    r"italy|netherlands|ireland|uk|united\s+kingdom|london|west\s+india\s+docks|canada|toronto|vancouver|brazil|"
     r"mexico|colombia|argentina|philippines|manila|singapore|australia|sydney|melbourne|"
     r"japan|tokyo|israel|tel\s+aviv|romania|ukraine|portugal|czech|austria|belgium|switzerland|"
     r"nyc|new\s+york|san\s+francisco|seattle|austin|boston|chicago|los\s+angeles|united\s+states|usa"
-    r")\b",
+    r")\b|\(\s*(?:sf|ny|nyc|us|uk|eu)\s*\)",
     re.IGNORECASE,
 )
+WEST_INDIA_DOCKS_RE = re.compile(r"\bwest\s+india\s+docks\b", re.IGNORECASE)
 EXPLICIT_INDIA_CITY_OR_COUNTRY_RE = re.compile(
     r"\b(india|bengaluru|bangalore|hyderabad|pune|mumbai|gurugram|gurgaon|noida|chennai|kolkata|delhi)\b",
     re.IGNORECASE,
@@ -345,7 +346,9 @@ class FriendLocationMatcher:
             return bool(BENGALURU_OR_INDIA_REMOTE_RE.search(loc))
 
         # Default: "india_strict" — explicit India/APAC tokens required; blocks bare US "Remote",
-        # foreign-country remotes (Sweden/Estonia/Islamabad), and Rippling "(Hybrid in NYC, SF)" titles
+        # foreign-country remotes (Sweden/Estonia/Islamabad), West India Docks (London), and "(SF)"/"(NY)" titles
+        if WEST_INDIA_DOCKS_RE.search(loc):
+            return False
         if not INDIA_STRICT_TOKEN_RE.search(loc):
             return False
         if FOREIGN_CITY_OR_COUNTRY_RE.search(ttl):

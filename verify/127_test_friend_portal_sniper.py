@@ -55,6 +55,7 @@ def test_profile_discovery_and_guardrails():
     profiles = discover_friend_profiles()
     ids = [p.profile_id for p in profiles]
     assert "senior-data-product-analyst-pm-india" in ids, f"Expected Profile #1, got {ids}"
+    assert "systems-backend-applied-ai-india" in ids, f"Expected Profile #2, got {ids}"
 
     prof1 = next(p for p in profiles if p.profile_id == "senior-data-product-analyst-pm-india")
     assert prof1.dry_run_verified_at == "2026-12-29"
@@ -62,6 +63,11 @@ def test_profile_discovery_and_guardrails():
     assert prof1.company_scope == "exclude_denylist"
     assert prof1.location_mode == "india_strict"
     assert [s.id for s in prof1.effective_sections()] == ["analytics", "product_management"]
+
+    prof2 = next(p for p in profiles if p.profile_id == "systems-backend-applied-ai-india")
+    assert prof2.dry_run_verified_at == "2026-12-30"
+    assert prof2.dry_run_summary.boards_tested >= 1100
+    assert [s.id for s in prof2.effective_sections()] == ["applied_ai", "systems", "backend"]
 
     defaults = load_friend_defaults()
     with tempfile.TemporaryDirectory() as tmp:
@@ -138,6 +144,12 @@ def test_company_pool_and_india_strict_location():
 
     # Real dry-run leaks that MUST be rejected
     assert not loc_matcher.matches("Remote Sweden", "Staff Product Manager – Firefox Enterprise")
+    assert not loc_matcher.matches(
+        "25 CANADA SQUARE CANARY WHARF, WEST INDIA DOCKS LONDON",
+        "Lead AI Engineer - Enterprise AI Products",
+    )
+    assert not loc_matcher.matches("Remote / India", "AI Software Engineer, Backend (SF)")
+    assert not loc_matcher.matches("Remote / India", "AI Software Engineer, Full-Stack (NY)")
     assert not loc_matcher.matches("Remote Finland", "Staff Product Manager – Firefox Enterprise")
     assert not loc_matcher.matches("Estonia - Remote", "Senior Product Manager, AI Platform")
     assert not loc_matcher.matches("Cyprus - Remote", "Senior Product Manager")
@@ -224,7 +236,41 @@ def test_profile1_title_matching_and_section_routing():
     assert matcher.detect_seniority("Senior Product Manager") == "Senior / Lead"
     assert matcher.detect_seniority("Product Manager II - Mall") == "Senior / Lead"
 
-    print("  ✅ Profile #1 section routing and 21/21 real dry-run exclusion assertions passed.")
+    # Profile #2 (systems-backend-applied-ai-india) routing & dry-run exclusions
+    prof2 = next(p for p in discover_friend_profiles() if p.profile_id == "systems-backend-applied-ai-india")
+    m2 = FriendTitleMatcher(prof2)
+    for ttl, exp_sec in [
+        ("Applied AI Engineer", "applied_ai"),
+        ("Staff Machine Learning Engineer", "applied_ai"),
+        ("Senior Software Engineer - Agentic AI & Backend", "applied_ai"),
+        ("Staff Forward Deployed AI Engineer", "applied_ai"),
+        ("Software Engineering LMTS - Backend Distributed Systems", "systems"),
+        ("ML System Software Engineer", "systems"),
+        ("Systems Software Engineer", "systems"),
+        ("Senior Software Engineer - Backend (Java)", "backend"),
+        ("Staff Software Development Engineer (Backend Dev - C/Linux)", "backend"),
+    ]:
+        sec2 = m2.match_section(ttl)
+        assert sec2 is not None and sec2.id == exp_sec, f"Expected '{exp_sec}' for '{ttl}', got {sec2}"
+
+    for bad_ttl in [
+        "In-Service Systems Engineer - Bleed & Air Systems",
+        "Controls System Engineer, APAC Controls Deployment",
+        "Senior IT Systems Engineer",
+        "Systems Engineer II, R&D Business Systems",
+        "Presales Systems Engineer - Networking",
+        "Senior RF Systems Engineer",
+        "Staff/ Sr. Staff Engineer – CAD & Backend Design Methodology",
+        "Senior SDET – Backend Automation (Kafka/Spark)",
+        "Senior Solutions Architect, Generative AI",
+        "Senior Manager - Backend Engineering",
+        "2027 Summer Intern | AI Software Engineer (NY)",
+        "AI Software Engineer, Backend (SF)",
+    ]:
+        sec2 = m2.match_section(bad_ttl)
+        assert sec2 is None, f"Profile #2 false positive '{bad_ttl}' should be rejected, matched {sec2.id}"
+
+    print("  ✅ Profile #1 & Profile #2 section routing and dry-run exclusion assertions passed.")
 
 
 def test_shareable_docs_cumulative_daily_and_ledger_isolation():

@@ -1107,17 +1107,39 @@ class ATSAssistedFiller:
                 if await self._fill_text_input(email_input, p.email):
                     filled += 1
 
-                # Legal disclaimer checkbox
+                # Legal disclaimer checkbox (Oracle HCM often hides #legal-disclaimer-checkbox off-viewport behind its <label>)
                 consent_cb = target.locator(
-                    "label.legal-disclaimer-container input[type='checkbox'], input[type='checkbox']#legal-terms, label:has-text('agree') input[type='checkbox'], input[type='checkbox']"
+                    "input#legal-disclaimer-checkbox, label.legal-disclaimer-container input[type='checkbox'], "
+                    "input[type='checkbox']#legal-terms, label:has-text('agree') input[type='checkbox'], "
+                    "input[type='checkbox']"
                 ).first
-                if await consent_cb.count() > 0:
+                if await consent_cb.count() > 0 and not await consent_cb.is_checked():
+                    checked_ok = False
                     try:
-                        if not await consent_cb.is_checked():
-                            await consent_cb.check()
+                        cb_id = await consent_cb.get_attribute("id")
+                        if cb_id:
+                            cb_label = target.locator(f"label[for='{cb_id}']:visible").first
+                            if await cb_label.count() > 0:
+                                await cb_label.click(timeout=3000)
+                                checked_ok = await consent_cb.is_checked()
                     except Exception:
-                        await consent_cb.click(force=True)
-                    print("✅ Checked legal disclaimer consent checkbox.")
+                        pass
+                    if not checked_ok:
+                        try:
+                            await consent_cb.check(timeout=3000)
+                            checked_ok = await consent_cb.is_checked()
+                        except Exception:
+                            pass
+                    if not checked_ok:
+                        try:
+                            await consent_cb.evaluate(
+                                "el => { el.click(); if (!el.checked) { el.checked = true; el.dispatchEvent(new Event('change', {bubbles: true})); } }"
+                            )
+                            checked_ok = await consent_cb.is_checked()
+                        except Exception:
+                            pass
+                    if checked_ok:
+                        print("✅ Checked legal disclaimer consent checkbox.")
 
                 # Click Next button (strictly :visible so hidden prior-step buttons never match)
                 next_btn = target.locator(
