@@ -1,0 +1,1898 @@
+{
+  "greenhouse_databricks_8876613002": {
+    "company": "Databricks",
+    "title": "Forward Deployed Engineer (FDE) ",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-19T04:41:09"
+  },
+  "greenhouse_databricks_8876680002": {
+    "company": "Databricks",
+    "title": "Senior Forward Deployed Engineer (Sr FDE)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-19T04:40:24"
+  },
+  "greenhouse_databricks_8421894002": {
+    "company": "Databricks",
+    "title": "Senior Staff Software Engineer - Backend",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-02-13T12:19:28"
+  },
+  "greenhouse_databricks_7651345002": {
+    "company": "Databricks",
+    "title": "Senior Staff Software Engineer (Backend)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2024-09-22T16:27:54"
+  },
+  "greenhouse_databricks_8679982002": {
+    "company": "Databricks",
+    "title": "Sr Software Engineer - Agentic Applications (Full Stack)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-08-21T02:36:37"
+  },
+  "greenhouse_databricks_8530855002": {
+    "company": "Databricks",
+    "title": "Staff Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-08T10:09:48"
+  },
+  "greenhouse_okta_8358102": {
+    "company": "Okta",
+    "title": "Principal Software Engineer - Backend, Identity Threat Protection",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-19T03:56:49"
+  },
+  "greenhouse_okta_8484344": {
+    "company": "Okta",
+    "title": "Staff Software Engineer, Backend",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-14T10:16:57"
+  },
+  "greenhouse_okta_8358096": {
+    "company": "Okta",
+    "title": "Staff Software Engineer - Backend, Identity Threat Protection",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-12T06:07:09"
+  },
+  "greenhouse_rubrik_8273834": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-15T05:43:23"
+  },
+  "greenhouse_rubrik_8358790": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-21T08:44:36"
+  },
+  "greenhouse_rubrik_8318044": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-28T04:05:46"
+  },
+  "greenhouse_rubrik_8318071": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-25T06:37:05"
+  },
+  "greenhouse_rubrik_8273717": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-21T12:34:00"
+  },
+  "greenhouse_rubrik_8273724": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-21T12:35:37"
+  },
+  "greenhouse_rubrik_8273808": {
+    "company": "Rubrik",
+    "title": "Senior AI Engineer - Enterprise Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-21T12:26:49"
+  },
+  "greenhouse_twilio_8258587": {
+    "company": "Twilio",
+    "title": "Machine Learning Engineer (L3)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-08T12:35:31"
+  },
+  "greenhouse_twilio_8258597": {
+    "company": "Twilio",
+    "title": "Principal, Machine Learning Engineer (L5)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-08T13:03:28"
+  },
+  "greenhouse_twilio_8258593": {
+    "company": "Twilio",
+    "title": "Staff Machine Learning Engineer (L4)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-08T13:04:14"
+  },
+  "greenhouse_mongodb_8153125": {
+    "company": "MongoDB",
+    "title": "Forward Deployed Engineer, Industry Solutions",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-15T12:35:45"
+  },
+  "greenhouse_mongodb_8071475": {
+    "company": "MongoDB",
+    "title": "Senior Platform Engineer",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-22T11:04:30"
+  },
+  "greenhouse_mongodb_8304154": {
+    "company": "MongoDB",
+    "title": "Staff Forward Deployed AI Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-26T13:10:49"
+  },
+  "ashby_snowflake_ed2af114-3dd7-4f9d-8c26-24dd4b26a754": {
+    "company": "Snowflake",
+    "title": "Lead Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-16T11:35:11.740000"
+  },
+  "ashby_snowflake_a276eb40-644b-4384-9d9a-bae1c263baa6": {
+    "company": "Snowflake",
+    "title": "Forward Deployed Engineer, Frontier Engineering",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-03T11:12:29.759000"
+  },
+  "greenhouse_inmobi_8156285": {
+    "company": "InMobi",
+    "title": "Applied Scientist III",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-15T06:08:39"
+  },
+  "greenhouse_inmobi_6703420": {
+    "company": "InMobi",
+    "title": "Staff Applied Scientist I",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-04-22T12:42:33"
+  },
+  "greenhouse_zscaler_5267225007": {
+    "company": "Zscaler",
+    "title": "Principal Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-02T16:54:47"
+  },
+  "greenhouse_zscaler_5233066007": {
+    "company": "Zscaler",
+    "title": "Principal Software Development Engineer - Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-17T06:13:42"
+  },
+  "greenhouse_zscaler_5271579007": {
+    "company": "Zscaler",
+    "title": "Principal Software Development Engineer (Backend Dev - C/Linux)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-29T09:16:14"
+  },
+  "greenhouse_zscaler_5290020007": {
+    "company": "Zscaler",
+    "title": "Senior Principal Engineer \u2013 Agentic AI & Distributed Systems",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-13T02:03:53"
+  },
+  "greenhouse_zscaler_5271582007": {
+    "company": "Zscaler",
+    "title": "Sr. Software Development Engineer (Backend Dev - C)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-12T04:21:02"
+  },
+  "greenhouse_zscaler_5267221007": {
+    "company": "Zscaler",
+    "title": "Sr. Software Development Engineer - Java/ Agentic AI/ Big Data",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-04T03:42:58"
+  },
+  "greenhouse_zscaler_5287177007": {
+    "company": "Zscaler",
+    "title": "Sr. Staff Software Development Engineer (Backend Dev - C/Linux)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-17T09:31:05"
+  },
+  "greenhouse_zscaler_5287171007": {
+    "company": "Zscaler",
+    "title": "Staff Software Development Engineer (Backend Dev - C/Linux)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-18T05:45:25"
+  },
+  "greenhouse_zscaler_5242480007": {
+    "company": "Zscaler",
+    "title": "Staff Software Development Engineer - Java/Go + Distributed Systems",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-01T03:36:56"
+  },
+  "greenhouse_zscaler_5242482007": {
+    "company": "Zscaler",
+    "title": "Staff Software Development Engineer - Java/Go + Distributed Systems",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-01T03:42:41"
+  },
+  "ashby_zapier_b942f43e-6684-47f5-8caf-36af4cbfa7e8": {
+    "company": "Zapier",
+    "title": "Sr. Backend Engineer",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-18T22:34:23.061000"
+  },
+  "workday_salesforce_jr338174": {
+    "company": "Salesforce",
+    "title": "Software Engineering LMTS - Backend Distributed Systems",
+    "section_id": "systems",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-29T00:00:00"
+  },
+  "rippling_rippling_ca0e0fad-019c-4a52-850d-2e6588aa5ff8": {
+    "company": "Rippling",
+    "title": "Senior Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_b77f7363-e07a-44fa-a7cf-b121895c98b1": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Data Products",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_39875829-d346-46c4-9e1b-408d58a981dd": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Emerging Products",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_5fbd346a-7e22-4434-96d6-c73429b84fea": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Financial AI Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_1f81bd71-a3b5-4b91-aa6c-9999417a4c47": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Financial Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_8abb5fbe-86b0-4fab-a7be-d7c7d15e75d2": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Fintech Platform",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_9079e455-c68e-49a7-86bb-706a6f52484a": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend Full Stack - Emerging Products",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_979837cf-c741-4973-9bc4-f7c27aa6fd18": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend Full Stack - Financial AI Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_d7fae4cb-ee75-4948-ae72-a2527a264f97": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend Full Stack - Financial Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_3f7826f8-cd91-4086-9425-6399600c733f": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend Full Stack - HR Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_596c2ca3-4b2e-4f7d-a241-d47c0a21673a": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer \u2013 Backend Full-Stack, Mobile Platform",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_c649158e-f29f-4aba-a40c-8ed3ecfddafe": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend Full Stack - Rippling AI",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_c3d4a64f-8e8f-4e31-9b44-1db5fc6b3433": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - HR Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_7a5b621b-ce72-4c49-ba84-f3ca4e5c8ef0": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Infrastructure",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_af95ca2e-187d-4e60-92df-292ee3934c9c": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - IT Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_ad1b0ae1-fa55-4308-83c7-75f3c51073ae": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer - Backend Leaning FullStack",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_b60c7ab2-e174-452f-83cc-37973b0ad4e3": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Platform",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_8c606ff9-0e19-4a0d-aa5b-9bf8271cb4d8": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Rippling AI",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_0c1b4685-4261-48d9-b007-cb8b2f9c9df7": {
+    "company": "Rippling",
+    "title": "Senior Software Engineer, Backend - Spend Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_844d2bdf-d672-46d9-a763-6788ba803248": {
+    "company": "Rippling",
+    "title": "Software Engineer II, Backend - Financial Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_86e4b180-a27e-4b86-bc80-6b7cefa2e1c9": {
+    "company": "Rippling",
+    "title": "Software Engineer II, Backend - HR Product",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_670dc02c-d2d2-4c2d-b7a6-88ef67e342a4": {
+    "company": "Rippling",
+    "title": "Software Engineer II - Backend Leaning Fullstack",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_18d9c9ed-c878-4e78-83a0-6e24cf0bcc9d": {
+    "company": "Rippling",
+    "title": "Software Engineer II, Backend - Platform Team",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_e0c33127-6db4-4750-882d-1fc255f0a630": {
+    "company": "Rippling",
+    "title": "Staff Full Stack Software Engineer (Backend) - Agentic Talent Platform",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_53eadfa7-eebb-4993-ac88-c42d75bb4e65": {
+    "company": "Rippling",
+    "title": "Staff Full Stack Software Engineer (Backend) - Benefits",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_e3e24ff1-9914-4234-af7f-a4938a64bb21": {
+    "company": "Rippling",
+    "title": "Staff Full Stack Software Engineer (Backend) - Scheduling",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_8c730305-3db2-47d1-bd61-3cf82fc6888a": {
+    "company": "Rippling",
+    "title": "Staff Full Stack Software Engineer (Backend) - Time Products",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_1ef152ba-8560-4465-8f9f-d60f20b4cae5": {
+    "company": "Rippling",
+    "title": "Staff Full Stack Software Engineer (Backend) - Transition & Termination",
+    "section_id": "backend",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_rippling_8a100ad8-1157-446a-ad96-ef8daad5222a": {
+    "company": "Rippling",
+    "title": "Staff Machine Learning Engineer - AI Cloud",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "greenhouse_druva_8207141002": {
+    "company": "Druva",
+    "title": "Senior Staff Software Engineer, Distributed Systems",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-03-13T07:43:47"
+  },
+  "ashby_tekion_fc8b32fd-7fa6-4a41-a7b8-85bcae2624bd": {
+    "company": "Tekion",
+    "title": "Lead Software Engineer - Backend",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-30T09:36:52.513000"
+  },
+  "greenhouse_commerceiq_8045855003": {
+    "company": "CommerceIQ",
+    "title": "Machine Learning Engineer III",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-02T12:12:56"
+  },
+  "smartrecruiters_ixigo_744000155221159": {
+    "company": "Ixigo",
+    "title": "Principal Engineer - Backend",
+    "section_id": "backend",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-13T10:16:17.528000"
+  },
+  "smartrecruiters_unacademy_743999672726735": {
+    "company": "Unacademy",
+    "title": "Software Engineer, Backend",
+    "section_id": "backend",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2018-06-28T13:11:04"
+  },
+  "greenhouse_smartsheet_8203811": {
+    "company": "Smartsheet",
+    "title": "Principal AI Engineer - Hybrid in Bangalore",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-18T05:19:17"
+  },
+  "lever_sysdig_6a70e0c0-534e-4b57-aeb2-fa08b4efb976": {
+    "company": "Sysdig",
+    "title": "Senior Infrastructure Engineer",
+    "section_id": "systems",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-15T10:11:44.095000"
+  },
+  "greenhouse_togetherai_5180155007": {
+    "company": "Together AI",
+    "title": "AI Infrastructure System Engineer",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-13T16:32:15"
+  },
+  "ashby_modal_33d8409e-0dbf-47bd-8c38-eb704932a02c": {
+    "company": "Modal",
+    "title": "Applied AI Architect",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-07T23:13:16.934000"
+  },
+  "greenhouse_anthropic_5424310008": {
+    "company": "Anthropic",
+    "title": "Applied AI Architect",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-21T07:22:45"
+  },
+  "greenhouse_anthropic_5486776008": {
+    "company": "Anthropic",
+    "title": "Applied AI Architect, Beneficial Deployment",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-20T02:32:30"
+  },
+  "greenhouse_anthropic_5507935008": {
+    "company": "Anthropic",
+    "title": "Applied AI Architect, Cybersecurity",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-11T14:26:03"
+  },
+  "greenhouse_anthropic_5461252008": {
+    "company": "Anthropic",
+    "title": "Applied AI Architect ( Global Customers)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-03T13:49:17"
+  },
+  "greenhouse_anthropic_5447368008": {
+    "company": "Anthropic",
+    "title": "Applied AI Architect, Partnerships",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-08T18:10:17"
+  },
+  "ashby_openai_bf036b23-cd23-46d0-a02f-4b1483f4698a": {
+    "company": "OpenAI",
+    "title": "Applied AI Engineer",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-03T04:00:05.649000"
+  },
+  "ashby_openai_28cd6fe2-4096-426b-8b08-52a66458e2c6": {
+    "company": "OpenAI",
+    "title": "Applied AI Architect",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-11-17T01:52:20.520000"
+  },
+  "ashby_openai_66421a9a-d7be-4a42-84a2-4aea105a45ee": {
+    "company": "OpenAI",
+    "title": "Manager, Applied AI Architects (India)",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-02T09:57:00.967000"
+  },
+  "greenhouse_gleanwork_4006731005": {
+    "company": "Glean",
+    "title": "Software Engineer, Backend",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2022-04-08T19:17:54"
+  },
+  "ashby_harvey_8b16bcf7-9255-4859-8416-a7ff921032e6": {
+    "company": "Harvey",
+    "title": "Senior Staff Software Engineer, Backend",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-28T17:20:27.142000"
+  },
+  "ashby_harvey_bd54cfd8-933d-46a8-9796-e249b82cef7f": {
+    "company": "Harvey",
+    "title": "Staff Software Engineer, Backend",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-25T16:55:41.391000"
+  },
+  "greenhouse_singlestore_7573638": {
+    "company": "SingleStore",
+    "title": "Senior Platform Engineer",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-01-29T08:38:44"
+  },
+  "greenhouse_singlestore_7863285": {
+    "company": "SingleStore",
+    "title": "Senior System Engineer",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-04-30T08:21:55"
+  },
+  "greenhouse_starburst_5218575008": {
+    "company": "Starburst",
+    "title": "Senior Systems Software Engineer, Build & Delivery",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-13T12:28:07"
+  },
+  "ashby_cerebras_c2198d42-ccad-4bee-aa43-83027aa5e46e": {
+    "company": "Cerebras",
+    "title": "Full Stack Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-09T10:40:45.312000"
+  },
+  "ashby_socure_9a12825d-0267-4663-84cf-601798baeaa9": {
+    "company": "Socure",
+    "title": "Senior Backend Engineer",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-04-30T05:44:13.262000"
+  },
+  "ashby_sardine_2524d206-42cb-4202-8d85-59e47c72d704": {
+    "company": "Sardine",
+    "title": "Software Engineer - Backend",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-24T12:41:55.573000"
+  },
+  "greenhouse_canonical_4439935": {
+    "company": "Canonical",
+    "title": "C++/Rust Graphics and Windowing System Software Engineer - Mir",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2022-09-07T16:59:06"
+  },
+  "greenhouse_gomotive_8785039002": {
+    "company": "Motive",
+    "title": "AI Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-06T18:16:38"
+  },
+  "rippling_opendoor_4bb0fc2c-5cc4-4182-b437-7a8f5e76297c": {
+    "company": "Opendoor",
+    "title": "Applied Scientist, AI/ML",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_f3e08ade-d6ac-41c7-b6e3-8b9d1e1b8aca": {
+    "company": "Opendoor",
+    "title": "Applied Scientist, AI/ML",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_d9e0a5b4-9768-4938-89d0-e9472547b23a": {
+    "company": "Opendoor",
+    "title": "Applied Scientist, Growth",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_3a749e18-77ea-4333-9269-49d8dd4ff642": {
+    "company": "Opendoor",
+    "title": "Applied Scientist, Growth",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_180626d2-2e13-4c2f-b5dc-7ebbf8069359": {
+    "company": "Opendoor",
+    "title": "Applied Scientist, Pricing",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_0a9c38af-cf87-43b3-bfbd-93e189259e7f": {
+    "company": "Opendoor",
+    "title": "Applied Scientist, Pricing",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_3cddc6d3-1839-402c-b51b-31b6f7333e8b": {
+    "company": "Opendoor",
+    "title": "Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "rippling_opendoor_39324638-e89a-4747-821c-935aa2baba26": {
+    "company": "Opendoor",
+    "title": "Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "rippling",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "greenhouse_coupang_8064140": {
+    "company": "Coupang",
+    "title": "Senior Staff Backend Engineer - Fraud Detection",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-08-12T05:56:31"
+  },
+  "greenhouse_coupang_7912287": {
+    "company": "Coupang",
+    "title": "Senior Staff Backend Engineer - (K8)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-28T02:58:26"
+  },
+  "greenhouse_coupang_7496873": {
+    "company": "Coupang",
+    "title": "Senior Staff Backend Engineer (Service Mesh)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-01-07T06:16:28"
+  },
+  "greenhouse_coupang_7925105": {
+    "company": "Coupang",
+    "title": "Sr.Staff Backend Engineer",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-25T05:31:57"
+  },
+  "greenhouse_coupang_7916740": {
+    "company": "Coupang",
+    "title": "Staff Backend Engineer - Intelligent Cloud",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-01T06:27:08"
+  },
+  "greenhouse_coupang_8338334": {
+    "company": "Coupang",
+    "title": "Staff Engineer - Cloud Backend Engineering",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-05T05:44:03"
+  },
+  "greenhouse_coupang_8338332": {
+    "company": "Coupang",
+    "title": "Staff Engineer - Cloud Backend Engineering",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-04T04:56:47"
+  },
+  "greenhouse_coupang_8338330": {
+    "company": "Coupang",
+    "title": "Staff Engineer - Cloud Backend Engineering",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-04T04:56:11"
+  },
+  "greenhouse_coupang_8093677": {
+    "company": "Coupang",
+    "title": "Staff System Engineer",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-29T15:16:49"
+  },
+  "lever_outreach_75b437e3-8c71-4df7-905b-fddf7c68fd19": {
+    "company": "Outreach",
+    "title": "Staff Software Engineer (Backend)",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-19T10:26:32.590000"
+  },
+  "ashby_demandbase_7d190170-a6ad-480c-9647-1c47041ba088": {
+    "company": "Demandbase",
+    "title": "Machine Learning Engineer II",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-08-21T06:15:15.796000"
+  },
+  "ashby_handshake_f632f0c3-0b9c-49a7-984b-de92e18e6d0b": {
+    "company": "Handshake",
+    "title": "Forward Deployed Engineer I",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-23T18:53:54.131000"
+  },
+  "ashby_handshake_c57961b2-fdfa-4537-84b0-6416c42de9e4": {
+    "company": "Handshake",
+    "title": "Senior Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-24T21:59:39.893000"
+  },
+  "ashby_handshake_607e1d72-e7e8-4476-938f-b74dbe7ac9ef": {
+    "company": "Handshake",
+    "title": "Forward Deployed Engineer II",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-09T09:53:25.679000"
+  },
+  "greenhouse_five9_6295236004": {
+    "company": "Five9",
+    "title": "AI Engineer, Agent Tuning",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-16T06:34:58"
+  },
+  "greenhouse_five9_6295247004": {
+    "company": "Five9",
+    "title": "AI Engineer, Agent Tuning",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-16T06:35:01"
+  },
+  "greenhouse_vonage_8940899002": {
+    "company": "Vonage",
+    "title": "AI Architect (Agentic AI & LLM Platforms)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-01T05:09:51"
+  },
+  "greenhouse_scopely_5501988008": {
+    "company": "Scopely",
+    "title": "\tSoftware Engineer (Backend) - WWE Champions",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-21T09:38:58"
+  },
+  "eightfold_microsoft_1970393556994919": {
+    "company": "Microsoft IDC",
+    "title": "Senior Software Engineer- Backend & Agentic AI",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-15T18:30:00"
+  },
+  "eightfold_microsoft_1970393557075823": {
+    "company": "Microsoft IDC",
+    "title": "Senior Software Engineer - Backend",
+    "section_id": "backend",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-28T08:13:38"
+  },
+  "eightfold_microsoft_1970393557006368": {
+    "company": "Microsoft IDC",
+    "title": "Senior Software Engineer - Backend, Cloud & AI",
+    "section_id": "backend",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-10T12:09:59"
+  },
+  "eightfold_microsoft_1970393556999798": {
+    "company": "Microsoft IDC",
+    "title": "Senior Software Engineer - Agentic AI & Backend",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-15T12:07:32"
+  },
+  "eightfold_microsoft_1970393557079314": {
+    "company": "Microsoft IDC",
+    "title": "Senior Software Engineer  - Agentic AI",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-01T14:08:08"
+  },
+  "eightfold_microsoft_1970393557097581": {
+    "company": "Microsoft IDC",
+    "title": "Principal Software Engineer- Agentic AI",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-21T07:30:12"
+  },
+  "eightfold_microsoft_1970393557140203": {
+    "company": "Microsoft IDC",
+    "title": "Senior AI Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-23T18:30:00"
+  },
+  "oracle_hcm_jpmorganchase_210816541": {
+    "company": "JPMorgan Chase",
+    "title": "Lead Software Engineer Java, AWS, Agentic AI, strong system design and architecture",
+    "section_id": "applied_ai",
+    "source": "oracle_hcm",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-15T00:00:00"
+  },
+  "oracle_hcm_jpmorganchase_210819748": {
+    "company": "JPMorgan Chase",
+    "title": "Software Engineer III \u2013 Java Backend, Microservices & Payments",
+    "section_id": "backend",
+    "source": "oracle_hcm",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-30T00:00:00"
+  },
+  "oracle_hcm_jpmorganchase_210819225": {
+    "company": "JPMorgan Chase",
+    "title": "Lead Software Engineer - Full Stack/AI Engineer",
+    "section_id": "applied_ai",
+    "source": "oracle_hcm",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-23T00:00:00"
+  },
+  "lever_gohighlevel_423a5f0e-04ae-413f-b9bd-ccd78636723a": {
+    "company": "HighLevel",
+    "title": "Lead Backend Engineer - Platform Data",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-28T07:09:20.794000"
+  },
+  "lever_gohighlevel_7dd65f11-f2f6-43fd-bff4-da44f959a47c": {
+    "company": "HighLevel",
+    "title": "Lead/Staff Engineer - Applied AI",
+    "section_id": "applied_ai",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-05T03:58:39.897000"
+  },
+  "lever_gohighlevel_2e98a975-95da-4d26-b3b6-a0708fbcee42": {
+    "company": "HighLevel",
+    "title": "Software Development Engineer III (Backend) - Contacts",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-10T06:02:09.276000"
+  },
+  "lever_gohighlevel_7cc61c43-4203-467c-8b67-721925cb0fd1": {
+    "company": "HighLevel",
+    "title": "Staff Backend Engineer - Trust & Control Safety Systems",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-08-10T05:22:16.157000"
+  },
+  "lever_gohighlevel_0dcefcc6-3306-40d5-a8b2-3a227718e51c": {
+    "company": "HighLevel",
+    "title": "Staff Engineer - Backend",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-21T08:46:03.647000"
+  },
+  "workday_ntrs_r164280": {
+    "company": "Northern Trust",
+    "title": "Senior .NET Backend Developer",
+    "section_id": "backend",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-24T00:00:00"
+  },
+  "lever_neuron7_9d4338a0-7d26-498b-af40-116a7e483cbe": {
+    "company": "Neuron7.ai",
+    "title": "Senior java backend Engineer - Platform Engineering",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-19T07:29:32.411000"
+  },
+  "smartrecruiters_QADInc_744000168208749": {
+    "company": "QAD",
+    "title": "Senior Software AI Engineer",
+    "section_id": "applied_ai",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-21T11:04:10.288000"
+  },
+  "smartrecruiters_QADInc_744000155681685": {
+    "company": "QAD",
+    "title": "Principal AI Engineer - Enterprise Transformation",
+    "section_id": "applied_ai",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-15T07:40:21.452000"
+  },
+  "smartrecruiters_QADInc_744000148551070": {
+    "company": "QAD",
+    "title": "Software Engineer, Full Stack (Python & Golang backend + Frontend) - PUNE",
+    "section_id": "backend",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-09T15:43:33.069000"
+  },
+  "workday_mastercard_r-278786": {
+    "company": "Mastercard Technology",
+    "title": "Lead Software Engineer - Java Backend",
+    "section_id": "backend",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-30T13:20:21.704049"
+  },
+  "workday_mastercard_r-211837": {
+    "company": "Mastercard Technology",
+    "title": "Senior Software Engineer (Java Backend Developer with experience in designing, developing, coding)",
+    "section_id": "backend",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-30T13:20:21.790591"
+  },
+  "workday_paypal_r0137278": {
+    "company": "PayPal India Engineering",
+    "title": "Senior Software Engineer - Backend (Java))",
+    "section_id": "backend",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-30T00:00:00"
+  },
+  "workday_paypal_r0139155": {
+    "company": "PayPal India Engineering",
+    "title": "Staff ML Engineer- Foundation Models for Fraud and Risk",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:24.847962"
+  },
+  "workday_paypal_r0139151": {
+    "company": "PayPal India Engineering",
+    "title": "Staff Machine Learning Engineer, Fraud (Crypto & Debit Card)",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T00:00:00"
+  },
+  "workday_spgi_332960": {
+    "company": "S&P Global Market Intelligence",
+    "title": "Lead AI ML Engineer (AI Frameworks, Orchestration)",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-23T13:20:23.011448"
+  },
+  "workday_nxp_r-10067123": {
+    "company": "NXP Semiconductors India",
+    "title": "Systems Engineer",
+    "section_id": "systems",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-07T00:00:00"
+  },
+  "workday_nxp_r-10067126": {
+    "company": "NXP Semiconductors India",
+    "title": "Senior Systems Engineer",
+    "section_id": "systems",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-30T13:20:25.159916"
+  },
+  "oracle_hcm_ti_25020389": {
+    "company": "Texas Instruments India",
+    "title": "System Engineer",
+    "section_id": "systems",
+    "source": "oracle_hcm",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-20T00:00:00"
+  },
+  "workday_msd_r430226": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Associate Specialist, AI Engineer Agentic Products-FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-18T13:20:24.180208"
+  },
+  "workday_msd_r430229": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Associate Specialist, - AI Engineer Agentic Products-FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:24.234637"
+  },
+  "workday_msd_r428019": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Associate Specialist - AI Engineer, Agentic Products-FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:24.265401"
+  },
+  "workday_msd_r428022": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Associate Specialist, Data Science - AI Engineer, Agentic Products - FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:24.544393"
+  },
+  "workday_msd_r430230": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Specialist, Data Science - AI Engineer Agentic Products - FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:25.253445"
+  },
+  "workday_msd_r430231": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Specialist, Data Science - AI Engineer Agentic Products - FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:25.318470"
+  },
+  "workday_msd_r430233": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Specialist, Data Science - AI Engineer Agentic Products - FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:25.360361"
+  },
+  "workday_msd_r430234": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Specialist, Data Science - AI Engineer Agentic Products - FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:25.428496"
+  },
+  "workday_msd_r430235": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Specialist, Data Science - AI Engineer Agentic Products - FDE",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T13:20:25.428574"
+  },
+  "workday_msd_r428032": {
+    "company": "Merck / MSD IT Hub",
+    "title": "Senior Specialist, Data Science - AI Engineer, Agentic Products",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-02T13:20:26.336777"
+  },
+  "lever_acceldata_e1d55b53-c011-4992-8ad3-1c221a70420f": {
+    "company": "Acceldata",
+    "title": "Senior AI Engineer \u2013 Backend Engineering (Agentic AI)",
+    "section_id": "applied_ai",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-01-02T09:17:14.185000"
+  },
+  "lever_acceldata_9c037a7b-4d1a-4c97-a05c-7948072e13e1": {
+    "company": "Acceldata",
+    "title": "Senior Software Engineer - Backend",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2024-07-30T11:17:58.390000"
+  },
+  "lever_acceldata_9f6a7669-5697-40e2-a0b3-07c3cdb45792": {
+    "company": "Acceldata",
+    "title": "Staff Engineer ( Backend )",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2024-05-08T18:35:45.827000"
+  },
+  "lever_acceldata_63634645-c457-4c73-a1bd-7bc8e1dc18c8": {
+    "company": "Acceldata",
+    "title": "Staff Platform Engineer",
+    "section_id": "systems",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2024-10-09T06:38:47.893000"
+  },
+  "lever_acceldata_d527fc32-5f61-4c3e-9e55-1294681ff03a": {
+    "company": "Acceldata",
+    "title": "Staff Software Engineer- Backend",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-10-28T04:53:55.944000"
+  },
+  "lever_aeva_8790a37d-6981-4742-b145-2070893db532": {
+    "company": "Aeva",
+    "title": "Staff Systems Engineer",
+    "section_id": "systems",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-06-09T16:56:35.484000"
+  },
+  "greenhouse_anaplan_8893771002": {
+    "company": "Anaplan",
+    "title": "Engineer II (Infrastructure Engineer) 3+ YEARS",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-29T06:59:55"
+  },
+  "greenhouse_anaplan_8896899002": {
+    "company": "Anaplan",
+    "title": "Engineer III (Platform Infrastructure Engineer)",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-10T10:29:59"
+  },
+  "greenhouse_anaplan_8906540002": {
+    "company": "Anaplan",
+    "title": "Enginner II, Infrastructure (Platform Engineer)",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-05T08:21:19"
+  },
+  "greenhouse_anaplan_8634036002": {
+    "company": "Anaplan",
+    "title": "Principal Platform Engineer (High Availability & Disaster Recovery)",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-23T12:16:14"
+  },
+  "greenhouse_anaplan_8415218002": {
+    "company": "Anaplan",
+    "title": "Seasoned AI System Architect-Agentic AI & Conversational AI",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-04-22T14:07:32"
+  },
+  "ashby_articul8_73bff7e6-827a-4a70-b7a9-712d421a8dd8": {
+    "company": "Articul8",
+    "title": "Applied AI Researcher (India)",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-05T17:29:05.391000"
+  },
+  "ashby_articul8_a390b489-5c17-4f62-91a6-97cbd030a652": {
+    "company": "Articul8",
+    "title": "Senior Applied AI Researcher (India)",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-05T19:30:14.572000"
+  },
+  "ashby_articul8_fab35c76-2048-4540-a7ab-118b9b56e434": {
+    "company": "Articul8",
+    "title": "Principal Applied AI Researcher - Domain- Specific Models (India)",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-05-05T20:00:06.862000"
+  },
+  "smartrecruiters_assent_744000152603229": {
+    "company": "Assent",
+    "title": "SR AI Platform Engineer",
+    "section_id": "applied_ai",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-30T06:56:56.231000"
+  },
+  "greenhouse_endorlabs_4464018005": {
+    "company": "Endorlabs",
+    "title": "Principal/ Sr Principal Backend Engineer",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2024-08-21T06:02:44"
+  },
+  "greenhouse_jumio_4664041005": {
+    "company": "Jumio",
+    "title": "Machine Learning Engineer - IV (Biometrics)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-02-23T13:02:07"
+  },
+  "greenhouse_jumio_4713139005": {
+    "company": "Jumio",
+    "title": "Machine Learning Engineer - IV (Computer Vision)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-20T14:11:35"
+  },
+  "greenhouse_bitgo_8869949002": {
+    "company": "Bitgo",
+    "title": "Backend Engineer E3 - India",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-09T08:41:13"
+  },
+  "greenhouse_purestorage_8143681": {
+    "company": "Purestorage",
+    "title": "Member Of Technical Staff, Portworx - Backend Engineering Lead (Go, Kubernetes)",
+    "section_id": "backend",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-28T06:07:14"
+  },
+  "greenhouse_purestorage_8330273": {
+    "company": "Purestorage",
+    "title": "Senior AI Engineer, Agentic AI for Finance",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-29T08:10:52"
+  },
+  "greenhouse_purestorage_8330271": {
+    "company": "Purestorage",
+    "title": "Staff AI Engineer, Agentic AI for Finance",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-29T08:54:20"
+  },
+  "ashby_coderabbit_fec447fd-e473-4aa9-8dc5-e93bc262bf27": {
+    "company": "Coderabbit",
+    "title": "Principal Engineer- Backend ",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-12T10:19:35.202000"
+  },
+  "ashby_coderabbit_2ac28238-d1e4-423c-82ae-03dc826bee40": {
+    "company": "Coderabbit",
+    "title": "Senior Software Engineer - Backend",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-25T11:25:44.855000"
+  },
+  "ashby_plane_188f905e-3f6f-4569-9a32-d8ec48dfe656": {
+    "company": "Plane",
+    "title": "Software Engineer, Backend (Node.js)",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-12-26T13:24:23.703000"
+  },
+  "ashby_plane_00beeb42-56c0-48ce-9082-9fba93836b54": {
+    "company": "Plane",
+    "title": "Software Engineer, Backend (Python)",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-14T14:15:28.442000"
+  },
+  "ashby_plane_d992de0a-dc1f-4db1-8aa0-959edbd21288": {
+    "company": "Plane",
+    "title": "Staff Software Engineer, Backend (Python)",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-09T13:20:48.935000"
+  },
+  "greenhouse_sonicwall_8068949": {
+    "company": "Sonicwall",
+    "title": "Lead AI/ML Engineer \u2013 Security AI & LLMs",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-21T07:27:37"
+  },
+  "greenhouse_sonicwall_8282577": {
+    "company": "Sonicwall",
+    "title": "Platform Engineer- GCP and Kubernetes experience is a must",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-14T20:50:34"
+  },
+  "greenhouse_sonicwall_8248950": {
+    "company": "Sonicwall",
+    "title": "Principal Platform Engineer- GCP and Kubernetes is a must",
+    "section_id": "systems",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-02T11:36:31"
+  },
+  "greenhouse_sonicwall_8432163": {
+    "company": "Sonicwall",
+    "title": "Senior Software Engineer \u2013 Generative AI & Agentic Applications",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-01T04:06:13"
+  },
+  "smartrecruiters_lendingkart_82097348": {
+    "company": "Lendingkart",
+    "title": "Backend Developer",
+    "section_id": "backend",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2015-04-06T09:31:02"
+  },
+  "greenhouse_highradius_7601743003": {
+    "company": "Highradius",
+    "title": "Forward Deployed Engineer (AP)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-02-27T07:36:27"
+  },
+  "greenhouse_highradius_7565703003": {
+    "company": "Highradius",
+    "title": "Forward Deployed Engineer (Expansion)",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-02-05T11:15:01"
+  },
+  "greenhouse_highradius_7705552003": {
+    "company": "Highradius",
+    "title": "Forward Deployed Engineer II",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-08-18T07:34:37"
+  },
+  "smartrecruiters_captainfresh_743999748402463": {
+    "company": "Captainfresh",
+    "title": "SDE-III Backend",
+    "section_id": "backend",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2021-05-17T05:33:41"
+  },
+  "greenhouse_glance_7528890": {
+    "company": "Glance",
+    "title": "Applied Scientist III - Recommendation Systems ",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-27T11:33:58"
+  },
+  "greenhouse_glance_7528898": {
+    "company": "Glance",
+    "title": "Applied Scientist II - Recommendation",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-27T06:52:33"
+  },
+  "greenhouse_glance_7528884": {
+    "company": "Glance",
+    "title": "Staff Applied Scientist - I",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-01-29T03:55:22"
+  },
+  "greenhouse_pubmatic_5121514008": {
+    "company": "Pubmatic",
+    "title": "Senior Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-02-18T04:31:00"
+  },
+  "greenhouse_pubmatic_5157318008": {
+    "company": "Pubmatic",
+    "title": "Senior Machine Learning Platform Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-03-25T04:27:17"
+  },
+  "greenhouse_pubmatic_5250558008": {
+    "company": "Pubmatic",
+    "title": "Senior/Software Engineer - Agentic AI",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-06-10T10:04:23"
+  },
+  "lever_100ms_4c9f19c7-4432-4394-ba93-167319c68adc": {
+    "company": "100ms",
+    "title": "AI Engineer \u2013 AI Agents (Healthcare)",
+    "section_id": "applied_ai",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-11-20T18:09:18.323000"
+  },
+  "greenhouse_skildai-careers_5031480008": {
+    "company": "Skild AI",
+    "title": "Computer Vision AI & ML Engineer",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-12-12T04:09:38"
+  },
+  "google_google-india_116457030310339270": {
+    "company": "Google India",
+    "title": "Senior Systems Engineer, Site Reliability Engineering",
+    "section_id": "systems",
+    "source": "google",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "google_google-india_133756746261766854": {
+    "company": "Google India",
+    "title": "Senior Staff Software Engineer, AI/ML Infrastructure Engineering and Performance Engineering",
+    "section_id": "applied_ai",
+    "source": "google",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "google_google-india_88935756050899654": {
+    "company": "Google India",
+    "title": "Data and AI Engineer",
+    "section_id": "applied_ai",
+    "source": "google",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": null
+  },
+  "amazon_amazon-india_3198115": {
+    "company": "Amazon India",
+    "title": "SDE II - Backend, Cross Border Shopping Experience",
+    "section_id": "backend",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-03-06T00:00:00"
+  },
+  "amazon_amazon-india_10617654": {
+    "company": "Amazon India",
+    "title": "Software Development Engineer, Seller and AM GenAI Tools",
+    "section_id": "applied_ai",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-21T00:00:00"
+  },
+  "amazon_amazon-india_10622890": {
+    "company": "Amazon India",
+    "title": "Software Development Engineer, Seller and AM GenAI Tools",
+    "section_id": "applied_ai",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-08T00:00:00"
+  },
+  "amazon_amazon-india_10630587": {
+    "company": "Amazon India",
+    "title": "Machine Learning Engineer II, Enki",
+    "section_id": "applied_ai",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-16T00:00:00"
+  },
+  "amazon_amazon-india_10628689": {
+    "company": "Amazon India",
+    "title": "Machine Learning Engineer II, Field AI Inference",
+    "section_id": "applied_ai",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-16T00:00:00"
+  },
+  "amazon_amazon-india_10621187": {
+    "company": "Amazon India",
+    "title": "Software Development Engineer, Ads AI Core Infra, Ads Datalake (Advertising Core Infra)",
+    "section_id": "applied_ai",
+    "source": "amazon",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-04T00:00:00"
+  },
+  "apple_apple-india_200701643-1052": {
+    "company": "Apple India",
+    "title": "Database Engineer (Search SRE)",
+    "section_id": "systems",
+    "source": "apple",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-22T00:00:00"
+  },
+  "apple_apple-india_200702422-0321": {
+    "company": "Apple India",
+    "title": "ML System Software Engineer",
+    "section_id": "systems",
+    "source": "apple",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-22T00:00:00"
+  },
+  "apple_apple-india_200699260-1052": {
+    "company": "Apple India",
+    "title": "Database Engineer : RRDBMS &amp; NoSQL",
+    "section_id": "systems",
+    "source": "apple",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T00:00:00"
+  },
+  "apple_apple-india_200699236-1052": {
+    "company": "Apple India",
+    "title": "AI/ML Engineer",
+    "section_id": "applied_ai",
+    "source": "apple",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-15T00:00:00"
+  },
+  "apple_apple-india_200699728-0321": {
+    "company": "Apple India",
+    "title": "ML System Software Engineer",
+    "section_id": "systems",
+    "source": "apple",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-15T00:00:00"
+  },
+  "ashby_ema_eb62df31-0370-447f-8cc6-707e79cbc9fa": {
+    "company": "Ema",
+    "title": "Software Engineer, Backend - India",
+    "section_id": "backend",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-06-24T04:50:36.589000"
+  },
+  "ashby_ema_748c829c-cb1d-48cf-90da-780593e89bea": {
+    "company": "Ema",
+    "title": "Platform Engineer",
+    "section_id": "systems",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-06-19T07:33:23.771000"
+  },
+  "ashby_ema_8268af44-d5d8-4a29-9638-3ea30f35f3a9": {
+    "company": "Ema",
+    "title": "Principal Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2025-10-06T11:44:01.295000"
+  },
+  "ashby_ema_cde6e40f-d9b4-4f8f-848a-8d85b171d578": {
+    "company": "Ema",
+    "title": "Senior Infrastructure Engineer",
+    "section_id": "systems",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-06-19T07:42:42.933000"
+  },
+  "ashby_wonderful_486126ff-8df1-485c-b136-f221968b4559": {
+    "company": "Wonderful",
+    "title": "Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-01T10:30:39.788000"
+  },
+  "workable_crewai_4ECF2B97E3": {
+    "company": "CrewAI",
+    "title": "Forward Deployed Engineer (Bangalore)",
+    "section_id": "applied_ai",
+    "source": "workable",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-24T00:00:00"
+  },
+  "eightfold_paypal-eightfold_274922260677": {
+    "company": "PayPal India (Careers)",
+    "title": "Senior Software Engineer - Backend (Java))",
+    "section_id": "backend",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-30T00:00:00"
+  },
+  "eightfold_paypal-eightfold_274922911250": {
+    "company": "PayPal India (Careers)",
+    "title": "Sr Software Engineer, Back End",
+    "section_id": "backend",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-30T00:00:00"
+  },
+  "eightfold_paypal-eightfold_274923981772": {
+    "company": "PayPal India (Careers)",
+    "title": "Staff Machine Learning Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-28T00:00:00"
+  },
+  "eightfold_paypal-eightfold_274923973069": {
+    "company": "PayPal India (Careers)",
+    "title": "Staff ML Engineer- Foundation Models for Fraud and Risk",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T00:00:00"
+  },
+  "eightfold_paypal-eightfold_274923516884": {
+    "company": "PayPal India (Careers)",
+    "title": "Staff Machine Learning Engineer, Fraud (Crypto & Debit Card)",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-17T00:00:00"
+  },
+  "eightfold_micron-eightfold_43286436": {
+    "company": "Micron India (Careers)",
+    "title": "Senior AI Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-08-06T00:00:00"
+  },
+  "eightfold_micron-eightfold_45507351": {
+    "company": "Micron India (Careers)",
+    "title": "Staff Full-Stack AI Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-20T00:00:00"
+  },
+  "eightfold_micron-eightfold_44396443": {
+    "company": "Micron India (Careers)",
+    "title": "SR AI ENGINEER, SMAI",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-09-07T00:00:00"
+  },
+  "eightfold_micron-eightfold_42834815": {
+    "company": "Micron India (Careers)",
+    "title": "Sr. Systems Software Engineer",
+    "section_id": "systems",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-07-02T00:00:00"
+  },
+  "eightfold_micron-eightfold_45768811": {
+    "company": "Micron India (Careers)",
+    "title": "Senior Engineer \u2013 Machine Learning and Agentic AI, Advanced Patterning",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-01T00:00:00"
+  },
+  "greenhouse_workatbackbase_8111586": {
+    "company": "Backbase",
+    "title": "Senior AI Engineer ",
+    "section_id": "applied_ai",
+    "source": "greenhouse",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-10-06T11:22:29"
+  },
+  "ashby_netgear_48f7aeea-be89-4f62-a8ed-191558fa2512": {
+    "company": "NETGEAR",
+    "title": "Sr Systems Engineer",
+    "section_id": "systems",
+    "source": "ashby",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-11-19T16:30:03.690000"
+  },
+  "lever_netomi_3d500423-7cac-4ef0-9834-5f895f03a00e": {
+    "company": "Netomi",
+    "title": "SDE II - Backend",
+    "section_id": "backend",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T13:20:42Z",
+    "posted_at": "2026-12-24T05:54:12.066000"
+  }
+}
