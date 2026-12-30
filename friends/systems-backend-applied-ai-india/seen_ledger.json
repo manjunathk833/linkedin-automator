@@ -1894,5 +1894,93 @@
     "source": "lever",
     "first_seen_at": "2026-12-30T13:20:42Z",
     "posted_at": "2026-12-24T05:54:12.066000"
+  },
+  "workday_target_r0000450918": {
+    "company": "Target India",
+    "title": "Sr AI Engineer- Item Science",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-11-30T20:57:02.140096"
+  },
+  "workday_adobe_r174269": {
+    "company": "Adobe",
+    "title": "Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-21T20:57:00.990440"
+  },
+  "workday_adobe_r174234": {
+    "company": "Adobe",
+    "title": "Lead Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-17T20:57:00.990529"
+  },
+  "workday_salesforce_jr368314": {
+    "company": "Salesforce",
+    "title": "LMTS - Lead AI/ML Engineer (LLM Post-Training)",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-30T00:00:00"
+  },
+  "lever_paytm_e5145511-6cbd-4168-a5ad-24bc925487db": {
+    "company": "Paytm",
+    "title": "Enterprise GTM Lead, Inference and Agentic AI",
+    "section_id": "applied_ai",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-04-29T07:28:50.311000"
+  },
+  "lever_paytm_7e33e30e-af1e-4f21-ae0c-b91881731bb7": {
+    "company": "Paytm",
+    "title": "Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "lever",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-10-23T07:50:45.649000"
+  },
+  "workday_wf_r-588758": {
+    "company": "Wells Fargo India Solutions",
+    "title": "Lead Specialty Software Engineer - SRE, DevOps, Agentic AI, Python",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-30T20:57:15.797458"
+  },
+  "workday_wf_r-592200": {
+    "company": "Wells Fargo India Solutions",
+    "title": "Lead Software Engineer (DevOps, GenAI, Python Automation)",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-29T20:57:17.297757"
+  },
+  "workday_nasdaq_r0027389": {
+    "company": "Nasdaq Technology",
+    "title": "Sr. Specialist, Data & AI Forward Deployed Engineer",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-10T00:00:00"
+  },
+  "workday_micron_jr118258": {
+    "company": "Micron Technology India",
+    "title": "Senior Engineer \u2013 Machine Learning and Agentic AI, Advanced Patterning",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-12-01T20:57:17.763969"
+  },
+  "workday_healthcare_r01131749": {
+    "company": "Solventum",
+    "title": "AI/ML Engineer",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-30T20:57:31Z",
+    "posted_at": "2026-11-30T20:57:30.694807"
   }
 }

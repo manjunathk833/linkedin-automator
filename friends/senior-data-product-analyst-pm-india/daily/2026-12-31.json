@@ -1,0 +1,56 @@
+{
+  "profile_id": "senior-data-product-analyst-pm-india",
+  "display_name": "Senior / Lead Data Analyst, Product Analyst & Product Management (India)",
+  "report_date_ist": "2026-12-31",
+  "updated_at_ist": "2026-12-31 02:27 IST",
+  "drops": [
+    {
+      "job_id": "greenhouse_couchbaseinc_4733680006",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "Couchbase",
+      "title": " Sr Product Manager",
+      "seniority": "Senior / Lead",
+      "location": "Bangalore, India",
+      "source": "greenhouse",
+      "posted_at": "2026-12-30T16:07:48",
+      "age_hours": 4.83,
+      "discovered_at": "2026-12-30T20:57:38Z",
+      "url": "https://job-boards.greenhouse.io/couchbaseinc/jobs/4733680006",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    },
+    {
+      "job_id": "eightfold_microsoft_1970393557038797",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "Microsoft IDC",
+      "title": "Principal Product Manager - CoreAI",
+      "seniority": "Senior / Lead",
+      "location": "India, Telangana, Hyderabad, India, Karnataka, Bangalore",
+      "source": "eightfold",
+      "posted_at": "2026-12-30T11:59:10",
+      "age_hours": 8.97,
+      "discovered_at": "2026-12-30T20:57:38Z",
+      "url": "https://apply.careers.microsoft.com/careers/job/1970393557038797",
+      "reopened_fresh": true,
+      "freshness_badge": "\ud83d\udd04 REOPENED"
+    },
+    {
+      "job_id": "smartrecruiters_NielsenIQ_744000169384630",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "NielsenIQ",
+      "title": "Product Manager",
+      "seniority": "General / Mid",
+      "location": "Pune, MH, India",
+      "source": "smartrecruiters",
+      "posted_at": "2026-12-30T11:18:50.095000",
+      "age_hours": 9.65,
+      "discovered_at": "2026-12-30T20:57:38Z",
+      "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169384630",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ]
+}

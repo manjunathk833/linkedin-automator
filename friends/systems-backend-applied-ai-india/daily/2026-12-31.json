@@ -1,0 +1,56 @@
+{
+  "profile_id": "systems-backend-applied-ai-india",
+  "display_name": "Systems, Backend & Applied AI Engineer (India)",
+  "report_date_ist": "2026-12-31",
+  "updated_at_ist": "2026-12-31 02:27 IST",
+  "drops": [
+    {
+      "job_id": "workday_wf_r-588758",
+      "section_id": "applied_ai",
+      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
+      "company": "Wells Fargo India Solutions",
+      "title": "Lead Specialty Software Engineer - SRE, DevOps, Agentic AI, Python",
+      "seniority": "Senior / Lead",
+      "location": "Bengaluru, India",
+      "source": "workday",
+      "posted_at": "2026-12-30T20:57:15.797458",
+      "age_hours": 0.0,
+      "discovered_at": "2026-12-30T20:57:31Z",
+      "url": "https://wf.myworkdayjobs.com/en-US/WellsFargoJobs/job/Bengaluru-India/Lead-Specialty-Software-Engineer---SRE--DevOps--Agentic-AI--Python_R-588758",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    },
+    {
+      "job_id": "workday_salesforce_jr368314",
+      "section_id": "applied_ai",
+      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
+      "company": "Salesforce",
+      "title": "LMTS - Lead AI/ML Engineer (LLM Post-Training)",
+      "seniority": "Senior / Lead",
+      "location": "India - Bangalore",
+      "source": "workday",
+      "posted_at": "2026-12-30T00:00:00",
+      "age_hours": 20.96,
+      "discovered_at": "2026-12-30T20:57:31Z",
+      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Bangalore/LMTS---Lead-AI-ML-Engineer--LLM-Post-Training-_JR368314",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    },
+    {
+      "job_id": "workday_wf_r-592200",
+      "section_id": "applied_ai",
+      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
+      "company": "Wells Fargo India Solutions",
+      "title": "Lead Software Engineer (DevOps, GenAI, Python Automation)",
+      "seniority": "Senior / Lead",
+      "location": "Bengaluru, India",
+      "source": "workday",
+      "posted_at": "2026-12-29T20:57:17.297757",
+      "age_hours": 24.0,
+      "discovered_at": "2026-12-30T20:57:31Z",
+      "url": "https://wf.myworkdayjobs.com/en-US/WellsFargoJobs/job/Bengaluru-India/Lead-Software-Engineer--DevOps--GenAI--Python-Automation-_R-592200",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ]
+}
