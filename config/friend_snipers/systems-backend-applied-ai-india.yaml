@@ -1,0 +1,88 @@
+# Friend CI Sniper Profile #2 — Pure Job Search Only (Zero PII)
+# Grounded strictly in the 2026-12-30 live read-only 1,137-board API dry run
+# (48.12s, 817 active boards, 47,507 live jobs, 4,594 India-strict jobs).
+
+profile_id: "systems-backend-applied-ai-india"
+display_name: "Systems, Backend & Applied AI Engineer (India)"
+role_summary: "Mid-to-Staff/Principal Systems, Distributed Systems, Backend & Applied AI / GenAI / LLM Engineering IC roles across India"
+enabled: true
+
+# Mandatory Dry-Run-First Provenance (Enforced by FriendProfileConfig & Verification Gate 127)
+dry_run_verified_at: "2026-12-30"
+dry_run_summary:
+  boards_tested: 1137
+  boards_returning_jobs: 817
+  raw_jobs_scanned: 47507
+  calibrated_open_matches: 309
+  false_positives_pruned:
+    - "location_leaks (West India Docks London matching India, Loop/Rippling (SF)/(NY) US title overrides)"
+    - "hardware_embedded_silicon_systems (Airbus aerospace/bleed-air, Amazon controls, Amgen manufacturing, Qualcomm/NXP/TI RF/5G/PHY/analog/ASIC/SoC/embedded/firmware, Synopsys CAD/Backend physical design, Vultr RMA/GIOC)"
+    - "it_business_presales_systems (IT sysadmin, Information Systems, Business Systems, Content Systems/Docs, Presales, Salesforce/SAP/Workday/Atlassian/Snowflake)"
+    - "non_ic_and_non_swe (Intern/Fresher/0-3 YOE, Engineering Managers/Directors/VPs, PMs, Solutions Architects, Product Designers, QA/SDET, IAM/Security/Risk/Audit, Data Analysts/Scientists, React-only frontend)"
+
+# Scope & Location (inherits _defaults.yaml; All India strict)
+company_scope: "exclude_denylist"
+include_global_remote_feeds: false
+max_age_hours: 24.0
+recent_window_days: 7.0
+location_mode: "india_strict"
+enable_email_digest: true           # Recipient list stored strictly in encrypted GitHub Secret FRIEND_EMAIL_RECIPIENTS_JSON (zero PII in Git)
+send_email_when_empty: false        # Never send empty 0-job emails
+
+# Server-side search queries passed to Workday, Eightfold, Oracle HCM, Amazon, Google, Apple, AMD, TalentBrew
+workday_search_terms:
+  - "Backend Engineer India"
+  - "Systems Engineer India"
+  - "Applied AI Engineer India"
+  - "AI Engineer India"
+
+search_terms:
+  - "Backend Engineer"
+  - "Systems Engineer"
+  - "Applied AI Engineer"
+  - "AI Engineer"
+
+# 3 clean track-grouped sections ordered by signal rarity & relevance
+sections:
+  - id: "applied_ai"
+    title: "🤖 Applied AI, GenAI, LLM & Agentic Engineering"
+    include_title_patterns:
+      - '\b(?:applied\s+ai|ai\s+engineer|ai\s+software\s+engineer|software\s+ai\s+engineer|generative\s+ai|genai|llm\s+engineer|agentic\s+ai|agentic\s+(?:systems?|applications?|engineering))\b'
+      - '\b(?:ai\s*/\s*ml|ml\s*/\s*ai|ai\s+and\s+machine\s+learning|machine\s+learning|ml)\s+(?:software\s+|platform\s+|infra(?:structure)?\s+|systems?\s+)?engineer\b'
+      - '\b(?:ai\s+platform|ai\s+systems?|ai\s+infra(?:structure)?|ml\s+platform|ml\s+infra(?:structure)?|ai\s+core\s+infra)\s*(?:software\s+)?engineer(?:ing)?\b'
+      - '\b(?:applied\s+scientist|applied\s+ai\s+(?:architect|researcher)|forward\s+deployed\s+(?:ai\s+)?engineer)\b'
+      - '\b(?:software\s+(?:development\s+)?engineer|developer)\b.*?\b(?:genai|generative\s+ai|agentic\s+ai|agentic\s+systems?|llm|ai\s+core\s+infra|ai/ml\s+infra)\b'
+
+  - id: "systems"
+    title: "⚙️ Systems, Distributed Systems & Core Infrastructure"
+    include_title_patterns:
+      - '\b(?:distributed\s+systems?|core\s+systems?|systems?\s+software\s+engineer|linux\s+kernel|kernel\s+engineer|database\s+engineer|storage\s+(?:systems?\s+)?engineer)\b'
+      - '\b(?:staff|sr\.?|senior|lead|principal)?\s*(?:system|systems)\s+engineer\b'
+      - '\b(?:core\s+|cloud\s+|platform\s+|ml\s+|ai\s+)?(?:infrastructure|platform)\s+(?:software\s+)?engineer\b'
+
+  - id: "backend"
+    title: "🔧 Backend & Server-Side Software Engineering"
+    include_title_patterns:
+      - '\b(?:back[\s-]?end|backend|server[\s-]?side)\b.*?\b(?:engineer|developer|sde|mts|member\s+of\s+technical\s+staff|lead)\b'
+      - '\b(?:engineer|developer|sde|mts|member\s+of\s+technical\s+staff)\b.*?\b(?:back[\s-]?end|backend|server[\s-]?side)\b'
+      - '\b(?:api\s+(?:software\s+)?engineer|microservices?\s+engineer)\b'
+
+# Strict false-positive & non-target exclusions grounded in live 1,137-board dry run
+exclude_title_patterns:
+  - '\b(?:intern|internship|co-op|coop|trainee|apprentice|fresher|freshers|campus|graduate|entry[\s-]level)\b'
+  - '\b(?:engineering\s+manager|senior\s+manager|sr\.?\s+manager|manager,|manager\s*[-–]|data\s+analytics\s+manager|head\s+of\s+engineering|director|vp|vice\s+president|svp|evp|cto|cio)\b'
+  - '\b(?:product\s+manager|product\s+management|program\s+manager|project\s+manager|product\s+design|product\s+marketing)\b'
+  - '\b(?:solutions?\s+architect|solution\s+architect|presales|pre-sales|sales\s+engineer|field\s+application|customer\s+success)\b'
+  - '\b(?:sdet|qa\b|quality\s+engineer|quality\s+assurance|test\s+engineer|validation|verification\s+infrastructure)\b'
+  - '\b(?:security\s+engineer|information\s+security|product\s+security|iam\b|identity\s+gov|it\s+risk|governance|compliance|internal\s+audit)\b'
+  - '\b(?:data\s+scientist|data\s+engineer|data\s+analyst|data\s+platform\s+engineer|analytics\s+platform\s+engineer|business\s+analyst|quant\b|kyc\b|tax\b|commercialization|finance\s*&\s*legal)\b'
+  - '\b(?:it\s*[-–]?\s*(?:sr\.?|senior|staff)?\s*systems?|information\s+systems|business\s+systems|content\s+systems|technical\s+documentation)\b'
+  - '\b(?:salesforce|sap\b|workday|servicenow|atlassian|snowflake\s*,\s*iics|erp\b|crm\b)\b'
+  - '\b(?:bleed\s*&\s*air|surveillance\s+systems|configuration\s+management|controls\s+system|controls\s+deployment|manufacturing\s+systems|pi\s+data\s+historian)\b'
+  - '\b(?:analog|asic\b|soc\b|physical\s+design|pd\s+cad|cad\s*&\s*backend|semiconductor\s+device|circuit\s+design|io\s+aggregator|boot\s+sw|bios/firmware|firmware|embedded|automotive)\b'
+  - '\b(?:modem|gnss|5g\s+systems|rf\s+systems|phy\s*&\s*rf|wireless\s+systems|camera\s+systems|rma\s+systems|gioc\b|hardware|silicon|dsp\b|npu\s+compiler)\b'
+  - '\b(?:front[\s-]?end|frontend)\s+(?:software\s+)?engineer\b'
+  - '\(\s*(?:sf|ny|nyc|us|uk|eu)\s*\)'
+
+exclude_experience_patterns:
+  - '(?:0\s*[-–to]+\s*[1-3]\s*(?:yrs?|years?))'
