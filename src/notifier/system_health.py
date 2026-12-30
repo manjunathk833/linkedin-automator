@@ -138,20 +138,47 @@ def is_zoom_call_active() -> bool:
         return False
 
 
-def is_pipeline_lock_active(lock_file: Path = PIPELINE_LOCK_FILE) -> bool:
-    """Non-blocking probe checking whether `run_daily_prod.sh` or another autopilot holds the lock."""
-    if fcntl is None or not lock_file.exists():
+def is_discovery_process_active() -> bool:
+    """
+    Cross-platform POSIX fallback for macOS (which does not ship GNU `flock` by default):
+    detects an active `run_daily_prod.sh` or `main.py daily|search|run|pipeline` process so
+    Autopilot never collides with `launchd` discovery on Chrome CDP :9222.
+    """
+    if sys.platform == "win32":
         return False
+    my_pid = os.getpid()
     try:
-        with lock_file.open("a+", encoding="utf-8") as fp:
-            try:
-                fcntl.flock(fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
-                return False
-            except BlockingIOError:
+        res = subprocess.run(["ps", "-A", "-o", "pid,command"], capture_output=True, text=True, timeout=2, check=False)
+        if res.returncode != 0:
+            return False
+        pattern = re.compile(r"(?:run_daily_prod\.sh|main\.py\s+(?:daily|search|run|pipeline)\b)")
+        for line in res.stdout.splitlines()[1:]:
+            parts = line.strip().split(None, 1)
+            if len(parts) < 2 or not parts[0].isdigit():
+                continue
+            pid = int(parts[0])
+            if pid == my_pid:
+                continue
+            if pattern.search(parts[1]):
                 return True
     except Exception:
         return False
+    return False
+
+
+def is_pipeline_lock_active(lock_file: Path = PIPELINE_LOCK_FILE, check_processes: bool = True) -> bool:
+    """Non-blocking probe checking whether `run_daily_prod.sh` or another discovery pipeline holds the lock."""
+    if fcntl is not None and lock_file.exists():
+        try:
+            with lock_file.open("a+", encoding="utf-8") as fp:
+                try:
+                    fcntl.flock(fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    fcntl.flock(fp.fileno(), fcntl.LOCK_UN)
+                except BlockingIOError:
+                    return True
+        except Exception:
+            pass
+    return bool(check_processes and is_discovery_process_active())
 
 
 def is_local_port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.6) -> bool:

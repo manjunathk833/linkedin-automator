@@ -242,6 +242,7 @@ def test_vm_stat_apple_silicon_parser_and_preflight_guards():
         # Empty queues -> should_run=False, logs SKIPPED heartbeat
         with (
             patch("src.notifier.system_health.is_zoom_call_active", return_value=False),
+            patch("src.notifier.system_health.is_discovery_process_active", return_value=False),
             patch("src.notifier.system_health.get_macos_available_ram_mb", return_value=4096.0),
         ):
             r_empty = run_autopilot_preflight(
@@ -257,6 +258,15 @@ def test_vm_stat_apple_silicon_parser_and_preflight_guards():
                 record_skip=True, pending_dir=pdir, approved_dir=adir, dnd_file=dnd_f, lock_file=lock_f, db=db
             )
             assert r_go["should_run"] is True
+
+            # Active macOS launchd discovery process (even without CLI flock) -> should_run=False
+            with patch("src.notifier.system_health.is_discovery_process_active", return_value=True):
+                r_lock = run_autopilot_preflight(
+                    record_skip=False, pending_dir=pdir, approved_dir=adir, dnd_file=dnd_f, lock_file=lock_f, db=db
+                )
+                assert r_lock["should_run"] is False
+                assert r_lock["pipeline_lock_active"] is True
+                assert r_lock["skip_reason"] == "launchd_discovery_lock_active"
 
             # Enable Interview DND -> should_run=False
             set_interview_dnd_state(True, reason="Mock interview", dnd_file=dnd_f)
