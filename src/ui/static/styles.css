@@ -2141,4 +2141,291 @@ h1 {
     cursor: pointer;
 }
 
+/* Unified 5-System Health Pill & Modal */
+.health-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #e2e8f0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.health-pill:hover {
+    transform: translateY(-1px);
+    background: rgba(51, 65, 85, 0.85);
+}
+
+.health-dot {
+    font-size: 0.7rem;
+    line-height: 1;
+}
+
+.health-pill.health-healthy {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.48);
+    color: #a7f3d0;
+}
+
+.health-pill.health-healthy .health-dot {
+    color: #34d399;
+}
+
+.health-pill.health-warn {
+    background: rgba(245, 158, 11, 0.16);
+    border-color: rgba(251, 191, 36, 0.48);
+    color: #fde68a;
+}
+
+.health-pill.health-warn .health-dot {
+    color: #fbbf24;
+}
+
+.health-pill.health-alert {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+}
+
+.health-pill.health-alert .health-dot {
+    color: #f87171;
+}
+
+.health-pill.health-dnd {
+    background: rgba(139, 92, 246, 0.22);
+    border-color: rgba(167, 139, 250, 0.55);
+    color: #ddd6fe;
+}
+
+.health-pill.health-dnd .health-dot {
+    color: #c4b5fd;
+}
+
+.health-modal-box {
+    max-width: 760px;
+    width: 92vw;
+    height: auto;
+    max-height: 92vh;
+    padding: 0;
+    background: rgba(15, 23, 42, 0.97);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.health-modal-box .modal-title-box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+
+.health-modal-box .modal-header {
+    padding: 1rem 1.35rem 0.85rem;
+}
+
+.health-modal-box .modal-footer {
+    padding: 0.8rem 1.35rem;
+}
+
+.health-modal-body {
+    padding: 0.9rem 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    overflow-y: auto;
+}
+
+.btn-warning-sm {
+    padding: 0.45rem 0.9rem;
+    border-radius: 9px;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #fde68a;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.btn-warning-sm:hover {
+    background: rgba(245, 158, 11, 0.32);
+    border-color: rgba(252, 211, 77, 0.8);
+}
+
+.health-dnd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 10px;
+    background: rgba(30, 41, 59, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.health-dnd-bar.dnd-active {
+    background: rgba(139, 92, 246, 0.2);
+    border-color: rgba(167, 139, 250, 0.55);
+}
+
+.health-dnd-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.84rem;
+    color: #f8fafc;
+}
+
+.health-dnd-desc {
+    font-size: 0.76rem;
+    color: #94a3b8;
+}
+
+.health-section-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #94a3b8;
+    margin-top: 0.1rem;
+}
+
+.health-subsystem-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.health-subsystem-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 9px;
+    background: rgba(30, 41, 59, 0.68);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.health-subsystem-main {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.84rem;
+    color: #f8fafc;
+}
+
+.health-subsystem-detail {
+    font-size: 0.76rem;
+    color: #cbd5e1;
+    padding-left: 0.1rem;
+}
+
+.health-status-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.health-status-chip.chip-healthy {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+    border: 1px solid rgba(52, 211, 153, 0.4);
+}
+
+.health-status-chip.chip-warn {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border: 1px solid rgba(251, 191, 36, 0.4);
+}
+
+.health-status-chip.chip-alert {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fca5a5;
+    border: 1px solid rgba(248, 113, 113, 0.5);
+}
+
+.health-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.65rem;
+}
+
+.health-kpi-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.7rem 0.5rem;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 0.2rem;
+}
+
+.health-kpi-num {
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #f8fafc;
+}
+
+.health-kpi-lbl {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    text-align: center;
+}
+
+.health-parked-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.health-parked-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+}
+
+.health-parked-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 8px;
+    background: rgba(30, 41, 59, 0.75);
+}
+
+.health-parked-reason {
+    color: #fcd34d;
+    font-size: 0.76rem;
+}
+
+.health-parked-empty {
+    color: #6ee7b7;
+    font-size: 0.82rem;
+}
+
+
 

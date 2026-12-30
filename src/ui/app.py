@@ -6,12 +6,48 @@ import re
 from typing import Any
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 app = FastAPI(title="User Approval Gate")
+
+_ALLOWED_LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "testserver", "test"})
+
+
+def _extract_host_only(raw_host: str) -> str:
+    val = str(raw_host or "").strip().lower()
+    if val.startswith("["):
+        return val.split("]", 1)[0].lstrip("[")
+    return val.split(":", 1)[0]
+
+
+@app.middleware("http")
+async def localhost_security_middleware(request: Request, call_next):
+    """
+    Defends the local Command Center against DNS rebinding and cross-site browser CSRF
+    while preserving full compatibility with localhost/127.0.0.1 and FastAPI TestClient (`testserver`).
+    """
+    host_header = request.headers.get("host", "")
+    if host_header:
+        host_only = _extract_host_only(host_header)
+        if host_only not in _ALLOWED_LOCAL_HOSTS:
+            return JSONResponse(status_code=403, content={"detail": "Forbidden non-local Host header"})
+
+    if request.method.upper() in ("POST", "PUT", "DELETE", "PATCH"):
+        sec_fetch = request.headers.get("sec-fetch-site", "").strip().lower()
+        if sec_fetch == "cross-site":
+            return JSONResponse(status_code=403, content={"detail": "Forbidden cross-site mutation"})
+        origin = request.headers.get("origin", "").strip()
+        if origin and origin.lower() != "null":
+            from urllib.parse import urlparse
+
+            origin_host = (urlparse(origin).hostname or "").lower()
+            if origin_host not in _ALLOWED_LOCAL_HOSTS:
+                return JSONResponse(status_code=403, content={"detail": "Forbidden cross-origin mutation"})
+
+    return await call_next(request)
 
 
 @app.middleware("http")
@@ -1978,3 +2014,33 @@ async def get_referral_sla_status_endpoint(company: str = ""):
         company_filter=company,
     )
     return {"status": "success", **summary}
+
+
+class InterviewDndUpdateRequest(BaseModel):
+    enabled: bool
+    reason: str = "Interview / Prep focus mode"
+
+
+@app.get("/api/system/health")
+async def get_unified_system_health():
+    """Returns unified 5-system health, Chrome RAM/tab metrics, Interview DND state, and autopilot scorecard."""
+    from pathlib import Path
+
+    from src.notifier.system_health import collect_system_health
+    from src.storage.database import ApplicationDatabase
+
+    data = collect_system_health(
+        db=ApplicationDatabase(),
+        pending_dir=Path(PENDING_DIR),
+        approved_dir=Path(APPROVED_DIR),
+    )
+    return {"status": "success", **data}
+
+
+@app.post("/api/system/interview-dnd")
+async def toggle_interview_dnd(payload: InterviewDndUpdateRequest):
+    """Toggles persistent Interview Do-Not-Disturb mode (`data/logs/.interview_dnd`)."""
+    from src.notifier.system_health import set_interview_dnd_state
+
+    state = set_interview_dnd_state(enabled=bool(payload.enabled), reason=payload.reason)
+    return {"status": "success", "interview_dnd": state}

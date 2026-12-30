@@ -495,10 +495,14 @@ class BulkApplyFastTrackEngine:
         cdp_url: str = "http://127.0.0.1:9222",
         dashboard_url: str = "http://127.0.0.1:8000",
         approved_dir: str = "data/approved_queue",
+        db: Any | None = None,
     ) -> None:
+        from src.storage.database import ApplicationDatabase
+
         self.cdp_url = cdp_url
         self.dashboard_url = dashboard_url.rstrip("/")
         self.approved_dir = approved_dir
+        self.db = db if db is not None else ApplicationDatabase()
         self.logger = AutofillLogger.get_logger()
         self.master_data = load_candidate_master_data()
         self.filler = UniversalBatchFormFiller(master_data=self.master_data)
@@ -2126,6 +2130,11 @@ class BulkApplyFastTrackEngine:
         concurrency: int = 5,
         max_open_tabs: int = 5,
         org_filter: str = "",
+        record_autopilot_run: bool = False,
+        trigger_source: str = "manual",
+        close_idle_chrome: bool = False,
+        max_jobs_cap: int | None = None,
+        triage_pruned_count: int = 0,
     ) -> dict[str, Any]:
         """
         Stages `batch_size` jobs in cohort/org order (strictly capped at `max_open_tabs=5` per wave)
@@ -2137,7 +2146,25 @@ class BulkApplyFastTrackEngine:
         """
         t0 = time.perf_counter()
         effective_batch = max(1, batch_size)
+        if max_jobs_cap is not None and max_jobs_cap > 0:
+            effective_batch = min(effective_batch, max_jobs_cap)
         effective_concurrency = min(max(1, concurrency), max(1, max_open_tabs), 5)
+
+        autopilot_run_id: str | None = None
+        if record_autopilot_run:
+            try:
+                from datetime import datetime as _dt
+
+                autopilot_run_id = f"autopilot_{_dt.utcnow().strftime('%Y%m%d_%H%M%S')}"
+                self.db.start_autopilot_run(
+                    run_id=autopilot_run_id,
+                    trigger_source=trigger_source,
+                    status="RUNNING",
+                    notes=f"batch={effective_batch} ignore_tiers={ignore_tiers}",
+                )
+            except Exception:
+                autopilot_run_id = None
+
         batch_jobs = self.list_queue_batch(
             batch_size=effective_batch,
             ignore_tiers=ignore_tiers,
@@ -2148,17 +2175,43 @@ class BulkApplyFastTrackEngine:
         sla_graduated = list(self.last_sla_graduated_jobs)
 
         if not batch_jobs:
+            if autopilot_run_id:
+                try:
+                    self.db.finish_autopilot_run(
+                        run_id=autopilot_run_id,
+                        status="COMPLETED",
+                        pruned_count=max(0, int(triage_pruned_count)),
+                        referral_held_count=len(referral_held),
+                        referral_held_items=referral_held,
+                        notes=(
+                            f"Pruned {int(triage_pruned_count)} staging role(s); no direct-apply jobs eligible "
+                            "(all held for referrals or queue empty)"
+                            if int(triage_pruned_count) > 0
+                            else "No direct-apply jobs eligible (all held for referrals or queue empty)"
+                        ),
+                    )
+                except Exception:
+                    pass
+            if close_idle_chrome:
+                try:
+                    from src.notifier.system_health import reap_idle_cdp_chrome_if_safe
+
+                    reap_idle_cdp_chrome_if_safe(parked_tabs_count=0)
+                except Exception:
+                    pass
             return {
                 "batch_size": 0,
                 "max_open_tabs": max_open_tabs,
                 "elapsed_sec": 0.0,
                 "applied_count": 0,
+                "pruned_count": max(0, int(triage_pruned_count)),
                 "unavailable_purged_count": 0,
                 "staged_open_tabs_count": 0,
                 "referral_held_count": len(referral_held),
                 "referral_held_jobs": referral_held,
                 "sla_graduated_count": len(sla_graduated),
                 "sla_graduated_jobs": sla_graduated,
+                "autopilot_run_id": autopilot_run_id,
                 "results": [],
             }
 
@@ -2247,17 +2300,79 @@ class BulkApplyFastTrackEngine:
             self._pw = None
 
         elapsed = round(time.perf_counter() - t0, 2)
+        applied_cnt = sum(1 for r in results if r.get("status") == "APPLIED")
+        pruned_cnt = sum(1 for r in results if r.get("status") == "JOB_UNAVAILABLE")
+        parked_rows = [r for r in results if r.get("tab_kept_open")]
+        captcha_parked = [
+            {
+                "job_id": r.get("job_id", ""),
+                "company": r.get("company", ""),
+                "title": r.get("title", ""),
+                "url": r.get("url", ""),
+                "reason": r.get("hitl_reason") or r.get("reason") or r.get("status") or "CAPTCHA_OR_HITL",
+            }
+            for r in parked_rows
+            if "captcha" in str(r.get("hitl_reason") or r.get("reason") or "").lower()
+            or r.get("status") in ("NEEDS_AUTH_OR_HITL", "NEEDS_AGENT")
+        ]
+        err_cnt = sum(1 for r in results if r.get("status") in ("NAVIGATION_ERROR", "ERROR", "FAILED"))
+
+        if autopilot_run_id:
+            try:
+                total_pruned = max(0, int(triage_pruned_count)) + pruned_cnt
+                final_status = (
+                    "COMPLETED" if err_cnt == 0 else ("PARTIAL" if (applied_cnt > 0 or total_pruned > 0) else "FAILED")
+                )
+                self.db.finish_autopilot_run(
+                    run_id=autopilot_run_id,
+                    status=final_status,
+                    applied_count=applied_cnt,
+                    pruned_count=total_pruned,
+                    referral_held_count=len(referral_held),
+                    captcha_parked_count=len(captcha_parked),
+                    error_count=err_cnt,
+                    parked_items=captcha_parked,
+                    referral_held_items=referral_held,
+                    notes=f"Completed in {elapsed}s ({applied_cnt} applied, {total_pruned} pruned, {len(captcha_parked)} parked)",
+                )
+                if captcha_parked or applied_cnt > 0:
+                    from src.notifier.system_health import send_macos_notification
+
+                    send_macos_notification(
+                        title="🎯 Job Autopilot Drain Complete",
+                        subtitle=f"Applied: {applied_cnt} · Referrals: {len(referral_held)} · Parked: {len(captcha_parked)}",
+                        message=(
+                            f"{len(captcha_parked)} CAPTCHA tab(s) parked in Chrome for quick click."
+                            if captcha_parked
+                            else f"{applied_cnt} application(s) verified & logged cleanly."
+                        ),
+                    )
+            except Exception:
+                pass
+
+        chrome_reap_res = None
+        if close_idle_chrome:
+            try:
+                from src.notifier.system_health import reap_idle_cdp_chrome_if_safe
+
+                chrome_reap_res = reap_idle_cdp_chrome_if_safe(parked_tabs_count=len(parked_rows))
+            except Exception:
+                chrome_reap_res = None
+
         summary = {
             "batch_size": len(batch_jobs),
             "max_open_tabs": wave_size,
             "elapsed_sec": elapsed,
-            "applied_count": sum(1 for r in results if r.get("status") == "APPLIED"),
-            "unavailable_purged_count": sum(1 for r in results if r.get("status") == "JOB_UNAVAILABLE"),
-            "staged_open_tabs_count": sum(1 for r in results if r.get("tab_kept_open")),
+            "applied_count": applied_cnt,
+            "unavailable_purged_count": pruned_cnt,
+            "staged_open_tabs_count": len(parked_rows),
+            "captcha_parked_count": len(captcha_parked),
             "referral_held_count": len(referral_held),
             "referral_held_jobs": referral_held,
             "sla_graduated_count": len(sla_graduated),
             "sla_graduated_jobs": sla_graduated,
+            "autopilot_run_id": autopilot_run_id,
+            "chrome_reap": chrome_reap_res,
             "results": results,
         }
         return summary

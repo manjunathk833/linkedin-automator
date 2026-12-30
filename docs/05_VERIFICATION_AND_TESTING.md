@@ -9,7 +9,7 @@ Per Workspace Rule #2 and Rule #8, every browser interaction, DOM selector, LLM 
 Execute the standardized test suite via `main.py`:
 
 ```bash
-# Run Tier 1 Core Regression Suite (86 self-contained tests in ~30s — Mandatory before every commit/PR):
+# Run Tier 1 Core Regression Suite (87 self-contained tests in ~30s — Mandatory before every commit/PR):
 ./venv/bin/python main.py test --tier core
 
 # Run Tier 2 Playwright Autofill Simulation Suite (18 vendor form simulation gates):
@@ -26,7 +26,7 @@ Execute the standardized test suite via `main.py`:
 
 ---
 
-## 2. Master Verification Gate Catalog (Gates 01 to 127)
+## 2. Master Verification Gate Catalog (Gates 01 to 128)
 
 ### Gates 01–62: Foundation, Ingestion, Grounding, Vendor Schemas & Queue Governance
 | Gate | Script Path | Subsystem Verified | Status |
@@ -38,7 +38,7 @@ Execute the standardized test suite via `main.py`:
 | **46–54** | `verify/46` to `54_test_pdf_inline_preview_headers.py` | Okta, Databricks, and Coinbase custom Greenhouse schemas, LinkedIn External ATS pivot, Gemini rate pacer & 60s cooldown circuit-breaker, cross-company boundary isolation, zero-contamination queue audit, and side-by-side PDF comparison | **PASSED** |
 | **55–62** | `verify/55` to `62_test_user_driven_applied_and_approved_purge.py` | Oracle Cloud HCM, Workday Standard & BEM DOM precision, `AutofillLogger` & Learning Vault (`autofill_learning_vault.json`), manual takeover cheat-sheet, SQLite indexing, and user-driven applied queue auto-purge | **PASSED** |
 
-### Gates 63–127: Career Transition Sprints, Social Posts, Self-Healing, CDP Reuse & Tier-1 Sniper Engine
+### Gates 63–128: Career Transition Sprints, Social Posts, Self-Healing, CDP Reuse, Tier-1 Sniper & Autopilot Monitoring
 | Gate | Script Path | Subsystem Verified | Status |
 | :---: | :--- | :--- | :---: |
 | **63** | `verify/63_test_unified_job_search.py` | Unified search coordinator pooling Direct ATS + LinkedIn channels with cross-source deduplication | **PASSED** |
@@ -82,3 +82,4 @@ Execute the standardized test suite via `main.py`:
 | **125** | `verify/125_test_zero_loss_tailoring_and_workday_stale_pdf_purge.py` | Zero-loss JD-weighted canonical bullet reordering (`6/6` verbatim ValueLabs proofs), `TailoredBulletsResponse` `5-6` flagship schema, `_guard_ai_truncation()` anti-compression floor, and Workday `Use My Last Application` stale/duplicate resume purge gate (`_ensure_workday_fresh_resume_attached`) | **PASSED** |
 | **126** | `verify/126_test_phenom_cisco_and_sap_successfactors_schemas.py` | Deterministic `ATSVendorPattern.PHENOM_CISCO` (`careers.cisco.com`) and `ATSVendorPattern.SAP_SUCCESSFACTORS` (`*.sapsf.com`/`portalcareer`) schema classification, exact-first word-boundary `match_sapsf_picklist_option()` anti-substring collision guard (`"No"` vs `"Biotechnology"`), and offline Playwright dual-mounted `#sfOverlayMgr` `aria-controls`-scoped dropdown isolation | **PASSED** |
 | **127** | `verify/127_test_friend_portal_sniper.py` | Isolated Multi-Friend `1,137`-Org CI Career Portal Sniper (`1 YAML per profile`, Dry-Run-First `dry_run_verified_at` provenance lock, zero-PII enforcement, `india_strict` location + foreign title-override guard, dry-run-calibrated Profile #1 section routing & exclusions, shareable `latest.md`/`daily/YYYY-MM-DD.md`/`latest_report.html`/`CSV` + pure-role `README.md`, and optional default-`None` `search_terms` collector compatibility) | **PASSED** |
+| **128** | `verify/128_test_autopilot_monitoring_and_security.py` | Localhost CSRF & DNS-rebinding middleware (`HTTP 403` on evil `Host`/`Origin`/`Sec-Fetch-Site`), SQLite `autopilot_runs` lifecycle & Dead-Man's-Switch verdicts (`RUNNING`/`COMPLETED`/`STALE_NO_RUN`/`STALLED_HEARTBEAT`/`LAST_RUN_FAILED`), untrusted JD prompt-injection sanitizer, dynamic 16 KB/4 KB macOS `vm_stat` parser & Interview DND/RAM pre-flight shield, `EmailReporter` 5-system health scorecard & `send_alert()` archive fallback, macOS Background QoS/Rule 8 carve-out, and `BulkApplyFastTrackEngine` backward compatibility | **PASSED** |

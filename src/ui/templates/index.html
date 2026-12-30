@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Applier | Command Center & Approval Gate</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/styles.css?v=2.3">
+    <link rel="stylesheet" href="/static/styles.css?v=2.5">
 </head>
 <body>
     <div class="app-container">
@@ -29,6 +29,10 @@
                 </nav>
             </div>
             <div class="header-right">
+                <button id="system-health-pill" class="health-pill health-loading" onclick="openSystemHealthModal()" title="Unified 5-System Health Monitor, Chrome RAM, Autopilot Scorecard & Interview DND">
+                    <span id="system-health-dot" class="health-dot">●</span>
+                    <span id="system-health-label">System 5/5</span>
+                </button>
                 <button id="sniper-status-pill" class="sniper-pill" onclick="openAvailabilityModal()" title="Tier-1 Sniper Mode & Dynamic Notice-Period / Serving-Notice Controls">
                     🎯 <span id="sniper-mode-label">TIER-1 BALANCED</span> · <span id="sniper-avail-label">60d Notice</span>
                 </button>
@@ -723,8 +727,74 @@
                 </div>
             </div>
         </div>
+
+        <!-- Unified 5-System Health, Autopilot Scorecard & Interview DND Modal -->
+        <div id="system-health-modal" class="modal-overlay hidden" onclick="handleSystemHealthOverlayClick(event)">
+            <div class="modal-content health-modal-box glass-panel" onclick="event.stopPropagation()">
+                <div class="modal-header">
+                    <div class="modal-title-box">
+                        <div class="modal-badge badge-dream-header" id="health-modal-badge">📡 UNIFIED 5-SYSTEM MONITOR</div>
+                        <h3>System Health &amp; Autopilot Control</h3>
+                        <div id="health-modal-subtitle" class="referral-subtitle">Live telemetry across GitHub CI, launchd, Antigravity Autopilot &amp; Chrome RAM</div>
+                    </div>
+                    <button id="health-modal-close" class="modal-close" onclick="closeSystemHealthModal()" title="Close">✕</button>
+                </div>
+                <div class="modal-body health-modal-body">
+                    <!-- 1-Click Interview DND Focus Shield -->
+                    <div id="health-dnd-bar" class="health-dnd-bar">
+                        <div class="health-dnd-info">
+                            <strong id="health-dnd-title">🎙️ Interview Focus Shield: OFF</strong>
+                            <div id="health-dnd-desc" class="health-dnd-desc">Autopilot runs 2x/day (08:45 &amp; 18:45 IST) and auto-skips if Zoom is active or RAM &lt; 1.5 GB.</div>
+                        </div>
+                        <button id="btn-toggle-interview-dnd" class="btn btn-warning-sm" onclick="toggleInterviewDndFromModal()">
+                            🎙️ Pause (Interview DND)
+                        </button>
+                    </div>
+
+                    <!-- 5-System Traffic Light Rows -->
+                    <div class="health-section-title">5-System Status</div>
+                    <div id="health-subsystems-list" class="health-subsystem-list">
+                        <div class="health-loading-text">Loading live telemetry...</div>
+                    </div>
+
+                    <!-- Autopilot Today vs Yesterday KPI Scorecard -->
+                    <div class="health-section-title">Autopilot Drain Scorecard (Today / Yesterday)</div>
+                    <div id="health-autopilot-kpis" class="health-kpi-grid">
+                        <div class="health-kpi-tile">
+                            <span class="health-kpi-num" id="health-kpi-applied">0 / 0</span>
+                            <span class="health-kpi-lbl">Applied (T / Y)</span>
+                        </div>
+                        <div class="health-kpi-tile">
+                            <span class="health-kpi-num" id="health-kpi-pruned">0 / 0</span>
+                            <span class="health-kpi-lbl">Pruned (T / Y)</span>
+                        </div>
+                        <div class="health-kpi-tile">
+                            <span class="health-kpi-num" id="health-kpi-refheld">0 / 0</span>
+                            <span class="health-kpi-lbl">Referral Held</span>
+                        </div>
+                        <div class="health-kpi-tile">
+                            <span class="health-kpi-num" id="health-kpi-captcha">0 / 0</span>
+                            <span class="health-kpi-lbl">CAPTCHA Parked</span>
+                        </div>
+                    </div>
+                    <div id="health-latest-run-banner" class="avail-summary-banner">No autopilot runs recorded yet.</div>
+
+                    <!-- Parked CAPTCHA / HITL Action Needed -->
+                    <div id="health-parked-box" class="health-parked-box">
+                        <div class="health-section-title" style="margin-top: 0;">Action Needed (Parked CAPTCHA / HITL)</div>
+                        <div id="health-parked-list" class="health-parked-list">All clear — zero parked CAPTCHA tabs.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary-sm" onclick="fetchSystemHealth(true)">🔄 Refresh Telemetry</button>
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary-sm" onclick="closeSystemHealthModal()">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
-    <script src="/static/app.js?v=2.8"></script>
+    <script src="/static/app.js?v=2.9"></script>
 </body>
 </html>

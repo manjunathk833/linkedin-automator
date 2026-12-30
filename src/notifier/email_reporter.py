@@ -88,6 +88,7 @@ class EmailReporter:
         linkedin_telemetry: dict[str, Any] | None = None,
         run_id: str | None = None,
         stage_summary: list[dict[str, str]] | None = None,
+        system_health: dict[str, Any] | None = None,
     ) -> str:
         """Generates modern, responsive Glassmorphic HTML email body."""
         date_str = run_date or datetime.date.today().strftime("%B %d, %Y")
@@ -122,6 +123,32 @@ class EmailReporter:
             )
         else:
             linkedin_banner = ""
+
+        # Optional Unified 5-System Health & Autopilot Scorecard
+        health_section = ""
+        if isinstance(system_health, dict) and system_health.get("subsystems"):
+            h_rows = []
+            for sub in system_health.get("subsystems", []):
+                st = str(sub.get("status") or "HEALTHY").upper()
+                dot = "🟢" if st == "HEALTHY" else ("🔴" if st == "ALERT" else "🟠")
+                h_rows.append(
+                    f"<tr><td style='padding:6px 8px;font-weight:600;color:#0f172a;'>{dot} {sub.get('name', '')}</td>"
+                    f"<td style='padding:6px 8px;font-size:12px;color:#475569;'>{sub.get('detail', '')}</td></tr>"
+                )
+            ap_data = system_health.get("autopilot") or {}
+            t_roll = ap_data.get("today") or {}
+            y_roll = ap_data.get("yesterday") or {}
+            health_section = (
+                "<div style='margin:0 0 18px 0;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;'>"
+                f"<div style='font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px;'>"
+                f"🩺 Unified System Health ({system_health.get('healthy_count', 0)}/{system_health.get('total_subsystems', 5)} Healthy)"
+                f" &nbsp;·&nbsp; Yesterday Applied: {y_roll.get('verified_db_applied', y_roll.get('applied', 0))}"
+                f" &nbsp;·&nbsp; Today Applied: {t_roll.get('verified_db_applied', t_roll.get('applied', 0))}"
+                f" &nbsp;·&nbsp; Parked CAPTCHAs: {t_roll.get('captcha_parked', 0)}</div>"
+                "<table style='width:100%;border-collapse:collapse;font-size:12px;'>"
+                + "".join(h_rows)
+                + "</table></div>"
+            )
 
         # Naukri status badge
         n_st = (naukri_status or {}).get("status", "NOT_CONFIGURED")
@@ -398,6 +425,7 @@ class EmailReporter:
 
   <div class="content">
     {linkedin_banner}
+    {health_section}
     <p style="margin-top: 0; font-size: 13px; color: #475569;">
       <strong>Regression Health:</strong> {regression_summary}. All newly scraped roles have been deduplicated, experience-filtered, and enriched with AI-grounded STAR achievements.
     </p>
@@ -445,6 +473,7 @@ class EmailReporter:
         linkedin_telemetry: dict[str, Any] | None = None,
         run_id: str | None = None,
         stage_summary: list[dict[str, str]] | None = None,
+        system_health: dict[str, Any] | None = None,
     ) -> bool:
         """
         Builds report, saves fallback HTML to disk, and attempts SSL dispatch via Gmail SMTP.
@@ -460,6 +489,7 @@ class EmailReporter:
             linkedin_telemetry=linkedin_telemetry,
             run_id=run_id,
             stage_summary=stage_summary,
+            system_health=system_health,
         )
 
         # 1. Always save fallback archive HTML to disk
@@ -499,4 +529,29 @@ class EmailReporter:
         except Exception as e:
             print(f"⚠️ SMTP dispatch failed (network error or invalid password): {e}")
             print(f"   Report remains safely accessible at: {archive_path}")
+            return False
+
+    def send_alert(self, subject: str, html_body: str, archive_slug: str = "system_alert") -> bool:
+        """Archives and sends a concise watchdog/autopilot alert email using existing Gmail SMTP."""
+        today_slug = datetime.date.today().strftime("%Y-%m-%d")
+        archive_path = self.log_dir / f"{archive_slug}_{today_slug}.html"
+        full_html = (
+            "<!doctype html><html><body style='font-family:Arial,Helvetica,sans-serif;color:#0f172a;padding:16px;'>"
+            f"{html_body}</body></html>"
+        )
+        archive_path.write_text(full_html, encoding="utf-8")
+        if not self.is_configured():
+            return False
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = self.sender
+            msg["To"] = self.recipient
+            msg.set_content(f"{subject}\nArchived at: {archive_path}")
+            msg.add_alternative(full_html, subtype="html")
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+                server.login(self.sender, self.password)
+                server.send_message(msg)
+            return True
+        except Exception:
             return False

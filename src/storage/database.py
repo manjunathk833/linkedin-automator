@@ -172,6 +172,31 @@ class ApplicationDatabase:
             except Exception:
                 pass
 
+            # Autopilot Runs & Dead-Man's-Switch Heartbeat Ledger
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS autopilot_runs (
+                    run_id TEXT PRIMARY KEY,
+                    trigger_source TEXT DEFAULT 'manual',
+                    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    last_heartbeat_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    completed_at TIMESTAMP,
+                    status TEXT DEFAULT 'RUNNING',
+                    applied_count INTEGER DEFAULT 0,
+                    pruned_count INTEGER DEFAULT 0,
+                    referral_held_count INTEGER DEFAULT 0,
+                    captcha_parked_count INTEGER DEFAULT 0,
+                    auth_parked_count INTEGER DEFAULT 0,
+                    error_count INTEGER DEFAULT 0,
+                    parked_items_json TEXT DEFAULT '[]',
+                    referral_held_json TEXT DEFAULT '[]',
+                    notes TEXT DEFAULT ''
+                );
+                CREATE INDEX IF NOT EXISTS idx_autopilot_runs_started ON autopilot_runs(started_at DESC);
+                CREATE INDEX IF NOT EXISTS idx_autopilot_runs_status ON autopilot_runs(status);
+                """
+            )
+
             self.repair_invalid_post_urls(conn=conn)
             self.repair_posts_metadata_and_links(conn=conn)
             self.repair_application_funnel_attribution(conn=conn)
@@ -2357,3 +2382,269 @@ class ApplicationDatabase:
             return _do_repair(conn)
         with self._get_connection() as active_conn:
             return _do_repair(active_conn)
+
+    # ------------------------------------------------------------------
+    # Autopilot Run Ledger & Dead-Man's-Switch Heartbeat Queries
+    # ------------------------------------------------------------------
+
+    def start_autopilot_run(
+        self,
+        run_id: str,
+        trigger_source: str = "antigravity_automation",
+        notes: str = "",
+        status: str = "RUNNING",
+    ) -> str:
+        """Records the start of an unattended or manual autopilot drain run."""
+        now_iso = datetime.datetime.utcnow().isoformat(timespec="seconds")
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO autopilot_runs (
+                    run_id, trigger_source, started_at, last_heartbeat_at, completed_at, status, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    run_id,
+                    trigger_source,
+                    now_iso,
+                    now_iso,
+                    now_iso if status in ("SKIPPED", "COMPLETED", "FAILED", "PARTIAL") else None,
+                    status,
+                    notes,
+                ),
+            )
+            conn.commit()
+        return run_id
+
+    def heartbeat_autopilot_run(
+        self,
+        run_id: str,
+        applied_count: int | None = None,
+        pruned_count: int | None = None,
+        captcha_parked_count: int | None = None,
+        notes: str | None = None,
+    ) -> None:
+        """Updates `last_heartbeat_at` (and optional running counters) to prove live forward progress."""
+        now_iso = datetime.datetime.utcnow().isoformat(timespec="seconds")
+        sets = ["last_heartbeat_at = ?"]
+        params: list[Any] = [now_iso]
+        if applied_count is not None:
+            sets.append("applied_count = ?")
+            params.append(int(applied_count))
+        if pruned_count is not None:
+            sets.append("pruned_count = ?")
+            params.append(int(pruned_count))
+        if captcha_parked_count is not None:
+            sets.append("captcha_parked_count = ?")
+            params.append(int(captcha_parked_count))
+        if notes is not None:
+            sets.append("notes = ?")
+            params.append(notes)
+        params.append(run_id)
+        with self._get_connection() as conn:
+            conn.execute(f"UPDATE autopilot_runs SET {', '.join(sets)} WHERE run_id = ?", tuple(params))
+            conn.commit()
+
+    def finish_autopilot_run(
+        self,
+        run_id: str,
+        status: str = "COMPLETED",
+        applied_count: int = 0,
+        pruned_count: int = 0,
+        referral_held_count: int = 0,
+        captcha_parked_count: int = 0,
+        auth_parked_count: int = 0,
+        error_count: int = 0,
+        parked_items: list[dict[str, Any]] | None = None,
+        referral_held_items: list[dict[str, Any]] | None = None,
+        notes: str = "",
+    ) -> None:
+        """Finalizes an autopilot run record with structured outcome counts and parked HITL items."""
+        now_iso = datetime.datetime.utcnow().isoformat(timespec="seconds")
+        with self._get_connection() as conn:
+            conn.execute(
+                """
+                UPDATE autopilot_runs SET
+                    last_heartbeat_at = ?,
+                    completed_at = ?,
+                    status = ?,
+                    applied_count = ?,
+                    pruned_count = ?,
+                    referral_held_count = ?,
+                    captcha_parked_count = ?,
+                    auth_parked_count = ?,
+                    error_count = ?,
+                    parked_items_json = ?,
+                    referral_held_json = ?,
+                    notes = ?
+                WHERE run_id = ?
+                """,
+                (
+                    now_iso,
+                    now_iso,
+                    status,
+                    int(applied_count),
+                    int(pruned_count),
+                    int(referral_held_count),
+                    int(captcha_parked_count),
+                    int(auth_parked_count),
+                    int(error_count),
+                    json.dumps(parked_items or []),
+                    json.dumps(referral_held_items or []),
+                    notes,
+                    run_id,
+                ),
+            )
+            conn.commit()
+
+    def get_autopilot_daily_summary(
+        self,
+        stale_after_hours: float = 26.0,
+        stall_minutes: float = 25.0,
+        queue_work_pending: bool = False,
+        now_utc: datetime.datetime | None = None,
+    ) -> dict[str, Any]:
+        """
+        Aggregates Today & Yesterday autopilot drain metrics, latest parked CAPTCHA/HITL items,
+        and Dead-Man's-Switch health verdict (`HEALTHY`, `NO_RUNS_YET`, `STALE_NO_RUN`,
+        `STALLED_HEARTBEAT`, `LAST_RUN_FAILED`).
+        """
+        now = now_utc or datetime.datetime.utcnow()
+        if now.tzinfo is not None:
+            now = now.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+        today_str = now.strftime("%Y-%m-%d")
+        yesterday_str = (now - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+
+        with self._get_connection() as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                """
+                SELECT * FROM autopilot_runs
+                WHERE run_id NOT LIKE 'test_%'
+                ORDER BY started_at DESC, rowid DESC
+                LIMIT 40
+                """
+            ).fetchall()
+
+            # Also count verified status='applied' today & yesterday directly from job_applications
+            verified_today = conn.execute(
+                "SELECT COUNT(*) FROM job_applications WHERE status = 'applied' AND date(applied_at) = ?",
+                (today_str,),
+            ).fetchone()[0]
+            verified_yesterday = conn.execute(
+                "SELECT COUNT(*) FROM job_applications WHERE status = 'applied' AND date(applied_at) = ?",
+                (yesterday_str,),
+            ).fetchone()[0]
+
+        def _parse_ts(val: str | None) -> datetime.datetime | None:
+            if not val:
+                return None
+            try:
+                dt = datetime.datetime.fromisoformat(str(val).replace("Z", "+00:00"))
+                if dt.tzinfo is not None:
+                    dt = dt.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+                return dt
+            except Exception:
+                return None
+
+        def _rollup(day_prefix: str) -> dict[str, int]:
+            day_rows = [r for r in rows if str(r["started_at"] or "").startswith(day_prefix)]
+            return {
+                "runs": len(day_rows),
+                "applied": sum(int(r["applied_count"] or 0) for r in day_rows),
+                "pruned": sum(int(r["pruned_count"] or 0) for r in day_rows),
+                "referral_held": sum(int(r["referral_held_count"] or 0) for r in day_rows),
+                "captcha_parked": sum(int(r["captcha_parked_count"] or 0) for r in day_rows),
+                "errors": sum(int(r["error_count"] or 0) for r in day_rows),
+            }
+
+        today_rollup = _rollup(today_str)
+        yesterday_rollup = _rollup(yesterday_str)
+        today_rollup["verified_db_applied"] = int(verified_today)
+        yesterday_rollup["verified_db_applied"] = int(verified_yesterday)
+
+        latest_dict: dict[str, Any] | None = None
+        parked_items: list[dict[str, Any]] = []
+        referral_items: list[dict[str, Any]] = []
+        verdict = "NO_RUNS_YET"
+        verdict_reason = "No autopilot runs recorded yet (enable daily-job-autopilot automation to start)."
+        age_hours: float | None = None
+
+        if rows:
+            latest = rows[0]
+            try:
+                parked_items = json.loads(latest["parked_items_json"] or "[]")
+            except Exception:
+                parked_items = []
+            try:
+                referral_items = json.loads(latest["referral_held_json"] or "[]")
+            except Exception:
+                referral_items = []
+
+            hb_dt = _parse_ts(latest["last_heartbeat_at"]) or _parse_ts(latest["started_at"])
+            comp_dt = _parse_ts(latest["completed_at"]) or hb_dt
+            if comp_dt is not None:
+                age_hours = round(max(0.0, (now - comp_dt).total_seconds() / 3600.0), 2)
+
+            latest_dict = {
+                "run_id": latest["run_id"],
+                "trigger_source": latest["trigger_source"],
+                "started_at": latest["started_at"],
+                "last_heartbeat_at": latest["last_heartbeat_at"],
+                "completed_at": latest["completed_at"],
+                "status": latest["status"],
+                "age_hours": age_hours,
+                "applied_count": int(latest["applied_count"] or 0),
+                "pruned_count": int(latest["pruned_count"] or 0),
+                "referral_held_count": int(latest["referral_held_count"] or 0),
+                "captcha_parked_count": int(latest["captcha_parked_count"] or 0),
+                "auth_parked_count": int(latest["auth_parked_count"] or 0),
+                "error_count": int(latest["error_count"] or 0),
+                "notes": latest["notes"] or "",
+            }
+
+            st = str(latest["status"] or "").upper()
+            if st == "RUNNING":
+                hb_age_min = ((now - hb_dt).total_seconds() / 60.0) if hb_dt else 999.0
+                if hb_age_min > stall_minutes:
+                    verdict = "STALLED_HEARTBEAT"
+                    verdict_reason = (
+                        f"Autopilot run {latest['run_id']} stuck in RUNNING with heartbeat {hb_age_min:.0f}m old."
+                    )
+                else:
+                    verdict = "RUNNING"
+                    verdict_reason = f"Autopilot run {latest['run_id']} active (heartbeat {hb_age_min:.1f}m ago)."
+            elif st == "FAILED":
+                verdict = "LAST_RUN_FAILED"
+                verdict_reason = f"Latest autopilot run {latest['run_id']} failed: {latest['notes'] or 'see logs'}"
+            elif age_hours is not None and age_hours > stale_after_hours and queue_work_pending:
+                verdict = "STALE_NO_RUN"
+                verdict_reason = f"No autopilot run in {age_hours:.1f}h (>{stale_after_hours:.0f}h threshold) while queues have work."
+            else:
+                verdict = "HEALTHY"
+                verdict_reason = f"Latest autopilot run ({st}) completed {age_hours or 0:.1f}h ago."
+        elif queue_work_pending:
+            verdict = "NO_RUNS_YET"
+            verdict_reason = "Queues have pending/approved work and no autopilot run has been recorded yet."
+
+        return {
+            "verdict": verdict,
+            "verdict_reason": verdict_reason,
+            "latest_run": latest_dict,
+            "today": today_rollup,
+            "yesterday": yesterday_rollup,
+            "parked_items": parked_items,
+            "referral_held_items": referral_items,
+            "recent_runs": [
+                {
+                    "run_id": r["run_id"],
+                    "started_at": r["started_at"],
+                    "status": r["status"],
+                    "applied_count": int(r["applied_count"] or 0),
+                    "pruned_count": int(r["pruned_count"] or 0),
+                    "captcha_parked_count": int(r["captcha_parked_count"] or 0),
+                    "notes": r["notes"] or "",
+                }
+                for r in rows[:6]
+            ],
+        }

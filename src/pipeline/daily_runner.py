@@ -415,6 +415,13 @@ class DailyPipelineRunner:
                 print("=" * 60)
                 duration_sec = time.time() - t0
                 try:
+                    sys_health = None
+                    try:
+                        from src.notifier.system_health import collect_system_health
+
+                        sys_health = collect_system_health()
+                    except Exception:
+                        sys_health = None
                     email_sent = self.reporter.send_report(
                         staged_jobs=staged_jobs,
                         regression_passed=reg_passed,
@@ -425,6 +432,7 @@ class DailyPipelineRunner:
                         linkedin_telemetry=linkedin_tel,
                         run_id=run_id,
                         stage_summary=stage_summary,
+                        system_health=sys_health,
                     )
                     self.logger.log_phase(
                         run_id=run_id,
