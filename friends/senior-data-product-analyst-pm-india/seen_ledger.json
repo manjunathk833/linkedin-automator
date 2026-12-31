@@ -1816,5 +1816,21 @@
     "source": "workday",
     "first_seen_at": "2026-12-31T09:55:17Z",
     "posted_at": "2026-12-14T09:55:16.109734"
+  },
+  "smartrecruiters_NielsenIQ_744000169518318": {
+    "company": "NielsenIQ",
+    "title": "Product Analyst",
+    "section_id": "analytics",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-31T21:07:27Z",
+    "posted_at": "2026-12-31T12:39:32.098000"
+  },
+  "smartrecruiters_NielsenIQ_744000169518139": {
+    "company": "NielsenIQ",
+    "title": "Senior Product Manager - Data Science & Measurement",
+    "section_id": "product_management",
+    "source": "smartrecruiters",
+    "first_seen_at": "2026-12-31T21:07:27Z",
+    "posted_at": "2026-12-31T12:37:42.931000"
   }
 }

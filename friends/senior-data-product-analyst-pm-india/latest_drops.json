@@ -2,26 +2,26 @@
   "profile_id": "senior-data-product-analyst-pm-india",
   "display_name": "Senior / Lead Data Analyst, Product Analyst & Product Management (India)",
   "role_summary": "6+ YOE Senior/Lead Data Analyst, Product Analyst, Senior Business Analyst & Product Manager roles across India",
-  "generated_at_utc": "2026-12-31T09:55:17Z",
-  "generated_at_ist": "2026-12-31 15:25 IST",
-  "report_date_ist": "2026-12-31",
+  "generated_at_utc": "2026-12-31T21:07:27Z",
+  "generated_at_ist": "2027-01-01 02:37 IST",
+  "report_date_ist": "2027-01-01",
   "max_age_hours": 24.0,
   "recent_window_days": 7.0,
   "location_mode": "india_strict",
   "company_scope": "exclude_denylist",
   "total_orgs_polled": 1137,
-  "total_open_matches": 205,
-  "fresh_drops_count": 0,
-  "daily_cumulative_count": 3,
+  "total_open_matches": 209,
+  "fresh_drops_count": 2,
+  "daily_cumulative_count": 2,
   "recent_window_count": 7,
   "reopened_fresh_count": 0,
-  "skipped_already_seen": 204,
-  "skipped_older_than_window": 1,
+  "skipped_already_seen": 207,
+  "skipped_older_than_window": 0,
   "provider_telemetry": {
     "greenhouse": {
       "orgs_polled": 354,
       "orgs_active": 320,
-      "raw_jobs": 24633,
+      "raw_jobs": 24616,
       "matches_found": 67,
       "matched_orgs": [
         "Razorpay (5)",
@@ -35,7 +35,7 @@
     "ashby": {
       "orgs_polled": 277,
       "orgs_active": 255,
-      "raw_jobs": 11356,
+      "raw_jobs": 11362,
       "matches_found": 18,
       "matched_orgs": [
         "Tekion (5)",
@@ -50,9 +50,9 @@
       "orgs_polled": 62,
       "orgs_active": 55,
       "raw_jobs": 1609,
-      "matches_found": 13,
+      "matches_found": 15,
       "matched_orgs": [
-        "NielsenIQ (1)",
+        "NielsenIQ (3)",
         "Freshworks (4)",
         "Ixigo (1)",
         "IntegriChain (1)",
@@ -63,7 +63,7 @@
     "lever": {
       "orgs_polled": 81,
       "orgs_active": 70,
-      "raw_jobs": 3671,
+      "raw_jobs": 3670,
       "matches_found": 49,
       "matched_orgs": [
         "Meesho (5)",
@@ -83,14 +83,10 @@
     },
     "workday": {
       "orgs_polled": 315,
-      "orgs_active": 13,
-      "raw_jobs": 199,
-      "matches_found": 4,
-      "matched_orgs": [
-        "Salesforce (1)",
-        "Arctic Wolf (2)",
-        "Newfold Digital (1)"
-      ]
+      "orgs_active": 3,
+      "raw_jobs": 41,
+      "matches_found": 0,
+      "matched_orgs": []
     },
     "talentbrew": {
       "orgs_polled": 2,
@@ -101,8 +97,8 @@
     },
     "rippling": {
       "orgs_polled": 21,
-      "orgs_active": 18,
-      "raw_jobs": 978,
+      "orgs_active": 17,
+      "raw_jobs": 975,
       "matches_found": 19,
       "matched_orgs": [
         "Rippling (15)",
@@ -127,10 +123,11 @@
     },
     "eightfold": {
       "orgs_polled": 5,
-      "orgs_active": 4,
-      "raw_jobs": 96,
-      "matches_found": 3,
+      "orgs_active": 5,
+      "raw_jobs": 110,
+      "matches_found": 9,
       "matched_orgs": [
+        "Microsoft IDC (6)",
         "NetApp India (1)",
         "Qualcomm India (Careers) (2)"
       ]
@@ -138,7 +135,7 @@
     "oracle_hcm": {
       "orgs_polled": 2,
       "orgs_active": 2,
-      "raw_jobs": 149,
+      "raw_jobs": 147,
       "matches_found": 0,
       "matched_orgs": []
     },
@@ -152,14 +149,14 @@
     "comeet": {
       "orgs_polled": 3,
       "orgs_active": 2,
-      "raw_jobs": 42,
+      "raw_jobs": 43,
       "matches_found": 0,
       "matched_orgs": []
     },
     "google": {
       "orgs_polled": 1,
       "orgs_active": 1,
-      "raw_jobs": 45,
+      "raw_jobs": 43,
       "matches_found": 5,
       "matched_orgs": [
         "Google India (5)"
@@ -168,7 +165,7 @@
     "amazon": {
       "orgs_polled": 1,
       "orgs_active": 1,
-      "raw_jobs": 51,
+      "raw_jobs": 52,
       "matches_found": 27,
       "matched_orgs": [
         "Amazon India (27)"
@@ -182,53 +179,70 @@
       "matched_orgs": []
     }
   },
-  "drops": [],
-  "daily_drops": [
+  "drops": [
     {
-      "job_id": "greenhouse_couchbaseinc_4733680006",
-      "section_id": "product_management",
-      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
-      "company": "Couchbase",
-      "title": " Sr Product Manager",
-      "seniority": "Senior / Lead",
-      "location": "Bangalore, India",
-      "source": "greenhouse",
-      "posted_at": "2026-12-30T16:07:48",
-      "age_hours": 4.83,
-      "discovered_at": "2026-12-30T20:57:38Z",
-      "url": "https://job-boards.greenhouse.io/couchbaseinc/jobs/4733680006",
+      "job_id": "smartrecruiters_NielsenIQ_744000169518318",
+      "section_id": "analytics",
+      "section_title": "\ud83d\udcca Data Analyst, Product Analyst & Senior Business Analytics",
+      "company": "NielsenIQ",
+      "title": "Product Analyst",
+      "seniority": "General / Mid",
+      "location": "Chennai, TN, India",
+      "source": "smartrecruiters",
+      "posted_at": "2026-12-31T12:39:32.098000",
+      "age_hours": 8.47,
+      "discovered_at": "2026-12-31T21:07:27Z",
+      "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169518318",
       "reopened_fresh": false,
       "freshness_badge": "\u26a1 <24h"
     },
     {
-      "job_id": "eightfold_microsoft_1970393557038797",
-      "section_id": "product_management",
-      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
-      "company": "Microsoft IDC",
-      "title": "Principal Product Manager - CoreAI",
-      "seniority": "Senior / Lead",
-      "location": "India, Telangana, Hyderabad, India, Karnataka, Bangalore",
-      "source": "eightfold",
-      "posted_at": "2026-12-30T11:59:10",
-      "age_hours": 8.97,
-      "discovered_at": "2026-12-30T20:57:38Z",
-      "url": "https://apply.careers.microsoft.com/careers/job/1970393557038797",
-      "reopened_fresh": true,
-      "freshness_badge": "\ud83d\udd04 REOPENED"
-    },
-    {
-      "job_id": "smartrecruiters_NielsenIQ_744000169384630",
+      "job_id": "smartrecruiters_NielsenIQ_744000169518139",
       "section_id": "product_management",
       "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
       "company": "NielsenIQ",
-      "title": "Product Manager",
-      "seniority": "General / Mid",
-      "location": "Pune, MH, India",
+      "title": "Senior Product Manager - Data Science & Measurement",
+      "seniority": "Senior / Lead",
+      "location": "Chennai, TN, India",
       "source": "smartrecruiters",
-      "posted_at": "2026-12-30T11:18:50.095000",
-      "age_hours": 9.65,
-      "discovered_at": "2026-12-30T20:57:38Z",
-      "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169384630",
+      "posted_at": "2026-12-31T12:37:42.931000",
+      "age_hours": 8.5,
+      "discovered_at": "2026-12-31T21:07:27Z",
+      "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169518139",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ],
+  "daily_drops": [
+    {
+      "job_id": "smartrecruiters_NielsenIQ_744000169518318",
+      "section_id": "analytics",
+      "section_title": "\ud83d\udcca Data Analyst, Product Analyst & Senior Business Analytics",
+      "company": "NielsenIQ",
+      "title": "Product Analyst",
+      "seniority": "General / Mid",
+      "location": "Chennai, TN, India",
+      "source": "smartrecruiters",
+      "posted_at": "2026-12-31T12:39:32.098000",
+      "age_hours": 8.47,
+      "discovered_at": "2026-12-31T21:07:27Z",
+      "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169518318",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    },
+    {
+      "job_id": "smartrecruiters_NielsenIQ_744000169518139",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "NielsenIQ",
+      "title": "Senior Product Manager - Data Science & Measurement",
+      "seniority": "Senior / Lead",
+      "location": "Chennai, TN, India",
+      "source": "smartrecruiters",
+      "posted_at": "2026-12-31T12:37:42.931000",
+      "age_hours": 8.5,
+      "discovered_at": "2026-12-31T21:07:27Z",
+      "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169518139",
       "reopened_fresh": false,
       "freshness_badge": "\u26a1 <24h"
     }
@@ -244,8 +258,8 @@
       "location": "Bangalore HQ",
       "source": "ashby",
       "posted_at": "2026-12-30T10:15:41.895000",
-      "age_hours": 23.66,
-      "discovered_at": "2026-12-31T09:55:17Z",
+      "age_hours": 34.86,
+      "discovered_at": "2026-12-31T21:07:27Z",
       "url": "https://jobs.ashbyhq.com/Tekion/1f8f2f6f-b4f1-429c-844d-b92460c63ae5",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -259,9 +273,24 @@
       "location": "Bangalore, India",
       "source": "greenhouse",
       "posted_at": "2026-12-30T16:07:48",
-      "age_hours": 17.79,
-      "discovered_at": "2026-12-31T09:55:17Z",
+      "age_hours": 28.99,
+      "discovered_at": "2026-12-31T21:07:27Z",
       "url": "https://job-boards.greenhouse.io/couchbaseinc/jobs/4733680006",
+      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
+    },
+    {
+      "job_id": "eightfold_microsoft_1970393557038797",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "Microsoft IDC",
+      "title": "Principal Product Manager - CoreAI",
+      "seniority": "Senior / Lead",
+      "location": "India, Telangana, Hyderabad, India, Karnataka, Bangalore",
+      "source": "eightfold",
+      "posted_at": "2026-12-30T11:59:10",
+      "age_hours": 33.14,
+      "discovered_at": "2026-12-31T21:07:27Z",
+      "url": "https://apply.careers.microsoft.com/careers/job/1970393557038797",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
     {
@@ -274,8 +303,8 @@
       "location": "Pune, MH, India",
       "source": "smartrecruiters",
       "posted_at": "2026-12-30T11:18:50.095000",
-      "age_hours": 22.61,
-      "discovered_at": "2026-12-31T09:55:17Z",
+      "age_hours": 33.81,
+      "discovered_at": "2026-12-31T21:07:27Z",
       "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169384630",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -289,8 +318,8 @@
       "location": "Bengaluru, Karnataka, IND, India",
       "source": "amazon",
       "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 33.92,
-      "discovered_at": "2026-12-31T09:55:17Z",
+      "age_hours": 45.12,
+      "discovered_at": "2026-12-31T21:07:27Z",
       "url": "https://www.amazon.jobs/en/jobs/10639043/senior-product-manager-amazon-now",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -304,24 +333,9 @@
       "location": "Bengaluru",
       "source": "greenhouse",
       "posted_at": "2026-12-29T09:31:18",
-      "age_hours": 48.4,
-      "discovered_at": "2026-12-31T09:55:17Z",
+      "age_hours": 59.6,
+      "discovered_at": "2026-12-31T21:07:27Z",
       "url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4767351005",
-      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
-    },
-    {
-      "job_id": "workday_salesforce_jr368736",
-      "section_id": "product_management",
-      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
-      "company": "Salesforce",
-      "title": "Security Solution Product Manager, Office of the CISO",
-      "seniority": "General / Mid",
-      "location": "India - Hyderabad",
-      "source": "workday",
-      "posted_at": "2026-12-28T00:00:00",
-      "age_hours": 81.92,
-      "discovered_at": "2026-12-31T09:55:17Z",
-      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Hyderabad/Security-Solution-Product-Manager--Office-of-the-CISO_JR368736",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
     {
@@ -334,8 +348,8 @@
       "location": "Bengaluru, Karnataka, IND, India",
       "source": "amazon",
       "posted_at": "2026-12-26T00:00:00",
-      "age_hours": 129.92,
-      "discovered_at": "2026-12-31T09:55:17Z",
+      "age_hours": 141.12,
+      "discovered_at": "2026-12-31T21:07:27Z",
       "url": "https://www.amazon.jobs/en/jobs/10637633/senior-product-manager-technical",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     }
