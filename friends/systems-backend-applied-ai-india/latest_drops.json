@@ -2,27 +2,27 @@
   "profile_id": "systems-backend-applied-ai-india",
   "display_name": "Systems, Backend & Applied AI Engineer (India)",
   "role_summary": "Mid-to-Staff/Principal Systems, Distributed Systems, Backend & Applied AI / GenAI / LLM Engineering IC roles across India",
-  "generated_at_utc": "2026-12-30T20:57:31Z",
-  "generated_at_ist": "2026-12-31 02:27 IST",
+  "generated_at_utc": "2026-12-31T09:55:10Z",
+  "generated_at_ist": "2026-12-31 15:25 IST",
   "report_date_ist": "2026-12-31",
   "max_age_hours": 24.0,
   "recent_window_days": 7.0,
   "location_mode": "india_strict",
   "company_scope": "exclude_denylist",
   "total_orgs_polled": 1137,
-  "total_open_matches": 224,
-  "fresh_drops_count": 3,
+  "total_open_matches": 226,
+  "fresh_drops_count": 0,
   "daily_cumulative_count": 3,
-  "recent_window_count": 8,
+  "recent_window_count": 7,
   "reopened_fresh_count": 0,
-  "skipped_already_seen": 213,
-  "skipped_older_than_window": 8,
+  "skipped_already_seen": 219,
+  "skipped_older_than_window": 7,
   "provider_telemetry": {
     "greenhouse": {
       "orgs_polled": 354,
       "orgs_active": 320,
-      "raw_jobs": 24664,
-      "matches_found": 88,
+      "raw_jobs": 24633,
+      "matches_found": 87,
       "matched_orgs": [
         "Databricks (6)",
         "Okta (2)",
@@ -35,7 +35,7 @@
     "ashby": {
       "orgs_polled": 277,
       "orgs_active": 255,
-      "raw_jobs": 11435,
+      "raw_jobs": 11356,
       "matches_found": 31,
       "matched_orgs": [
         "Snowflake (2)",
@@ -49,7 +49,7 @@
     "smartrecruiters": {
       "orgs_polled": 62,
       "orgs_active": 55,
-      "raw_jobs": 1610,
+      "raw_jobs": 1609,
       "matches_found": 8,
       "matched_orgs": [
         "Ixigo (1)",
@@ -62,8 +62,8 @@
     },
     "lever": {
       "orgs_polled": 81,
-      "orgs_active": 69,
-      "raw_jobs": 2803,
+      "orgs_active": 70,
+      "raw_jobs": 3671,
       "matches_found": 18,
       "matched_orgs": [
         "Paytm (2)",
@@ -83,16 +83,15 @@
     },
     "workday": {
       "orgs_polled": 315,
-      "orgs_active": 20,
-      "raw_jobs": 272,
-      "matches_found": 13,
+      "orgs_active": 8,
+      "raw_jobs": 142,
+      "matches_found": 7,
       "matched_orgs": [
-        "Target India (1)",
-        "Adobe (2)",
         "Salesforce (2)",
-        "Northern Trust (1)",
-        "Wells Fargo India Solutions (2)",
-        "Nasdaq Technology (1)"
+        "Mastercard Technology (1)",
+        "PayPal India Engineering (1)",
+        "Nasdaq Technology (1)",
+        "NXP Semiconductors India (2)"
       ]
     },
     "talentbrew": {
@@ -105,7 +104,7 @@
     "rippling": {
       "orgs_polled": 21,
       "orgs_active": 18,
-      "raw_jobs": 979,
+      "raw_jobs": 978,
       "matches_found": 37,
       "matched_orgs": [
         "Rippling (29)",
@@ -130,21 +129,22 @@
     },
     "eightfold": {
       "orgs_polled": 5,
-      "orgs_active": 3,
-      "raw_jobs": 64,
-      "matches_found": 10,
+      "orgs_active": 5,
+      "raw_jobs": 117,
+      "matches_found": 22,
       "matched_orgs": [
-        "PayPal India (Careers) (5)",
+        "Microsoft IDC (7)",
+        "Qualcomm India (Careers) (6)",
+        "PayPal India (Careers) (4)",
         "Micron India (Careers) (5)"
       ]
     },
     "oracle_hcm": {
       "orgs_polled": 2,
       "orgs_active": 2,
-      "raw_jobs": 160,
-      "matches_found": 4,
+      "raw_jobs": 158,
+      "matches_found": 1,
       "matched_orgs": [
-        "JPMorgan Chase (3)",
         "Texas Instruments India (1)"
       ]
     },
@@ -174,7 +174,7 @@
     "amazon": {
       "orgs_polled": 1,
       "orgs_active": 1,
-      "raw_jobs": 72,
+      "raw_jobs": 73,
       "matches_found": 6,
       "matched_orgs": [
         "Amazon India (6)"
@@ -190,56 +190,7 @@
       ]
     }
   },
-  "drops": [
-    {
-      "job_id": "workday_wf_r-588758",
-      "section_id": "applied_ai",
-      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
-      "company": "Wells Fargo India Solutions",
-      "title": "Lead Specialty Software Engineer - SRE, DevOps, Agentic AI, Python",
-      "seniority": "Senior / Lead",
-      "location": "Bengaluru, India",
-      "source": "workday",
-      "posted_at": "2026-12-30T20:57:15.797458",
-      "age_hours": 0.0,
-      "discovered_at": "2026-12-30T20:57:31Z",
-      "url": "https://wf.myworkdayjobs.com/en-US/WellsFargoJobs/job/Bengaluru-India/Lead-Specialty-Software-Engineer---SRE--DevOps--Agentic-AI--Python_R-588758",
-      "reopened_fresh": false,
-      "freshness_badge": "\u26a1 <24h"
-    },
-    {
-      "job_id": "workday_salesforce_jr368314",
-      "section_id": "applied_ai",
-      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
-      "company": "Salesforce",
-      "title": "LMTS - Lead AI/ML Engineer (LLM Post-Training)",
-      "seniority": "Senior / Lead",
-      "location": "India - Bangalore",
-      "source": "workday",
-      "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 20.96,
-      "discovered_at": "2026-12-30T20:57:31Z",
-      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Bangalore/LMTS---Lead-AI-ML-Engineer--LLM-Post-Training-_JR368314",
-      "reopened_fresh": false,
-      "freshness_badge": "\u26a1 <24h"
-    },
-    {
-      "job_id": "workday_wf_r-592200",
-      "section_id": "applied_ai",
-      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
-      "company": "Wells Fargo India Solutions",
-      "title": "Lead Software Engineer (DevOps, GenAI, Python Automation)",
-      "seniority": "Senior / Lead",
-      "location": "Bengaluru, India",
-      "source": "workday",
-      "posted_at": "2026-12-29T20:57:17.297757",
-      "age_hours": 24.0,
-      "discovered_at": "2026-12-30T20:57:31Z",
-      "url": "https://wf.myworkdayjobs.com/en-US/WellsFargoJobs/job/Bengaluru-India/Lead-Software-Engineer--DevOps--GenAI--Python-Automation-_R-592200",
-      "reopened_fresh": false,
-      "freshness_badge": "\u26a1 <24h"
-    }
-  ],
+  "drops": [],
   "daily_drops": [
     {
       "job_id": "workday_wf_r-588758",
@@ -292,6 +243,21 @@
   ],
   "recent_open_roles": [
     {
+      "job_id": "workday_salesforce_jr368314",
+      "section_id": "applied_ai",
+      "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
+      "company": "Salesforce",
+      "title": "LMTS - Lead AI/ML Engineer (LLM Post-Training)",
+      "seniority": "Senior / Lead",
+      "location": "India - Bangalore",
+      "source": "workday",
+      "posted_at": "2026-12-30T00:00:00",
+      "age_hours": 33.92,
+      "discovered_at": "2026-12-31T09:55:10Z",
+      "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Bangalore/LMTS---Lead-AI-ML-Engineer--LLM-Post-Training-_JR368314",
+      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
+    },
+    {
       "job_id": "eightfold_paypal-eightfold_274923981772",
       "section_id": "applied_ai",
       "section_title": "\ud83e\udd16 Applied AI, GenAI, LLM & Agentic Engineering",
@@ -301,8 +267,8 @@
       "location": "Chennai, Tamil Nadu, India, Bangalore, Karnataka, India",
       "source": "eightfold",
       "posted_at": "2026-12-28T00:00:00",
-      "age_hours": 68.96,
-      "discovered_at": "2026-12-30T20:57:31Z",
+      "age_hours": 81.92,
+      "discovered_at": "2026-12-31T09:55:10Z",
       "url": "https://paypal.eightfold.ai/careers/job/274923981772",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -316,8 +282,8 @@
       "location": "India - Bangalore",
       "source": "workday",
       "posted_at": "2026-12-29T00:00:00",
-      "age_hours": 44.96,
-      "discovered_at": "2026-12-30T20:57:31Z",
+      "age_hours": 57.92,
+      "discovered_at": "2026-12-31T09:55:10Z",
       "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Bangalore/Software-Engineering-LMTS_JR338174",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -331,24 +297,9 @@
       "location": "Chennai Regional Office",
       "source": "ashby",
       "posted_at": "2026-12-30T09:36:52.513000",
-      "age_hours": 11.34,
-      "discovered_at": "2026-12-30T20:57:31Z",
+      "age_hours": 24.31,
+      "discovered_at": "2026-12-31T09:55:10Z",
       "url": "https://jobs.ashbyhq.com/Tekion/fc8b32fd-7fa6-4a41-a7b8-85bcae2624bd",
-      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
-    },
-    {
-      "job_id": "oracle_hcm_jpmorganchase_210819748",
-      "section_id": "backend",
-      "section_title": "\ud83d\udd27 Backend & Server-Side Software Engineering",
-      "company": "JPMorgan Chase",
-      "title": "Software Engineer III \u2013 Java Backend, Microservices & Payments",
-      "seniority": "Senior / Lead",
-      "location": "Bengaluru, Karnataka, India",
-      "source": "oracle_hcm",
-      "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 20.96,
-      "discovered_at": "2026-12-30T20:57:31Z",
-      "url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210819748",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
     {
@@ -361,24 +312,24 @@
       "location": "Chennai, Tamil Nadu, India, Bangalore, Karnataka, India",
       "source": "eightfold",
       "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 20.96,
-      "discovered_at": "2026-12-30T20:57:31Z",
+      "age_hours": 33.92,
+      "discovered_at": "2026-12-31T09:55:10Z",
       "url": "https://paypal.eightfold.ai/careers/job/274922260677",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
     {
-      "job_id": "eightfold_paypal-eightfold_274922911250",
+      "job_id": "eightfold_microsoft_1970393557075823",
       "section_id": "backend",
       "section_title": "\ud83d\udd27 Backend & Server-Side Software Engineering",
-      "company": "PayPal India (Careers)",
-      "title": "Sr Software Engineer, Back End",
+      "company": "Microsoft IDC",
+      "title": "Senior Software Engineer - Backend",
       "seniority": "Senior / Lead",
-      "location": "Bangalore, Karnataka, India",
+      "location": "India, Telangana, Hyderabad",
       "source": "eightfold",
-      "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 20.96,
-      "discovered_at": "2026-12-30T20:57:31Z",
-      "url": "https://paypal.eightfold.ai/careers/job/274922911250",
+      "posted_at": "2026-12-28T08:13:38",
+      "age_hours": 73.69,
+      "discovered_at": "2026-12-31T09:55:10Z",
+      "url": "https://apply.careers.microsoft.com/careers/job/1970393557075823",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
     {
@@ -391,24 +342,9 @@
       "location": "India",
       "source": "lever",
       "posted_at": "2026-12-28T07:09:20.794000",
-      "age_hours": 61.8,
-      "discovered_at": "2026-12-30T20:57:31Z",
+      "age_hours": 74.76,
+      "discovered_at": "2026-12-31T09:55:10Z",
       "url": "https://jobs.lever.co/gohighlevel/423a5f0e-04ae-413f-b9bd-ccd78636723a",
-      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
-    },
-    {
-      "job_id": "lever_netomi_3d500423-7cac-4ef0-9834-5f895f03a00e",
-      "section_id": "backend",
-      "section_title": "\ud83d\udd27 Backend & Server-Side Software Engineering",
-      "company": "Netomi",
-      "title": "SDE II - Backend",
-      "seniority": "Senior / Lead",
-      "location": "Remote - India",
-      "source": "lever",
-      "posted_at": "2026-12-24T05:54:12.066000",
-      "age_hours": 159.06,
-      "discovered_at": "2026-12-30T20:57:31Z",
-      "url": "https://jobs.lever.co/netomi/3d500423-7cac-4ef0-9834-5f895f03a00e",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     }
   ]

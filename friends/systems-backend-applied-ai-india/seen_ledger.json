@@ -1982,5 +1982,61 @@
     "source": "workday",
     "first_seen_at": "2026-12-30T20:57:31Z",
     "posted_at": "2026-11-30T20:57:30.694807"
+  },
+  "workday_mastercard_r-282020": {
+    "company": "Mastercard Technology",
+    "title": "Principal Applied AI App Engineer",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-12-01T09:54:56.202538"
+  },
+  "eightfold_qualcomm-eightfold_446720272196": {
+    "company": "Qualcomm India (Careers)",
+    "title": "\"Java Backend\" and \"Cloud Platform\" Lead",
+    "section_id": "backend",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-08-25T00:00:00"
+  },
+  "eightfold_qualcomm-eightfold_446721996927": {
+    "company": "Qualcomm India (Careers)",
+    "title": "Voice AI Systems  Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-11-06T00:00:00"
+  },
+  "eightfold_qualcomm-eightfold_446721335227": {
+    "company": "Qualcomm India (Careers)",
+    "title": "Staff Linux Kernel Systems Engineer",
+    "section_id": "systems",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-10-05T00:00:00"
+  },
+  "eightfold_qualcomm-eightfold_446721896079": {
+    "company": "Qualcomm India (Careers)",
+    "title": "Senior AI Platform / Agentic Systems Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-11-02T00:00:00"
+  },
+  "eightfold_qualcomm-eightfold_446721694659": {
+    "company": "Qualcomm India (Careers)",
+    "title": "AI Systems Software Engineer \u2013 Senior Engineer/Lead Senior Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-10-27T00:00:00"
+  },
+  "eightfold_qualcomm-eightfold_446719366353": {
+    "company": "Qualcomm India (Careers)",
+    "title": "AI Engineer",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2026-12-31T09:55:10Z",
+    "posted_at": "2026-09-01T00:00:00"
   }
 }

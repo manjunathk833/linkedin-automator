@@ -1808,5 +1808,13 @@
     "source": "greenhouse",
     "first_seen_at": "2026-12-30T20:57:38Z",
     "posted_at": "2026-12-30T16:07:48"
+  },
+  "workday_web_r15627": {
+    "company": "Newfold Digital",
+    "title": "Product Manager",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2026-12-31T09:55:17Z",
+    "posted_at": "2026-12-14T09:55:16.109734"
   }
 }
