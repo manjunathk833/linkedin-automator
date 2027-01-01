@@ -2,6 +2,23 @@
   "profile_id": "systems-backend-applied-ai-india",
   "display_name": "Systems, Backend & Applied AI Engineer (India)",
   "report_date_ist": "2027-01-01",
-  "updated_at_ist": "2027-01-01 02:37 IST",
-  "drops": []
+  "updated_at_ist": "2027-01-01 15:51 IST",
+  "drops": [
+    {
+      "job_id": "oracle_hcm_jpmorganchase_210819768",
+      "section_id": "backend",
+      "section_title": "\ud83d\udd27 Backend & Server-Side Software Engineering",
+      "company": "JPMorgan Chase",
+      "title": "Lead Software Engineer\u2013Java Backend / Full Stack Engineering",
+      "seniority": "Senior / Lead",
+      "location": "Bengaluru, Karnataka, India",
+      "source": "oracle_hcm",
+      "posted_at": "2027-01-01T00:00:00",
+      "age_hours": 10.35,
+      "discovered_at": "2027-01-01T10:21:03Z",
+      "url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210819768",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ]
 }

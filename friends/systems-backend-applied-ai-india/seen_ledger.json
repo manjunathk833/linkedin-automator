@@ -2038,5 +2038,13 @@
     "source": "eightfold",
     "first_seen_at": "2026-12-31T09:55:10Z",
     "posted_at": "2026-09-01T00:00:00"
+  },
+  "oracle_hcm_jpmorganchase_210819768": {
+    "company": "JPMorgan Chase",
+    "title": "Lead Software Engineer\u2013Java Backend / Full Stack Engineering",
+    "section_id": "backend",
+    "source": "oracle_hcm",
+    "first_seen_at": "2027-01-01T10:21:03Z",
+    "posted_at": "2027-01-01T00:00:00"
   }
 }
