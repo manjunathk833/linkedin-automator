@@ -741,12 +741,23 @@ def run_autopilot_watchdog(
         except Exception:
             notified_email = False
 
+    fallback_reports_sent = 0
+    if notify:
+        try:
+            from src.observability import dispatch_unreported_run_fallbacks
+
+            fb_res = dispatch_unreported_run_fallbacks(min_age_minutes=5.0)
+            fallback_reports_sent = sum(1 for item in fb_res if item.get("sent"))
+        except Exception:
+            fallback_reports_sent = 0
+
     return {
         "verdict": verdict,
         "verdict_reason": summary["verdict_reason"],
         "alert_triggered": alert_triggered,
         "notified_macos": notified_macos,
         "notified_email": notified_email,
+        "fallback_reports_sent": fallback_reports_sent,
         "pending_count": pending_cnt,
         "approved_count": approved_cnt,
     }

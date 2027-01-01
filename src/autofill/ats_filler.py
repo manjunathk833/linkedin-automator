@@ -22,6 +22,7 @@ from dotenv import load_dotenv
 from src.autofill.autofill_logger import AutofillLogger
 from src.autofill.email_auth_resolver import EmailAuthResolver
 from src.autofill.form_mapper import FormFieldMapper
+from src.observability import emit_step_checkpoint
 
 load_dotenv()
 from src.autofill.self_healer import AutofillSelfHealer
@@ -1146,6 +1147,7 @@ class ATSAssistedFiller:
                     "button:has-text('Next'):visible, button.next-button:visible, button[type='submit']:visible"
                 ).first
                 if await next_btn.count() > 0 and await next_btn.is_visible():
+                    await emit_step_checkpoint(target, "oracle_hcm_email_gate", vendor="ORACLE_CLOUD_HCM")
                     print("➡️ Submitting email gate with 'Next' button...")
                     pin_since_ts = time.time()
                     try:
@@ -5381,6 +5383,7 @@ class ATSAssistedFiller:
                     "button[data-automation-id='pageFooterNextButton'], button[data-automation-id='bottom-navigation-next-button'], button:has-text('Save and Continue')"
                 ).first
                 if await next_btn.count() > 0 and await next_btn.is_visible():
+                    await emit_step_checkpoint(target, "workday_my_information", vendor="WORKDAY_STANDARD")
                     print("➡️ Advancing from 'My Information' to 'My Experience'...")
                     try:
                         await target.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
@@ -5434,6 +5437,7 @@ class ATSAssistedFiller:
                         except Exception:
                             break
                         await asyncio.sleep(0.5)
+                    await emit_step_checkpoint(target, "workday_my_experience", vendor="WORKDAY_STANDARD")
                     print("➡️ Advancing from 'My Experience' to 'Application Questions'...")
                     try:
                         await next_btn.click(timeout=3000)
@@ -5456,6 +5460,7 @@ class ATSAssistedFiller:
                     "button[data-automation-id='pageFooterNextButton'], button[data-automation-id='bottom-navigation-next-button'], button:has-text('Save and Continue'), button:has-text('Next')"
                 ).first
                 if await next_btn.count() > 0 and await next_btn.is_visible():
+                    await emit_step_checkpoint(target, "workday_application_questions", vendor="WORKDAY_STANDARD")
                     print("➡️ Advancing from 'Application Questions' to next stage...")
                     try:
                         await next_btn.click(timeout=3000)
@@ -5542,6 +5547,7 @@ class ATSAssistedFiller:
                     "button[data-automation-id='pageFooterNextButton'], button[data-automation-id='bottom-navigation-next-button'], button:has-text('Save and Continue'), button:has-text('Next')"
                 ).first
                 if await next_btn.count() > 0 and await next_btn.is_visible():
+                    await emit_step_checkpoint(target, "workday_voluntary_disclosures", vendor="WORKDAY_STANDARD")
                     print("➡️ Advancing from 'Voluntary Disclosures' to Review...")
                     try:
                         await next_btn.click(timeout=3000)
@@ -5580,6 +5586,9 @@ class ATSAssistedFiller:
                         "button[data-automation-id='pageFooterNextButton']:has-text('Submit'), button[data-automation-id='bottom-navigation-submit-button'], button:has-text('Submit Application'), button:has-text('Submit')"
                     ).first
                     if await sub_btn.count() > 0 and await sub_btn.is_visible():
+                        await emit_step_checkpoint(
+                            target, "workday_review_pre_submit", vendor="WORKDAY_STANDARD", is_pre_submit=True
+                        )
                         print(f"🚀 Auto-submitting Workday application for {company} ({job_id})...")
                         try:
                             await sub_btn.click(timeout=5000)
