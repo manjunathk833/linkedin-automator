@@ -188,6 +188,10 @@ class WorkdayCollector:
 
                 detail_sem = asyncio.Semaphore(6)
 
+                from urllib.parse import urlparse as _wd_urlparse
+
+                active_host = _wd_urlparse(active_cxs_url).netloc or f"{slug}.myworkdayjobs.com"
+
                 async def _hydrate_item(item: dict[str, Any]) -> JobListing | None:
                     ext_path = item.get("externalPath", "")
                     title = item.get("title", "").strip()
@@ -197,7 +201,7 @@ class WorkdayCollector:
 
                     req_id = bullet_fields[0] if bullet_fields else re.sub(r"[^a-zA-Z0-9_-]", "", ext_path[-24:])
                     job_id = f"workday_{slug}_{req_id}".lower()
-                    job_url = f"https://{slug}.myworkdayjobs.com/en-US/{site}{ext_path}"
+                    job_url = f"https://{active_host}/en-US/{site}{ext_path}"
 
                     detail_url = f"{active_cxs_url}{ext_path}"
                     desc_raw = ""

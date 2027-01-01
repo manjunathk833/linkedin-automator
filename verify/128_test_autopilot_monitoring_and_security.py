@@ -420,7 +420,24 @@ def test_watchdog_silent_when_healthy_and_alerts_on_failure():
         assert wd_fail["verdict"] == "LAST_RUN_FAILED"
         assert wd_fail["alert_triggered"] is True
 
-    print("✅ PASS [7/7]: Dead-Man's-Switch watchdog silence on healthy & trigger on failure verified.")
+    # Verify parked Chrome tabs are preserved at routine multi-tab RSS (e.g. 1850 MB < 4096 MB)
+    from unittest.mock import patch
+
+    from src.notifier.system_health import reap_idle_cdp_chrome_if_safe
+
+    fake_metrics = {
+        "cdp_port_open": True,
+        "cdp_tab_count": 4,
+        "cdp_tab_urls": ["https://mufgub.wd3.myworkdayjobs.com/en-US/MUFG-Careers/apply"],
+        "dedicated_chrome_procs": 10,
+        "dedicated_chrome_rss_mb": 1850.0,
+        "dedicated_chrome_pids": [999991],
+    }
+    with patch("src.notifier.system_health.get_cdp_chrome_metrics", return_value=fake_metrics):
+        res_keep = reap_idle_cdp_chrome_if_safe(parked_tabs_count=4)
+        assert res_keep["reaped"] is False and "parked_tabs_preserved" in res_keep["reason"]
+
+    print("✅ PASS [7/7]: Dead-Man's-Switch watchdog & parked-tab Chrome RSS preservation verified.")
 
 
 if __name__ == "__main__":

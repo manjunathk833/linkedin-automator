@@ -382,17 +382,49 @@ def test_manifest_mailer_mime_cap_and_watchdog_fallback() -> None:
 
 
 def test_minimal_isolation_wiring() -> None:
+    from src.autofill.ats_filler import resolve_canonical_ats_url
+    from src.autofill.form_mapper import FormFieldMapper
+
     ats_src = (PROJECT_ROOT / "src" / "autofill" / "ats_filler.py").read_text(encoding="utf-8")
     bulk_src = (PROJECT_ROOT / "src" / "autofill" / "bulk_apply_engine.py").read_text(encoding="utf-8")
     health_src = (PROJECT_ROOT / "src" / "notifier" / "system_health.py").read_text(encoding="utf-8")
     main_src = (PROJECT_ROOT / "main.py").read_text(encoding="utf-8")
+    wd_src = (PROJECT_ROOT / "src" / "ingestion" / "workday.py").read_text(encoding="utf-8")
 
     assert "emit_step_checkpoint" in ats_src
+    assert "Workday Pass:" not in ats_src, "Fast-park cheat sheet must never display plaintext Workday password!"
     assert "observe_job_context" in bulk_src and "finalize_run_manifest" in bulk_src
     assert "dispatch_unreported_run_fallbacks" in health_src
     assert "autopilot-audit-dump" in main_src and "autopilot-report" in main_src
+    assert "https://{active_host}/en-US/" in wd_src, "Workday fallback job_url must preserve datacenter subdomain!"
+
+    # Verify /ja-JP/ -> /en-US/ Workday URL normalization
+    jp_url = "https://mufgub.wd3.myworkdayjobs.com/ja-JP/MUFG-Careers/job/Bengaluru/Senior-Test-Engineer_10081744-WD"
+    en_url = resolve_canonical_ats_url(jp_url, company="MUFG")
+    assert "/en-US/" in en_url and "/ja-JP/" not in en_url, f"Expected /en-US/ normalization, got {en_url}"
+
+    # Verify unit-aware monthly salary (/12) and weeks/months notice conversion in FormFieldMapper
+    mapper = FormFieldMapper()
+    mapper.master_data = {
+        "personal": {},
+        "profiles": {},
+        "skills_years_of_experience": {"total_years": 7},
+        "legal_and_compliance": {
+            "current_ctc": "17,00,000 INR",
+            "current_ctc_numeric": 1700000,
+            "expected_ctc": "27,00,000 INR",
+            "expected_ctc_numeric": 2700000,
+            "notice_period_days": 60,
+            "notice_period_text": "60 Days",
+        },
+    }
+    assert mapper.resolve_field_value("Current monthly salary (optional)") == "141667"
+    assert mapper.resolve_field_value("Expected monthly salary *") == "225000"
+    assert mapper.resolve_field_value("Notice period - Please provide in number of weeks *") == "9"
+    assert mapper.resolve_field_value("Notice period in months") == "2"
+
     print(
-        "✅ PASS [5/5]: Surgical isolated wiring across ats_filler, bulk_apply_engine, system_health & main.py verified."
+        "✅ PASS [5/5]: Surgical wiring, /en-US/ Workday rewrite, unit-aware salary/notice, password masking & .wd1. URL verified."
     )
 
 

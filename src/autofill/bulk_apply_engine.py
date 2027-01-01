@@ -972,6 +972,15 @@ class BulkApplyFastTrackEngine:
         company = job["company"]
         pdf_path = job["pdf_path"]
 
+        if "myworkdayjobs.com" in target_url.lower() or "myworkdaysite.com" in target_url.lower():
+            target_url = re.sub(
+                r"/(?:ja-JP|fr-FR|de-DE|zh-CN|zh-TW|es-ES|ko-KR|pt-BR)/",
+                "/en-US/",
+                target_url,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+
         try:
             await page.goto(target_url, wait_until="domcontentloaded", timeout=22000)
             await asyncio.sleep(2.2)
