@@ -462,18 +462,24 @@ async def emit_step_checkpoint(
         jpg_path = job_dir / f"{stem}.jpg"
         json_path = job_dir / f"{stem}.json"
 
-        # 1. Capture compressed full-page JPEG (hard 4s timeout so autofill is never stalled)
+        # 1. Capture compressed JPEG (viewport-only for ultra-tall LinkedIn/error pages; full-page q=58 for ATS forms)
+        pre_url = ""
+        with contextlib.suppress(Exception):
+            pre_url = str(getattr(page, "url", "") or "").lower()
+        use_full_page = not (
+            "linkedin.com/jobs/" in pre_url or pre_url.startswith("chrome-error://") or slug == "final_navigation_error"
+        )
         screenshot_ok = False
         file_bytes = 0
         try:
-            await page.screenshot(path=str(jpg_path), type="jpeg", quality=65, full_page=True, timeout=4000)
+            await page.screenshot(path=str(jpg_path), type="jpeg", quality=58, full_page=use_full_page, timeout=4000)
             if jpg_path.exists():
                 screenshot_ok = True
                 file_bytes = jpg_path.stat().st_size
         except Exception:
             # Fallback to viewport JPEG if full-page capture hits height/timeout limit
             with contextlib.suppress(Exception):
-                await page.screenshot(path=str(jpg_path), type="jpeg", quality=65, full_page=False, timeout=3000)
+                await page.screenshot(path=str(jpg_path), type="jpeg", quality=58, full_page=False, timeout=3000)
                 if jpg_path.exists():
                     screenshot_ok = True
                     file_bytes = jpg_path.stat().st_size

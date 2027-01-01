@@ -440,37 +440,47 @@ def send_autopilot_audit_report(
             "mime_bytes": raw_mime_size,
         }
 
-    try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=20) as server:
-            server.login(sender, password)
-            server.send_message(msg)
-        mark_report_sent(
-            run_id=run_id,
-            archive_path=str(archive_path),
-            mime_bytes=raw_mime_size,
-            sent_via=sent_via,
-            runs_root=runs_root,
-        )
-        return {
-            "ok": True,
-            "sent": True,
-            "run_id": run_id,
-            "subject": subject,
-            "archive_path": str(archive_path),
-            "embedded_images": len(attachments),
-            "omitted_images": omitted,
-            "mime_bytes": raw_mime_size,
-            "within_15mb_cap": raw_mime_size <= max_mime_bytes,
-        }
-    except Exception as exc:
-        return {
-            "ok": False,
-            "sent": False,
-            "reason": f"smtp_error: {exc}",
-            "run_id": run_id,
-            "archive_path": str(archive_path),
-            "mime_bytes": raw_mime_size,
-        }
+    last_exc: Exception | None = None
+    for attempt in range(2):
+        try:
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60) as server:
+                server.login(sender, password)
+                server.send_message(msg)
+            mark_report_sent(
+                run_id=run_id,
+                archive_path=str(archive_path),
+                mime_bytes=raw_mime_size,
+                sent_via=sent_via,
+                runs_root=runs_root,
+            )
+            return {
+                "ok": True,
+                "sent": True,
+                "run_id": run_id,
+                "subject": subject,
+                "archive_path": str(archive_path),
+                "embedded_images": len(attachments),
+                "omitted_images": omitted,
+                "mime_bytes": raw_mime_size,
+                "within_15mb_cap": raw_mime_size <= max_mime_bytes,
+                "attempts": attempt + 1,
+            }
+        except (smtplib.SMTPServerDisconnected, OSError) as exc:
+            last_exc = exc
+            if attempt == 0:
+                continue
+        except Exception as exc:
+            last_exc = exc
+            break
+
+    return {
+        "ok": False,
+        "sent": False,
+        "reason": f"smtp_error: {last_exc}",
+        "run_id": run_id,
+        "archive_path": str(archive_path),
+        "mime_bytes": raw_mime_size,
+    }
 
 
 def dispatch_unreported_run_fallbacks(

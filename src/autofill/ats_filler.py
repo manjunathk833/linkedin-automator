@@ -52,6 +52,16 @@ def resolve_canonical_ats_url(url: str, company: str = "") -> str:
     if not url:
         return url
 
+    # Normalize non-English Workday locales (/ja-JP/, /fr-FR/, etc.) to /en-US/ so form labels & dropdowns match English rules
+    if "myworkdayjobs.com" in url.lower() or "myworkdaysite.com" in url.lower():
+        url = re.sub(
+            r"/(?:ja-JP|fr-FR|de-DE|zh-CN|zh-TW|es-ES|ko-KR|pt-BR)/",
+            "/en-US/",
+            url,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+
     # Databricks custom career portal redirects Greenhouse URLs back to databricks.com
     if "databricks" in url.lower():
         return url
@@ -2679,9 +2689,7 @@ class ATSAssistedFiller:
             return {"status": "batch_mode_active", "portal": portal_name}
         p = self.master_data.personal
         profiles = self.master_data.profiles
-        workday_pwd = getattr(p, "workday_default_password", None) or os.getenv(
-            "WORKDAY_DEFAULT_PASSWORD", "CandidateMockSecret123!"
-        )
+        getattr(p, "workday_default_password", None) or os.getenv("WORKDAY_DEFAULT_PASSWORD", "CandidateMockSecret123!")
 
         full_name = p.full_name or f"{p.first_name} {p.last_name}"
         email = p.email
@@ -2742,7 +2750,6 @@ class ATSAssistedFiller:
                             <div><span style="color:#94a3b8;">Email:</span> <strong>{email}</strong></div>
                             <div><span style="color:#94a3b8;">Phone:</span> <strong>{phone}</strong></div>
                             <div><span style="color:#94a3b8;">Location:</span> <strong>{p.city}, {p.state}</strong></div>
-                            <div><span style="color:#94a3b8;">Workday Pass:</span> <strong>{workday_pwd}</strong></div>
                             <div style="margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.15);font-size:11px;color:#a5f3fc;word-break:break-all;">
                                 📄 Resume: {pdf_display}
                             </div>
@@ -3679,6 +3686,7 @@ class ATSAssistedFiller:
                             needs_override = (
                                 not curr_val
                                 or "select" in curr_val.lower()
+                                or "選択してください" in curr_val
                                 or has_hidden_phone_err
                                 or (
                                     target_val.lower() in ("yes", "no")
@@ -3921,11 +3929,16 @@ class ATSAssistedFiller:
                         re.search(r"please\s*specify", q_lbl, re.IGNORECASE)
                         and re.search(r"notice\s*period", prev_context or "", re.IGNORECASE)
                     ):
-                        ans_txt = (
-                            avail_wd.notice_days_numeric
-                            if "number" in q_lbl.lower() or "days" in q_lbl.lower()
-                            else avail_wd.notice_text
-                        )
+                        q_low = q_lbl.lower()
+                        notice_days_int = int(re.sub(r"\D", "", str(avail_wd.notice_days_numeric)) or "60")
+                        if "week" in q_low:
+                            ans_txt = str(max(1, round(notice_days_int / 7.0)))
+                        elif "month" in q_low:
+                            ans_txt = str(max(1, round(notice_days_int / 30.0)))
+                        elif "number" in q_low or "days" in q_low:
+                            ans_txt = avail_wd.notice_days_numeric
+                        else:
+                            ans_txt = avail_wd.notice_text
                     elif re.search(r"serving.*notice", q_lbl, re.IGNORECASE):
                         ans_txt = "Yes" if avail_wd.is_serving_notice else "No"
                     elif re.search(r"hold.*other.*offer|offer.*in.*hand", q_lbl, re.IGNORECASE):
@@ -3947,13 +3960,15 @@ class ATSAssistedFiller:
                         q_lbl,
                         re.IGNORECASE,
                     ):
-                        ans_txt = (
-                            f"{legal.expected_ctc_numeric} INR"
-                            if "currency" in q_lbl.lower()
-                            else str(legal.expected_ctc_numeric)
+                        is_monthly_sal = bool(re.search(r"\b(monthly|per\s*month|/month)\b", q_lbl, re.IGNORECASE))
+                        exp_val = (
+                            round(legal.expected_ctc_numeric / 12) if is_monthly_sal else legal.expected_ctc_numeric
                         )
+                        ans_txt = f"{exp_val} INR" if "currency" in q_lbl.lower() else str(exp_val)
                     elif re.search(r"current.*(salary|ctc|compensation|base|gross)", q_lbl, re.IGNORECASE):
-                        ans_txt = str(legal.current_ctc_numeric)
+                        is_monthly_sal = bool(re.search(r"\b(monthly|per\s*month|/month)\b", q_lbl, re.IGNORECASE))
+                        cur_val = round(legal.current_ctc_numeric / 12) if is_monthly_sal else legal.current_ctc_numeric
+                        ans_txt = str(cur_val)
                     elif re.search(
                         r"variable.*bonus|bonus.*payout|last.*actual.*bonus|rsu|stock.*option", q_lbl, re.IGNORECASE
                     ):
@@ -4583,7 +4598,7 @@ class ATSAssistedFiller:
             return
         try:
             p = self.master_data.personal
-            workday_pwd = getattr(p, "workday_default_password", None) or os.getenv(
+            getattr(p, "workday_default_password", None) or os.getenv(
                 "WORKDAY_DEFAULT_PASSWORD", "CandidateMockSecret123!"
             )
             full_name = p.full_name or f"{p.first_name} {p.last_name}"
@@ -4605,7 +4620,6 @@ class ATSAssistedFiller:
                         <div><span style="color:#94a3b8;">Name:</span> <strong>{full_name}</strong></div>
                         <div><span style="color:#94a3b8;">Email:</span> <strong>{p.email}</strong></div>
                         <div><span style="color:#94a3b8;">Phone:</span> <strong>{p.phone}</strong></div>
-                        <div><span style="color:#94a3b8;">Workday Pass:</span> <strong>{workday_pwd}</strong></div>
                         <div style="margin-top:4px;padding-top:4px;border-top:1px dashed rgba(255,255,255,0.15);font-size:11px;color:#a5f3fc;word-break:break-all;">
                             📄 Resume: {pdf_display}
                         </div>

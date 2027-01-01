@@ -238,12 +238,14 @@ def get_cdp_chrome_metrics(
 def reap_idle_cdp_chrome_if_safe(
     parked_tabs_count: int = 0,
     max_rss_mb: float = 1500.0,
+    parked_max_rss_mb: float = 4096.0,
     user_data_dir: Path = STEALTH_BROWSER_DIR,
 ) -> dict[str, Any]:
     """
     Reclaims RAM and closes port 9222 by gracefully stopping ONLY the dedicated `.browser_data`
-    Chrome instance when `parked_tabs_count == 0` (and no personal/non-blank user tabs are open)
-    OR when RSS exceeds `max_rss_mb`. Never touches user's personal Chrome profile.
+    Chrome instance when `parked_tabs_count == 0` (and no personal/non-blank user tabs are open).
+    When `parked_tabs_count > 0`, preserves the browser for HITL completion unless RSS hits an
+    emergency OOM ceiling (`parked_max_rss_mb=4096.0`). Never touches user's personal Chrome.
     """
     metrics = get_cdp_chrome_metrics(user_data_dir=user_data_dir)
     if not metrics["dedicated_chrome_pids"]:
@@ -264,7 +266,8 @@ def reap_idle_cdp_chrome_if_safe(
             "rss_mb": metrics["dedicated_chrome_rss_mb"],
         }
 
-    rss_exceeded = metrics["dedicated_chrome_rss_mb"] > max_rss_mb
+    effective_cap = parked_max_rss_mb if parked_tabs_count > 0 else max_rss_mb
+    rss_exceeded = metrics["dedicated_chrome_rss_mb"] > effective_cap
     if parked_tabs_count > 0 and not rss_exceeded:
         return {
             "reaped": False,

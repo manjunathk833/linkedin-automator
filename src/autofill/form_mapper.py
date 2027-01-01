@@ -206,20 +206,33 @@ class FormFieldMapper:
             from src.config import get_effective_availability
 
             avail = get_effective_availability()
-            if field_type in ("number", "numeric") or "in days" in norm_label:
+            notice_days_int = int(re.sub(r"\D", "", str(avail.notice_days_numeric)) or "60")
+            if "week" in norm_label:
+                return str(max(1, round(notice_days_int / 7.0)))
+            if "month" in norm_label:
+                return str(max(1, round(notice_days_int / 30.0)))
+            if field_type in ("number", "numeric") or "in days" in norm_label or "number" in norm_label:
                 return avail.notice_days_numeric
             return avail.notice_text
 
-        # 8. Compensation / CTC
-        if re.search(r"\b(current\s*ctc|current\s*salary|present\s*ctc|current\s*compensation)\b", norm_label):
+        # 8. Compensation / CTC (unit-aware for monthly vs annual fields)
+        if re.search(r"\b(current\s*(?:monthly\s*)?(?:ctc|salary|compensation)|present\s*ctc)\b", norm_label):
             legal = self.master_data.get("legal_and_compliance", {})
+            cur_annual = int(legal.get("current_ctc_numeric", 1700000))
+            if re.search(r"\b(monthly|per\s*month|/month)\b", norm_label):
+                return str(round(cur_annual / 12))
             if field_type in ("number", "numeric"):
-                return str(legal.get("current_ctc_numeric", 1700000))
+                return str(cur_annual)
             return str(legal.get("current_ctc", "17,00,000 INR"))
-        if re.search(r"\b(expected\s*ctc|expected\s*salary|desired\s*salary|expected\s*compensation)\b", norm_label):
+        if re.search(
+            r"\b(expected\s*(?:monthly\s*)?(?:ctc|salary|compensation)|desired\s*(?:monthly\s*)?salary)\b", norm_label
+        ):
             legal = self.master_data.get("legal_and_compliance", {})
+            exp_annual = int(legal.get("expected_ctc_numeric", 2700000))
+            if re.search(r"\b(monthly|per\s*month|/month)\b", norm_label):
+                return str(round(exp_annual / 12))
             if field_type in ("number", "numeric"):
-                return str(legal.get("expected_ctc_numeric", 2700000))
+                return str(exp_annual)
             return str(legal.get("expected_ctc", "27,00,000 INR"))
 
         return None
