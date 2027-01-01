@@ -2046,5 +2046,13 @@
     "source": "oracle_hcm",
     "first_seen_at": "2027-01-01T10:21:03Z",
     "posted_at": "2027-01-01T00:00:00"
+  },
+  "workday_bakerhughes_r174590": {
+    "company": "Baker Hughes Digital",
+    "title": "System Engineer (Turbomachinery Auxiliary Systems)",
+    "section_id": "systems",
+    "source": "workday",
+    "first_seen_at": "2027-01-01T21:31:01Z",
+    "posted_at": "2026-12-16T21:30:40.811936"
   }
 }
