@@ -844,8 +844,12 @@ def extract_requisition_id(job_payload: dict[str, Any]) -> str:
     job_id = job_payload.get("job_id") or job_payload.get("id") or ""
     combined_str = f"{job_id} {url}"
 
-    # Pattern: R12345 or 26WD123456 (handling preceding underscore, slash, hyphen, or boundary)
-    m = re.search(r"(?:^|[^a-zA-Z0-9])(R\d{4,}|[0-9]{2}WD[0-9]{4,})(?:[^a-zA-Z0-9]|$)", combined_str, re.IGNORECASE)
+    # Pattern: R12345, 26WD123456, or 10081744-WD (handling preceding underscore, slash, hyphen, or boundary)
+    m = re.search(
+        r"(?:^|[^a-zA-Z0-9])(R\d{4,}|[0-9]{2}WD[0-9]{4,}|\d{5,}-WD)(?:[^a-zA-Z0-9]|$)",
+        combined_str,
+        re.IGNORECASE,
+    )
     if m:
         return m.group(1).upper()
 
@@ -1116,14 +1120,19 @@ class ReferralNoteGenerator:
             pitch = pitch.replace("I hope you're having a great week.\n\n", "")
         if len(pitch) > max_chars:
             pitch = pitch.replace("Happy to share my resume PDF.", "Happy to share my CV.")
-        if len(pitch) > max_chars and job_url_line:
-            # Drop ultra-long Workday URL before truncating closing CTA & signature
-            pitch = pitch.replace(job_url_line, "")
         if len(pitch) > max_chars:
             pitch = pitch.replace(
                 "• Dunzo: Microservice API & PostgreSQL automation (Ekam Java), Docker/Jenkins CI, and Kubernetes (kubectl).\n\n",
                 "• Dunzo: Ekam Java API, PostgreSQL, Docker/Jenkins CI & kubectl.\n\n",
             )
+        if len(pitch) > max_chars:
+            pitch = pitch.replace(
+                "• ValueLabs: Daily observability across 30+ microservices (Kibana, Dynatrace, Kafka event logs), catching 2–4 pre-release defects.\n",
+                "• ValueLabs: Observability across 30+ microservices (Kibana, Dynatrace, Kafka), catching 2–4 pre-release bugs.\n",
+            )
+        if len(pitch) > max_chars and job_url_line:
+            # Drop ultra-long Workday URL only after bullet condensation if still over cap
+            pitch = pitch.replace(job_url_line, "")
 
         final_pitch = pitch[:max_chars].strip()
         ok, violations = validate_referral_outreach_text(final_pitch)

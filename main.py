@@ -1378,6 +1378,44 @@ def main():
         help="Optional reason saved alongside Interview DND state",
     )
 
+    # 27. autopilot-audit-dump (Structured run manifest + JPEG paths for Agent multimodal vision review)
+    parser_ap_audit = subparsers.add_parser(
+        "autopilot-audit-dump",
+        help="Output structured JSON of an autopilot run's completed/stuck jobs, DOM flags, and step JPEG paths",
+    )
+    parser_ap_audit.add_argument(
+        "--run-id",
+        default="",
+        help="Specific autopilot run ID to inspect (defaults to latest recorded manifest)",
+    )
+
+    # 28. autopilot-report (Save agent vision audit + send Gmail CID HTML observability report)
+    parser_ap_report = subparsers.add_parser(
+        "autopilot-report",
+        help="Save agent multimodal vision findings and dispatch the Gmail inline-JPEG Autopilot Audit Report",
+    )
+    parser_ap_report.add_argument(
+        "--run-id",
+        default="",
+        help="Specific autopilot run ID to report (defaults to latest recorded manifest)",
+    )
+    parser_ap_report.add_argument(
+        "--agent-audit-json",
+        default="",
+        help="Optional inline JSON string containing agent vision findings (`verdict`, `summary`, `findings`)",
+    )
+    parser_ap_report.add_argument(
+        "--agent-audit-file",
+        default="",
+        help="Optional path to JSON file containing agent vision findings",
+    )
+    parser_ap_report.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Render & archive HTML + compute exact MIME size without sending SMTP email",
+    )
+
     args = parser.parse_args()
     config = load_config(args.config)
     runner = JobSearchPipelineRunner(config)
@@ -1801,6 +1839,33 @@ def main():
         else:
             st = get_interview_dnd_state()
         print(json.dumps(st, indent=2))
+    elif cmd == "autopilot-audit-dump":
+        from src.observability import build_agent_audit_dump
+
+        rid = str(getattr(args, "run_id", "") or "").strip() or None
+        print(json.dumps(build_agent_audit_dump(run_id=rid), indent=2))
+    elif cmd == "autopilot-report":
+        from pathlib import Path as _Path
+
+        from src.observability import get_latest_run_id, save_agent_audit, send_autopilot_audit_report
+
+        rid = str(getattr(args, "run_id", "") or "").strip() or get_latest_run_id()
+        if not rid:
+            print(json.dumps({"ok": False, "reason": "no_run_manifest_found"}, indent=2))
+            return
+
+        audit_raw = str(getattr(args, "agent_audit_json", "") or "").strip()
+        audit_file = str(getattr(args, "agent_audit_file", "") or "").strip()
+        parsed_audit = None
+        if audit_file and _Path(audit_file).exists():
+            parsed_audit = json.loads(_Path(audit_file).read_text(encoding="utf-8"))
+        elif audit_raw:
+            parsed_audit = json.loads(audit_raw)
+        if isinstance(parsed_audit, dict):
+            save_agent_audit(rid, parsed_audit)
+
+        res = send_autopilot_audit_report(run_id=rid, dry_run=bool(getattr(args, "dry_run", False)))
+        print(json.dumps(res, indent=2))
     else:
         parser.print_help()
 

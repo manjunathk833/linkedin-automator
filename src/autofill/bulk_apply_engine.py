@@ -36,6 +36,7 @@ from src.autofill.autofill_logger import AutofillLogger
 from src.autofill.autofill_verifier import SubmissionVerifier
 from src.autofill.batch_form_engine import UniversalBatchFormFiller
 from src.autofill.vendor_schemas import classify_ats_pattern, load_candidate_master_data
+from src.observability import emit_step_checkpoint, finalize_run_manifest, observe_job_context
 from src.tailor.referral_generator import (
     is_high_roi_referral_org,
 )
@@ -899,6 +900,9 @@ class BulkApplyFastTrackEngine:
                         "steps": step,
                         "tab_kept_open": True,
                     }
+                await emit_step_checkpoint(
+                    page, f"easy_apply_step_{step}_pre_submit", vendor="LINKEDIN_EASY_APPLY", is_pre_submit=True
+                )
                 await submit_btn.click()
                 await asyncio.sleep(3.0)
                 verif_res = await self.verify_and_mark_applied(
@@ -921,9 +925,11 @@ class BulkApplyFastTrackEngine:
             next_btn = scope.locator("button:has-text('Next'), button[aria-label*='Continue to next step']").first
 
             if await review_btn.count() > 0 and await review_btn.is_visible():
+                await emit_step_checkpoint(page, f"easy_apply_step_{step}", vendor="LINKEDIN_EASY_APPLY")
                 await review_btn.click()
                 await asyncio.sleep(1.2)
             elif await next_btn.count() > 0 and await next_btn.is_visible():
+                await emit_step_checkpoint(page, f"easy_apply_step_{step}", vendor="LINKEDIN_EASY_APPLY")
                 await next_btn.click()
                 await asyncio.sleep(1.2)
             else:
@@ -1408,6 +1414,9 @@ class BulkApplyFastTrackEngine:
                         "tab_kept_open": True,
                     }
                 try:
+                    await emit_step_checkpoint(
+                        page, f"{str(pattern).lower()}_pre_submit", vendor=str(pattern), is_pre_submit=True
+                    )
                     submit_ts = time.time()
                     await submit_btn.click(timeout=5000)
                     await asyncio.sleep(4.5)
@@ -2091,6 +2100,16 @@ class BulkApplyFastTrackEngine:
             res = await self._execute_external_or_direct_ats(job_page, url, job, dry_run=dry_run)
 
         res["cohort_name"] = job.get("cohort_name", "COHORT_1_FAST_AUTO")
+        if not res.get("title") and job.get("title"):
+            res["title"] = job.get("title", "")
+
+        # Non-blocking observability final-state checkpoint (covers confirmation, parked, error, Lever/Ashby/etc.)
+        if res.get("status") != "JOB_UNAVAILABLE":
+            await emit_step_checkpoint(
+                job_page,
+                f"final_{str(res.get('status', 'done')).lower()}",
+                vendor=str(res.get("vendor") or res.get("mode") or "GENERIC"),
+            )
 
         # Record Action-Scoped Flight Recorder snapshot on any non-APPLIED / non-JOB_UNAVAILABLE outcome
         if res.get("status") not in ("APPLIED", "JOB_UNAVAILABLE", "DRY_RUN_READY"):
@@ -2190,6 +2209,18 @@ class BulkApplyFastTrackEngine:
                             else "No direct-apply jobs eligible (all held for referrals or queue empty)"
                         ),
                     )
+                    finalize_run_manifest(
+                        run_id=autopilot_run_id,
+                        trigger_source=trigger_source,
+                        status="COMPLETED",
+                        elapsed_sec=0.0,
+                        applied_items=[],
+                        parked_items=[],
+                        error_items=[],
+                        referral_held_items=referral_held,
+                        pruned_count=max(0, int(triage_pruned_count)),
+                        notes="No direct-apply jobs eligible (all held for referrals or queue empty)",
+                    )
                 except Exception:
                     pass
             if close_idle_chrome:
@@ -2224,19 +2255,32 @@ class BulkApplyFastTrackEngine:
             browser = await p.chromium.connect_over_cdp(self.cdp_url)
             context = browser.contexts[0] if browser.contexts else await browser.new_context()
 
+            job_artifacts: dict[str, dict[str, Any]] = {}
+
             async def _worker(job_item: dict[str, Any]) -> dict[str, Any]:
                 async with sem:
-                    try:
-                        return await self._process_single_job_tab(context, job_item, dry_run=dry_run)
-                    except Exception as exc:
-                        return {
-                            "status": "NEEDS_AGENT",
-                            "job_id": job_item.get("job_id", ""),
-                            "company": job_item.get("company", ""),
-                            "url": job_item.get("url", ""),
-                            "error": str(exc),
-                            "tab_kept_open": True,
-                        }
+                    with observe_job_context(autopilot_run_id, job_item) as obs_rec:
+                        try:
+                            out = await self._process_single_job_tab(context, job_item, dry_run=dry_run)
+                            if not out.get("title") and job_item.get("title"):
+                                out["title"] = job_item.get("title", "")
+                        except Exception as exc:
+                            out = {
+                                "status": "NEEDS_AGENT",
+                                "job_id": job_item.get("job_id", ""),
+                                "company": job_item.get("company", ""),
+                                "title": job_item.get("title", ""),
+                                "url": job_item.get("url", ""),
+                                "error": str(exc),
+                                "tab_kept_open": True,
+                            }
+                        if obs_rec is not None:
+                            job_artifacts[str(job_item.get("job_id", ""))] = {
+                                "steps": list(obs_rec.get("steps", [])),
+                                "audit_flags": list(obs_rec.get("audit_flags", [])),
+                                "vendor": obs_rec.get("vendor", ""),
+                            }
+                        return out
 
             results: list[dict[str, Any]] = []
             wave_size = max(1, min(max_open_tabs, 5))
@@ -2264,6 +2308,11 @@ class BulkApplyFastTrackEngine:
                 wave = independent_jobs[i : i + wave_size]
                 wave_res = list(await asyncio.gather(*(_worker(jb) for jb in wave)))
                 results.extend(wave_res)
+                if autopilot_run_id:
+                    try:
+                        self.db.heartbeat_autopilot_run(autopilot_run_id)
+                    except Exception:
+                        pass
 
             # 2. For multi-job Workday tenants, run lead job (#1) first, then follow-up jobs if authenticated
             for host, t_jobs in tenant_buckets.items():
@@ -2335,6 +2384,60 @@ class BulkApplyFastTrackEngine:
                     referral_held_items=referral_held,
                     notes=f"Completed in {elapsed}s ({applied_cnt} applied, {total_pruned} pruned, {len(captcha_parked)} parked)",
                 )
+                try:
+                    applied_manifest_items = [
+                        {
+                            "job_id": r.get("job_id", ""),
+                            "company": r.get("company", ""),
+                            "title": r.get("title", ""),
+                            "vendor": r.get("vendor") or r.get("mode") or "",
+                            "url": r.get("url", ""),
+                        }
+                        for r in results
+                        if r.get("status") == "APPLIED"
+                    ]
+                    parked_manifest_items = [
+                        {
+                            "job_id": r.get("job_id", ""),
+                            "company": r.get("company", ""),
+                            "title": r.get("title", ""),
+                            "vendor": r.get("vendor") or r.get("mode") or "",
+                            "url": r.get("url", ""),
+                            "reason": r.get("hitl_reason") or r.get("reason") or r.get("status") or "CAPTCHA_OR_HITL",
+                            "unmapped_fields": r.get("unmapped_fields", []),
+                            "empty_required_fields": r.get("empty_required_fields", []),
+                        }
+                        for r in parked_rows
+                        if not r.get("error")
+                    ]
+                    error_manifest_items = [
+                        {
+                            "job_id": r.get("job_id", ""),
+                            "company": r.get("company", ""),
+                            "title": r.get("title", ""),
+                            "vendor": r.get("vendor") or r.get("mode") or "",
+                            "url": r.get("url", ""),
+                            "error": r.get("error") or r.get("reason") or r.get("status") or "ERROR",
+                        }
+                        for r in results
+                        if r.get("error")
+                        or r.get("status") in ("NAVIGATION_ERROR", "ERROR", "FAILED", "SUBMITTED_UNVERIFIED")
+                    ]
+                    finalize_run_manifest(
+                        run_id=autopilot_run_id,
+                        trigger_source=trigger_source,
+                        status=final_status,
+                        elapsed_sec=elapsed,
+                        applied_items=applied_manifest_items,
+                        parked_items=parked_manifest_items,
+                        error_items=error_manifest_items,
+                        referral_held_items=referral_held,
+                        pruned_count=total_pruned,
+                        job_artifacts=job_artifacts,
+                        notes=f"Completed in {elapsed}s ({applied_cnt} applied, {total_pruned} pruned, {len(captcha_parked)} parked)",
+                    )
+                except Exception:
+                    pass
                 if captcha_parked or applied_cnt > 0:
                     from src.notifier.system_health import send_macos_notification
 

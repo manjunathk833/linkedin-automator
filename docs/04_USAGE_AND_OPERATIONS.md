@@ -28,8 +28,11 @@ This manual provides the complete operational reference for running, configuring
 | `python main.py resume` | Validates `Manjunath_HK_Master_Resume.json` and deterministically syncs `resume_profile.json`, `allowed_tools_whitelist.json`, and `master_knowledge_bank.json`. | `sync` (default), `check`, `--dry-run` |
 | `python main.py sync` | Translates plain-English notes in `data/candidate_notes.md` into employer-scoped STAR achievements in `data/master_knowledge_bank.json` (skipping `Learning Roadmap` sections). | None |
 | `python main.py session` | Inspects or exports portable Playwright authentication cookies (`storage_state.json`). | `status`, `export` |
-| `python main.py test` | Executes the Standardized Multi-Tier Regression Suite (70 Tier 1 Core gates). | `--tier [core|autofill|all]`, `--live` |
-| `python main.py lint` | Runs Ruff auto-fix linter and formatter across all 174+ Python files in `<1s`. | None |
+| `python main.py test` | Executes the Standardized Multi-Tier Regression Suite (88 Tier 1 Core gates). | `--tier [core|autofill|all]`, `--live` |
+| `python main.py autopilot-audit-dump` | Outputs structured JSON of the latest autopilot run's completed/stuck jobs, deterministic bad-fill flags, and per-page JPEG paths for Agent multimodal vision review. | `--run-id <id>` |
+| `python main.py autopilot-report` | Saves Agent multimodal vision audit findings and dispatches the Gmail inline-CID HTML observability digest (hard `15 MB` MIME ceiling + local HTML archive). | `--run-id <id>`, `--agent-audit-json '<json>'`, `--agent-audit-file <path>`, `--dry-run` |
+| `python main.py autopilot-dnd` | Toggles or inspects persistent Interview Do-Not-Disturb mode (silences both `launchd` Chrome popups and Antigravity Autopilot). | `--on`, `--off`, `--status`, `--reason "..."` |
+| `python main.py lint` | Runs Ruff auto-fix linter and formatter across all 235+ Python files in `<1s`. | None |
 
 ---
 

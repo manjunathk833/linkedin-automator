@@ -134,6 +134,7 @@ TIER_1_CORE = [
     "126_test_phenom_cisco_and_sap_successfactors_schemas.py",
     "127_test_friend_portal_sniper.py",
     "128_test_autopilot_monitoring_and_security.py",
+    "129_test_autopilot_observability_and_email_audit.py",
 ]
 
 
