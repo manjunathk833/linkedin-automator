@@ -2054,5 +2054,45 @@
     "source": "workday",
     "first_seen_at": "2027-01-01T21:31:01Z",
     "posted_at": "2026-12-16T21:30:40.811936"
+  },
+  "workday_nvidia_jr2030590": {
+    "company": "Nvidia",
+    "title": "Senior AI Platform Engineer",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:37Z",
+    "posted_at": "2026-12-03T09:40:05.061299"
+  },
+  "workday_nvidia_jr2024810": {
+    "company": "Nvidia",
+    "title": "Senior System Software Engineer - Local AI",
+    "section_id": "systems",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:37Z",
+    "posted_at": "2026-12-03T09:40:06.129638"
+  },
+  "workday_nvidia_jr2026694": {
+    "company": "Nvidia",
+    "title": "Senior Forward Deployed Architect, Generative AI",
+    "section_id": "applied_ai",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:37Z",
+    "posted_at": "2026-12-03T09:40:06.469410"
+  },
+  "eightfold_microsoft_1970393557099764": {
+    "company": "Microsoft IDC",
+    "title": "Principal Applied Scientist - Applied ML/ NLP",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2027-01-02T09:40:37Z",
+    "posted_at": "2026-12-01T14:13:14"
+  },
+  "eightfold_qualcomm-eightfold_446722621836": {
+    "company": "Qualcomm India (Careers)",
+    "title": "Senior Software Engineer - AI/ML and Agentic Systems",
+    "section_id": "applied_ai",
+    "source": "eightfold",
+    "first_seen_at": "2027-01-02T09:40:37Z",
+    "posted_at": "2026-12-14T00:00:00"
   }
 }

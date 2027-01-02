@@ -2,26 +2,26 @@
   "profile_id": "senior-data-product-analyst-pm-india",
   "display_name": "Senior / Lead Data Analyst, Product Analyst & Product Management (India)",
   "role_summary": "6+ YOE Senior/Lead Data Analyst, Product Analyst, Senior Business Analyst & Product Manager roles across India",
-  "generated_at_utc": "2027-01-01T21:30:40Z",
-  "generated_at_ist": "2027-01-02 03:00 IST",
+  "generated_at_utc": "2027-01-02T09:40:33Z",
+  "generated_at_ist": "2027-01-02 15:10 IST",
   "report_date_ist": "2027-01-02",
   "max_age_hours": 24.0,
   "recent_window_days": 7.0,
   "location_mode": "india_strict",
   "company_scope": "exclude_denylist",
   "total_orgs_polled": 1137,
-  "total_open_matches": 209,
-  "fresh_drops_count": 0,
-  "daily_cumulative_count": 0,
-  "recent_window_count": 9,
-  "reopened_fresh_count": 0,
-  "skipped_already_seen": 209,
-  "skipped_older_than_window": 0,
+  "total_open_matches": 216,
+  "fresh_drops_count": 2,
+  "daily_cumulative_count": 2,
+  "recent_window_count": 8,
+  "reopened_fresh_count": 1,
+  "skipped_already_seen": 210,
+  "skipped_older_than_window": 4,
   "provider_telemetry": {
     "greenhouse": {
       "orgs_polled": 354,
-      "orgs_active": 320,
-      "raw_jobs": 24589,
+      "orgs_active": 321,
+      "raw_jobs": 28227,
       "matches_found": 67,
       "matched_orgs": [
         "Razorpay (5)",
@@ -34,8 +34,8 @@
     },
     "ashby": {
       "orgs_polled": 277,
-      "orgs_active": 255,
-      "raw_jobs": 11360,
+      "orgs_active": 254,
+      "raw_jobs": 11356,
       "matches_found": 18,
       "matched_orgs": [
         "Tekion (5)",
@@ -62,8 +62,8 @@
     },
     "lever": {
       "orgs_polled": 81,
-      "orgs_active": 67,
-      "raw_jobs": 3626,
+      "orgs_active": 70,
+      "raw_jobs": 3670,
       "matches_found": 49,
       "matched_orgs": [
         "Meesho (5)",
@@ -83,10 +83,14 @@
     },
     "workday": {
       "orgs_polled": 315,
-      "orgs_active": 8,
-      "raw_jobs": 135,
-      "matches_found": 0,
-      "matched_orgs": []
+      "orgs_active": 25,
+      "raw_jobs": 362,
+      "matches_found": 7,
+      "matched_orgs": [
+        "Target India (3)",
+        "State Street Technology (1)",
+        "Mastercard Technology (3)"
+      ]
     },
     "talentbrew": {
       "orgs_polled": 2,
@@ -179,8 +183,74 @@
       "matched_orgs": []
     }
   },
-  "drops": [],
-  "daily_drops": [],
+  "drops": [
+    {
+      "job_id": "eightfold_netapp_46306290",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "NetApp India",
+      "title": "Staff Product Manager",
+      "seniority": "Senior / Lead",
+      "location": "Bangalore, India Office (BANGALORE)",
+      "source": "eightfold",
+      "posted_at": "2027-01-02T07:51:45",
+      "age_hours": 1.81,
+      "discovered_at": "2027-01-02T09:40:33Z",
+      "url": "https://netapp.eightfold.ai/careers/job/46306290",
+      "reopened_fresh": true,
+      "freshness_badge": "\ud83d\udd04 REOPENED"
+    },
+    {
+      "job_id": "amazon_amazon-india_10640539",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "Amazon India",
+      "title": "Senior Product Manager, ROW UPB SupplyChain",
+      "seniority": "Senior / Lead",
+      "location": "Bengaluru, Karnataka, IND, India",
+      "source": "amazon",
+      "posted_at": "2027-01-02T00:00:00",
+      "age_hours": 9.68,
+      "discovered_at": "2027-01-02T09:40:33Z",
+      "url": "https://www.amazon.jobs/en/jobs/10640539/senior-product-manager-row-upb-supplychain",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ],
+  "daily_drops": [
+    {
+      "job_id": "eightfold_netapp_46306290",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "NetApp India",
+      "title": "Staff Product Manager",
+      "seniority": "Senior / Lead",
+      "location": "Bangalore, India Office (BANGALORE)",
+      "source": "eightfold",
+      "posted_at": "2027-01-02T07:51:45",
+      "age_hours": 1.81,
+      "discovered_at": "2027-01-02T09:40:33Z",
+      "url": "https://netapp.eightfold.ai/careers/job/46306290",
+      "reopened_fresh": true,
+      "freshness_badge": "\ud83d\udd04 REOPENED"
+    },
+    {
+      "job_id": "amazon_amazon-india_10640539",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "Amazon India",
+      "title": "Senior Product Manager, ROW UPB SupplyChain",
+      "seniority": "Senior / Lead",
+      "location": "Bengaluru, Karnataka, IND, India",
+      "source": "amazon",
+      "posted_at": "2027-01-02T00:00:00",
+      "age_hours": 9.68,
+      "discovered_at": "2027-01-02T09:40:33Z",
+      "url": "https://www.amazon.jobs/en/jobs/10640539/senior-product-manager-row-upb-supplychain",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ],
   "recent_open_roles": [
     {
       "job_id": "smartrecruiters_NielsenIQ_744000169518318",
@@ -192,8 +262,8 @@
       "location": "Chennai, TN, India",
       "source": "smartrecruiters",
       "posted_at": "2026-12-31T12:39:32.098000",
-      "age_hours": 32.85,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 45.02,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169518318",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -207,8 +277,8 @@
       "location": "Bangalore HQ",
       "source": "ashby",
       "posted_at": "2026-12-30T10:15:41.895000",
-      "age_hours": 59.25,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 71.41,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://jobs.ashbyhq.com/Tekion/1f8f2f6f-b4f1-429c-844d-b92460c63ae5",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -222,8 +292,8 @@
       "location": "Chennai, TN, India",
       "source": "smartrecruiters",
       "posted_at": "2026-12-31T12:37:42.931000",
-      "age_hours": 32.88,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 45.05,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169518139",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -237,8 +307,8 @@
       "location": "Bangalore, India",
       "source": "greenhouse",
       "posted_at": "2026-12-30T16:07:48",
-      "age_hours": 53.38,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 65.55,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://job-boards.greenhouse.io/couchbaseinc/jobs/4733680006",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -252,8 +322,8 @@
       "location": "India, Telangana, Hyderabad, India, Karnataka, Bangalore",
       "source": "eightfold",
       "posted_at": "2026-12-30T11:59:10",
-      "age_hours": 57.53,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 69.69,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://apply.careers.microsoft.com/careers/job/1970393557038797",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -267,8 +337,8 @@
       "location": "Pune, MH, India",
       "source": "smartrecruiters",
       "posted_at": "2026-12-30T11:18:50.095000",
-      "age_hours": 58.2,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 70.36,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://jobs.smartrecruiters.com/NielsenIQ/744000169384630",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -282,8 +352,8 @@
       "location": "Bengaluru, Karnataka, IND, India",
       "source": "amazon",
       "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 69.51,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 81.68,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://www.amazon.jobs/en/jobs/10639043/senior-product-manager-amazon-now",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -297,24 +367,9 @@
       "location": "Bengaluru",
       "source": "greenhouse",
       "posted_at": "2026-12-29T09:31:18",
-      "age_hours": 83.99,
-      "discovered_at": "2027-01-01T21:30:40Z",
+      "age_hours": 96.15,
+      "discovered_at": "2027-01-02T09:40:33Z",
       "url": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited/jobs/4767351005",
-      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
-    },
-    {
-      "job_id": "amazon_amazon-india_10637633",
-      "section_id": "product_management",
-      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
-      "company": "Amazon India",
-      "title": "Senior Product Manager, Technical",
-      "seniority": "Senior / Lead",
-      "location": "Bengaluru, Karnataka, IND, India",
-      "source": "amazon",
-      "posted_at": "2026-12-26T00:00:00",
-      "age_hours": 165.51,
-      "discovered_at": "2027-01-01T21:30:40Z",
-      "url": "https://www.amazon.jobs/en/jobs/10637633/senior-product-manager-technical",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     }
   ]

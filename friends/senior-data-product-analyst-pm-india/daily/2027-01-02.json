@@ -2,6 +2,39 @@
   "profile_id": "senior-data-product-analyst-pm-india",
   "display_name": "Senior / Lead Data Analyst, Product Analyst & Product Management (India)",
   "report_date_ist": "2027-01-02",
-  "updated_at_ist": "2027-01-02 03:00 IST",
-  "drops": []
+  "updated_at_ist": "2027-01-02 15:10 IST",
+  "drops": [
+    {
+      "job_id": "eightfold_netapp_46306290",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "NetApp India",
+      "title": "Staff Product Manager",
+      "seniority": "Senior / Lead",
+      "location": "Bangalore, India Office (BANGALORE)",
+      "source": "eightfold",
+      "posted_at": "2027-01-02T07:51:45",
+      "age_hours": 1.81,
+      "discovered_at": "2027-01-02T09:40:33Z",
+      "url": "https://netapp.eightfold.ai/careers/job/46306290",
+      "reopened_fresh": true,
+      "freshness_badge": "\ud83d\udd04 REOPENED"
+    },
+    {
+      "job_id": "amazon_amazon-india_10640539",
+      "section_id": "product_management",
+      "section_title": "\ud83e\udded Product Management (Senior / Lead / PM II+ / PM)",
+      "company": "Amazon India",
+      "title": "Senior Product Manager, ROW UPB SupplyChain",
+      "seniority": "Senior / Lead",
+      "location": "Bengaluru, Karnataka, IND, India",
+      "source": "amazon",
+      "posted_at": "2027-01-02T00:00:00",
+      "age_hours": 9.68,
+      "discovered_at": "2027-01-02T09:40:33Z",
+      "url": "https://www.amazon.jobs/en/jobs/10640539/senior-product-manager-row-upb-supplychain",
+      "reopened_fresh": false,
+      "freshness_badge": "\u26a1 <24h"
+    }
+  ]
 }

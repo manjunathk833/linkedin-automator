@@ -2,26 +2,26 @@
   "profile_id": "systems-backend-applied-ai-india",
   "display_name": "Systems, Backend & Applied AI Engineer (India)",
   "role_summary": "Mid-to-Staff/Principal Systems, Distributed Systems, Backend & Applied AI / GenAI / LLM Engineering IC roles across India",
-  "generated_at_utc": "2027-01-01T21:31:01Z",
-  "generated_at_ist": "2027-01-02 03:01 IST",
+  "generated_at_utc": "2027-01-02T09:40:37Z",
+  "generated_at_ist": "2027-01-02 15:10 IST",
   "report_date_ist": "2027-01-02",
   "max_age_hours": 24.0,
   "recent_window_days": 7.0,
   "location_mode": "india_strict",
   "company_scope": "exclude_denylist",
   "total_orgs_polled": 1137,
-  "total_open_matches": 214,
+  "total_open_matches": 224,
   "fresh_drops_count": 0,
   "daily_cumulative_count": 0,
-  "recent_window_count": 7,
+  "recent_window_count": 8,
   "reopened_fresh_count": 0,
-  "skipped_already_seen": 213,
-  "skipped_older_than_window": 1,
+  "skipped_already_seen": 219,
+  "skipped_older_than_window": 5,
   "provider_telemetry": {
     "greenhouse": {
       "orgs_polled": 354,
-      "orgs_active": 321,
-      "raw_jobs": 28241,
+      "orgs_active": 320,
+      "raw_jobs": 24580,
       "matches_found": 87,
       "matched_orgs": [
         "Databricks (6)",
@@ -34,8 +34,8 @@
     },
     "ashby": {
       "orgs_polled": 277,
-      "orgs_active": 255,
-      "raw_jobs": 11360,
+      "orgs_active": 254,
+      "raw_jobs": 11356,
       "matches_found": 31,
       "matched_orgs": [
         "Snowflake (2)",
@@ -62,16 +62,16 @@
     },
     "lever": {
       "orgs_polled": 81,
-      "orgs_active": 69,
-      "raw_jobs": 3651,
-      "matches_found": 17,
+      "orgs_active": 68,
+      "raw_jobs": 3420,
+      "matches_found": 16,
       "matched_orgs": [
-        "Paytm (2)",
         "Sysdig (1)",
         "Outreach (1)",
         "HighLevel (5)",
         "Neuron7.ai (1)",
-        "Acceldata (5)"
+        "Acceldata (5)",
+        "Aeva (1)"
       ]
     },
     "atlassian": {
@@ -83,12 +83,13 @@
     },
     "workday": {
       "orgs_polled": 315,
-      "orgs_active": 7,
-      "raw_jobs": 97,
-      "matches_found": 3,
+      "orgs_active": 8,
+      "raw_jobs": 166,
+      "matches_found": 7,
       "matched_orgs": [
+        "Nvidia (3)",
         "Salesforce (2)",
-        "Baker Hughes Digital (1)"
+        "NXP Semiconductors India (2)"
       ]
     },
     "talentbrew": {
@@ -126,11 +127,12 @@
     },
     "eightfold": {
       "orgs_polled": 5,
-      "orgs_active": 4,
-      "raw_jobs": 94,
-      "matches_found": 14,
+      "orgs_active": 5,
+      "raw_jobs": 116,
+      "matches_found": 21,
       "matched_orgs": [
-        "Qualcomm India (Careers) (5)",
+        "Microsoft IDC (8)",
+        "Qualcomm India (Careers) (4)",
         "PayPal India (Careers) (4)",
         "Micron India (Careers) (5)"
       ]
@@ -200,8 +202,8 @@
       "location": "India - Bangalore",
       "source": "workday",
       "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 69.52,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 81.68,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Bangalore/LMTS---Lead-AI-ML-Engineer--LLM-Post-Training-_JR368314",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -215,8 +217,8 @@
       "location": "Chennai, Tamil Nadu, India, Bangalore, Karnataka, India",
       "source": "eightfold",
       "posted_at": "2026-12-28T00:00:00",
-      "age_hours": 117.52,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 129.68,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://paypal.eightfold.ai/careers/job/274923981772",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -230,8 +232,8 @@
       "location": "India - Bangalore",
       "source": "workday",
       "posted_at": "2026-12-29T00:00:00",
-      "age_hours": 93.52,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 105.68,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site/job/India---Bangalore/Software-Engineering-LMTS_JR338174",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -245,8 +247,8 @@
       "location": "Bengaluru, Karnataka, India",
       "source": "oracle_hcm",
       "posted_at": "2027-01-01T00:00:00",
-      "age_hours": 21.52,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 33.68,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210819768",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -260,8 +262,8 @@
       "location": "Chennai Regional Office",
       "source": "ashby",
       "posted_at": "2026-12-30T09:36:52.513000",
-      "age_hours": 59.9,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 72.06,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://jobs.ashbyhq.com/Tekion/fc8b32fd-7fa6-4a41-a7b8-85bcae2624bd",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
@@ -275,9 +277,24 @@
       "location": "Chennai, Tamil Nadu, India, Bangalore, Karnataka, India",
       "source": "eightfold",
       "posted_at": "2026-12-30T00:00:00",
-      "age_hours": 69.52,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 81.68,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://paypal.eightfold.ai/careers/job/274922260677",
+      "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
+    },
+    {
+      "job_id": "eightfold_microsoft_1970393557075823",
+      "section_id": "backend",
+      "section_title": "\ud83d\udd27 Backend & Server-Side Software Engineering",
+      "company": "Microsoft IDC",
+      "title": "Senior Software Engineer - Backend",
+      "seniority": "Senior / Lead",
+      "location": "India, Telangana, Hyderabad",
+      "source": "eightfold",
+      "posted_at": "2026-12-28T08:13:38",
+      "age_hours": 121.45,
+      "discovered_at": "2027-01-02T09:40:37Z",
+      "url": "https://apply.careers.microsoft.com/careers/job/1970393557075823",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     },
     {
@@ -290,8 +307,8 @@
       "location": "India",
       "source": "lever",
       "posted_at": "2026-12-28T07:09:20.794000",
-      "age_hours": 110.36,
-      "discovered_at": "2027-01-01T21:31:01Z",
+      "age_hours": 122.52,
+      "discovered_at": "2027-01-02T09:40:37Z",
       "url": "https://jobs.lever.co/gohighlevel/423a5f0e-04ae-413f-b9bd-ccd78636723a",
       "freshness_badge": "\ud83d\udd52 Recent (<=7d)"
     }

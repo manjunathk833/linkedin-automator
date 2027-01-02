@@ -1029,7 +1029,9 @@
     "section_id": "product_management",
     "source": "eightfold",
     "first_seen_at": "2026-12-29T09:08:54Z",
-    "posted_at": "2026-12-22T11:18:44"
+    "posted_at": "2027-01-02T07:51:45",
+    "last_reopened_at": "2027-01-02T09:40:33Z",
+    "reopen_count": 1
   },
   "greenhouse_appian_8305268": {
     "company": "Appian",
@@ -1832,5 +1834,45 @@
     "source": "smartrecruiters",
     "first_seen_at": "2026-12-31T21:07:27Z",
     "posted_at": "2026-12-31T12:37:42.931000"
+  },
+  "workday_statestreet_r-801050": {
+    "company": "State Street Technology",
+    "title": "Technical Product Manager - Platform UI, Officer",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:33Z",
+    "posted_at": "2026-12-11T09:40:19.493121"
+  },
+  "workday_mastercard_r-292456": {
+    "company": "Mastercard Technology",
+    "title": "Lead Product Manager (AI)-1",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:33Z",
+    "posted_at": "2026-12-21T09:40:19.440894"
+  },
+  "workday_mastercard_r-292350": {
+    "company": "Mastercard Technology",
+    "title": "Lead Product Manager",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:33Z",
+    "posted_at": "2026-12-17T09:40:19.491440"
+  },
+  "workday_mastercard_r-290092": {
+    "company": "Mastercard Technology",
+    "title": "Senior Specialist Product Manager",
+    "section_id": "product_management",
+    "source": "workday",
+    "first_seen_at": "2027-01-02T09:40:33Z",
+    "posted_at": "2026-12-03T09:40:20.723104"
+  },
+  "amazon_amazon-india_10640539": {
+    "company": "Amazon India",
+    "title": "Senior Product Manager, ROW UPB SupplyChain",
+    "section_id": "product_management",
+    "source": "amazon",
+    "first_seen_at": "2027-01-02T09:40:33Z",
+    "posted_at": "2027-01-02T00:00:00"
   }
 }
